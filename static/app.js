@@ -20667,17 +20667,30 @@ function renderTrackerTrajectoryChart(history) {
   const gridColor = isDark ? 'rgba(148, 163, 184, 0.1)' : 'rgba(203, 213, 225, 0.5)';
   const tickColor = isDark ? '#94a3b8' : '#64748b';
 
-  // Build labels: Date or "Copy #N"
+  // Build clean x-axis labels (Date only, no noisy #N prefixes)
   const labels = chronological.map((item, idx) => {
     const d = formatTrackerDate(item.created_at || item.evaluated_at);
-    const pLabel = item._c ? item._c.paperLabel : (item.paper || 'Copy');
-    return `#${idx+1} ${pLabel}${d ? ` (${d})` : ''}`;
+    return d || `#${idx + 1}`;
   });
 
+  const manyPoints = chronological.length > 14;
+  const ptRadius = manyPoints ? 2 : 4;
   const datasets = [];
 
+  const buildMovingAvg = (arr, windowSize = 5) => {
+    const out = [];
+    for (let i = 0; i < arr.length; i++) {
+      const slice = arr.slice(Math.max(0, i - windowSize + 1), i + 1).filter(v => v !== null);
+      if (slice.length === 0) {
+        out.push(null);
+      } else {
+        out.push(Number((slice.reduce((a, b) => a + b, 0) / slice.length).toFixed(1)));
+      }
+    }
+    return out;
+  };
+
   if (state.trackerStream === 'ALL') {
-    // Separate streams cleanly - do not merge GS and Essay into single points
     const gsData = chronological.map(item => {
       if (item._c && item._c.isGs) {
         const s = Number(item.total_score || item.overall_score || item._c.score || 0);
@@ -20707,30 +20720,42 @@ function renderTrackerTrajectoryChart(history) {
 
     if (gsData.some(v => v !== null)) {
       datasets.push({
-        label: 'GS Practice (% Score)',
+        label: 'GS Score (%)',
         data: gsData,
         borderColor: '#f59e0b',
         backgroundColor: 'rgba(245, 158, 11, 0.08)',
-        borderWidth: 2.5,
-        tension: 0.25,
-        pointRadius: 4,
-        pointHoverRadius: 6,
+        borderWidth: 2,
+        tension: 0.35,
+        pointRadius: ptRadius,
+        pointHoverRadius: 5,
         pointBackgroundColor: '#f59e0b',
         spanGaps: true,
-        fill: false
+        fill: true
       });
+      if (gsData.filter(v => v !== null).length >= 5) {
+        datasets.push({
+          label: '5-Copy Trend',
+          data: buildMovingAvg(gsData, 5),
+          borderColor: '#0ea5e9',
+          borderWidth: 2,
+          tension: 0.4,
+          pointRadius: 0,
+          pointHoverRadius: 4,
+          spanGaps: true,
+          fill: false
+        });
+      }
     }
 
     if (essayData.some(v => v !== null)) {
       datasets.push({
-        label: 'Essay Practice (% Score)',
+        label: 'Essay Score (%)',
         data: essayData,
         borderColor: '#10b981',
-        backgroundColor: 'rgba(16, 185, 129, 0.08)',
-        borderWidth: 2.5,
-        tension: 0.25,
-        pointRadius: 4,
-        pointHoverRadius: 6,
+        borderWidth: 2,
+        tension: 0.35,
+        pointRadius: ptRadius,
+        pointHoverRadius: 5,
         pointBackgroundColor: '#10b981',
         spanGaps: true,
         fill: false
@@ -20739,21 +20764,19 @@ function renderTrackerTrajectoryChart(history) {
 
     if (optData.some(v => v !== null)) {
       datasets.push({
-        label: 'Optional Practice (% Score)',
+        label: 'Optional Score (%)',
         data: optData,
         borderColor: '#14b8a6',
-        backgroundColor: 'rgba(20, 184, 166, 0.08)',
-        borderWidth: 2.5,
-        tension: 0.25,
-        pointRadius: 4,
-        pointHoverRadius: 6,
+        borderWidth: 2,
+        tension: 0.35,
+        pointRadius: ptRadius,
+        pointHoverRadius: 5,
         pointBackgroundColor: '#14b8a6',
         spanGaps: true,
         fill: false
       });
     }
   } else {
-    // Single stream series
     const singleData = chronological.map(item => {
       const s = Number(item.total_score || item.overall_score || (item._c && item._c.score) || 0);
       const m = Number(item.max_marks || (item._c && item._c.maxMarks) || 10);
@@ -20769,15 +20792,40 @@ function renderTrackerTrajectoryChart(history) {
       label: label,
       data: singleData,
       borderColor: color,
-      backgroundColor: isEssay ? 'rgba(16, 185, 129, 0.1)' : (isOpt ? 'rgba(20, 184, 166, 0.1)' : 'rgba(245, 158, 11, 0.1)'),
-      borderWidth: 2.5,
-      tension: 0.25,
-      pointRadius: 5,
-      pointHoverRadius: 7,
+      backgroundColor: isEssay ? 'rgba(16, 185, 129, 0.08)' : (isOpt ? 'rgba(20, 184, 166, 0.08)' : 'rgba(245, 158, 11, 0.08)'),
+      borderWidth: 2,
+      tension: 0.35,
+      pointRadius: ptRadius,
+      pointHoverRadius: 5,
       pointBackgroundColor: color,
       fill: true
     });
+    if (singleData.filter(v => v !== null).length >= 5) {
+      datasets.push({
+        label: '5-Copy Trend',
+        data: buildMovingAvg(singleData, 5),
+        borderColor: '#0ea5e9',
+        borderWidth: 2,
+        tension: 0.4,
+        pointRadius: 0,
+        pointHoverRadius: 4,
+        spanGaps: true,
+        fill: false
+      });
+    }
   }
+
+  // Subtle 45% UPSC Selection Zone reference line
+  datasets.push({
+    label: '45% UPSC Zone',
+    data: labels.map(() => 45),
+    borderColor: 'rgba(16, 185, 129, 0.5)',
+    borderWidth: 1.5,
+    borderDash: [4, 4],
+    pointRadius: 0,
+    pointHoverRadius: 0,
+    fill: false
+  });
 
   window.accountTrajectoryChartInstance = new Chart(trajCanvas, {
     type: 'line',
@@ -20788,14 +20836,15 @@ function renderTrackerTrajectoryChart(history) {
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      animation: prefersReducedMotion ? false : { duration: 400 },
+      interaction: { mode: 'index', intersect: false },
+      animation: prefersReducedMotion ? false : { duration: 350 },
       layout: {
-        padding: { left: 8, right: 12, top: 10, bottom: 8 }
+        padding: { left: 4, right: 8, top: 8, bottom: 4 }
       },
       scales: {
         y: {
           min: 0,
-          max: 100,
+          max: 80,
           ticks: {
             callback: v => `${v}%`,
             color: tickColor,
@@ -20809,7 +20858,8 @@ function renderTrackerTrajectoryChart(history) {
             color: tickColor,
             font: { size: 10 },
             autoSkip: true,
-            maxRotation: 25,
+            maxTicksLimit: 6,
+            maxRotation: 0,
             minRotation: 0
           },
           grid: { display: false }
@@ -20817,13 +20867,7 @@ function renderTrackerTrajectoryChart(history) {
       },
       plugins: {
         legend: {
-          display: true,
-          position: 'top',
-          labels: {
-            boxWidth: 10,
-            color: tickColor,
-            font: { size: 10.5 }
-          }
+          display: false
         },
         tooltip: {
           backgroundColor: isDark ? 'rgba(15, 23, 42, 0.95)' : 'rgba(255, 255, 255, 0.95)',
@@ -21617,45 +21661,18 @@ window.renderTrackerGuidance = function(history) {
     let focusCount = 0;
     let strengthsCount = 0;
 
-    // Extract next_attempt_focus items
-    gsCopies.forEach(item => {
-      const ev = item.evaluation || item.evaluation_data || {};
-      const naf = ev.next_attempt_focus;
-      const copyId = item.id || item.eval_id || item.evaluation_id || '';
-      const cDate = formatTrackerDate(item.created_at || item.evaluated_at) || 'Recent';
-      if (naf && typeof naf === 'object' && naf.target_section && focusCount < 3) {
-        focusCount++;
-        const card = document.createElement("div");
-        card.className = "p-3 rounded-xl bg-white dark:bg-slate-900 border border-rose-500/25 space-y-2 shadow-2xs";
-        card.innerHTML = `
-          <div class="flex items-center justify-between gap-1.5 flex-wrap">
-            <span class="font-bold text-rose-700 dark:text-rose-400 text-[11px]">${escapeHtml(naf.target_section)}</span>
-            <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-700 dark:text-rose-300 font-semibold">${item._c ? item._c.paperLabel : (item.paper || 'GS')} Focus</span>
-          </div>
-          ${naf.student_draft_quote ? `<p class="text-[10.5px] italic text-slate-500 dark:text-slate-400 line-clamp-2 border-l-2 border-rose-400/50 pl-2">Draft: "${escapeHtml(naf.student_draft_quote)}"</p>` : ''}
-          ${naf.topper_transformation ? `<p class="text-[11px] text-slate-700 dark:text-slate-300 leading-snug"><strong>Faculty Model Upgrade:</strong> ${escapeHtml(naf.topper_transformation.replace(/\*\*/g, ''))}</p>` : ''}
-          ${naf.mentor_why ? `<p class="text-[10.5px] text-amber-700 dark:text-amber-400 font-medium">${escapeHtml(naf.mentor_why)}</p>` : ''}
-          <div class="pt-1.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 text-[10px]">
-            <span class="text-slate-400">Observed: ${escapeHtml(cDate)}</span>
-            ${copyId ? `
-              <button type="button" onclick="if (window.viewSavedCopy) window.viewSavedCopy('${escapeHtml(copyId)}');" class="font-semibold text-rose-600 dark:text-rose-400 hover:text-rose-700 transition cursor-pointer">
-                Review Source Copy ↗
-              </button>
-            ` : ''}
-          </div>
-        `;
-        focusEl.appendChild(card);
-      }
-    });
-
-    // Check lowest GS rubric dimension
+    // 1. Aggregate GS rubric averages & paper averages across ALL GS copies (true recurring patterns)
     const rubricAverages = {
-      intro: { name: 'Introduction Depth', sum: 0, count: 0 },
-      core_demand: { name: 'Core Demand Adherence', sum: 0, count: 0 },
-      value_add: { name: 'Value-Add (Schematics & Global Linkages)', sum: 0, count: 0 },
-      presentation: { name: 'Presentation & Micro-Hygiene', sum: 0, count: 0 },
-      conclusion: { name: 'Conclusion & Way Forward', sum: 0, count: 0 }
+      intro: { name: 'Introduction & Context', sum: 0, count: 0, tip: 'Open with a crisp definition, constitutional article, or recent data hook.' },
+      core_demand: { name: 'Core Demand & Arguments', sum: 0, count: 0, tip: 'Address every sub-part proportionally; avoid spending 60% space on Part A.' },
+      value_add: { name: 'Value Addition & Evidence', sum: 0, count: 0, tip: 'Back points with 1 committee, SC verdict, or official index per sub-part.' },
+      presentation: { name: 'Structure & Presentation', sum: 0, count: 0, tip: 'Use numbered sub-headings, underline keywords, and add a 2-line schematic.' },
+      conclusion: { name: 'Conclusion & Way Forward', sum: 0, count: 0, tip: 'End with a forward-looking institutional or SDG/constitutional synthesis.' }
     };
+
+    const paperStats = {};
+    let bestCopy = null;
+    let bestCopyPct = -1;
 
     gsCopies.forEach(item => {
       const ev = item.evaluation || item.evaluation_data || {};
@@ -21663,86 +21680,129 @@ window.renderTrackerGuidance = function(history) {
       Object.keys(rubricAverages).forEach(k => {
         if (rs[`${k}_score`] !== undefined) {
           const sc = Number(rs[`${k}_score`]);
-          const mx = Number(rs[`${k}_max`] || (k === 'core_demand' ? 5 : (k in ['intro', 'conclusion'] ? 2 : 1.5)));
+          const mx = Number(rs[`${k}_max`] || (k === 'core_demand' ? 5 : ((k === 'intro' || k === 'conclusion') ? 2 : 1.5)));
           rubricAverages[k].sum += (mx > 0 ? (sc / mx) * 100 : 0);
           rubricAverages[k].count += 1;
         }
       });
+
+      const s = Number(item.total_score || item.overall_score || (item._c && item._c.score) || 0);
+      const m = Number(item.max_marks || (item._c && item._c.maxMarks) || 10);
+      const pct = m > 0 ? (s / m) * 100 : 0;
+      const pLbl = (item._c && item._c.paperLabel) || item.paper || 'GS';
+      if (!paperStats[pLbl]) paperStats[pLbl] = { sumPct: 0, count: 0, lowestItem: item, lowestPct: pct };
+      paperStats[pLbl].sumPct += pct;
+      paperStats[pLbl].count += 1;
+      if (pct < paperStats[pLbl].lowestPct) {
+        paperStats[pLbl].lowestPct = pct;
+        paperStats[pLbl].lowestItem = item;
+      }
+
+      if (pct > bestCopyPct) { bestCopyPct = pct; bestCopy = item; }
     });
 
     const validRubrics = Object.entries(rubricAverages).filter(([_, v]) => v.count > 0);
     validRubrics.sort((a, b) => (a[1].sum / a[1].count) - (b[1].sum / b[1].count));
 
-    if (validRubrics.length > 0 && focusCount < 3) {
-      const [worstKey, worstVal] = validRubrics[0];
-      const avgP = (worstVal.sum / worstVal.count).toFixed(1);
+    const validPapers = Object.entries(paperStats).filter(([_, v]) => v.count >= 2);
+    validPapers.sort((a, b) => (a[1].sumPct / a[1].count) - (b[1].sumPct / b[1].count));
+
+    // GAPS TO FIX (max 3 crisp, scannable pattern cards)
+    validRubrics.slice(0, 2).forEach(([_, val], idx) => {
+      const avgP = (val.sum / val.count).toFixed(1);
+      if (Number(avgP) >= 60 && idx > 0) return;
       focusCount++;
       const card = document.createElement("div");
-      card.className = "p-3 rounded-xl bg-white dark:bg-slate-900 border border-amber-500/25 space-y-2 shadow-2xs";
+      card.className = "p-3 rounded-xl bg-white dark:bg-slate-900 border border-rose-500/20 space-y-1 shadow-2xs";
       card.innerHTML = `
-        <div class="flex items-center justify-between gap-1.5 flex-wrap">
-          <span class="font-bold text-amber-700 dark:text-amber-400 text-[11px]">${escapeHtml(worstVal.name)} (${avgP}% Average)</span>
-          <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300">Rubric Priority</span>
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-bold text-slate-900 dark:text-slate-100 text-[11.5px]">${escapeHtml(val.name)}</span>
+          <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-700 dark:text-rose-300 shrink-0">${avgP}% avg (${val.count})</span>
         </div>
-        <p class="text-[11px] text-slate-700 dark:text-slate-300 leading-snug">This is currently your lowest-scoring rubric dimension across your GS practice answers. Ensure each future answer incorporates deliberate attention to this component.</p>
-        <span class="block text-[9.5px] text-slate-400">Calculated across ${worstVal.count} evaluated GS copies</span>
+        <p class="text-[11px] text-slate-600 dark:text-slate-400 leading-snug">${escapeHtml(val.tip)}</p>
+      `;
+      focusEl.appendChild(card);
+    });
+
+    if (validPapers.length > 0 && focusCount < 3) {
+      const [weakPaper, wpData] = validPapers[0];
+      const wpAvg = (wpData.sumPct / wpData.count).toFixed(1);
+      const lowItem = wpData.lowestItem;
+      const lowId = lowItem ? (lowItem.id || lowItem.eval_id || lowItem.evaluation_id || '') : '';
+      focusCount++;
+      const card = document.createElement("div");
+      card.className = "p-3 rounded-xl bg-white dark:bg-slate-900 border border-amber-500/20 space-y-1.5 shadow-2xs";
+      card.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-bold text-slate-900 dark:text-slate-100 text-[11.5px]">Weakest Paper: ${escapeHtml(weakPaper)}</span>
+          <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 shrink-0">${wpAvg}% (${wpData.count} copies)</span>
+        </div>
+        <div class="flex items-center justify-between gap-2 text-[11px] text-slate-600 dark:text-slate-400">
+          <span>Lowest copy scored ${wpData.lowestPct.toFixed(1)}%</span>
+          ${lowId ? `<button type="button" onclick="if (window.viewSavedCopy) window.viewSavedCopy('${escapeHtml(lowId)}');" class="font-bold text-amber-600 dark:text-amber-400 hover:underline cursor-pointer shrink-0">Inspect Copy ↗</button>` : ''}
+        </div>
       `;
       focusEl.appendChild(card);
     }
 
-    if (focusBadge) focusBadge.textContent = `${focusCount} item${focusCount !== 1 ? 's' : ''}`;
+    if (focusBadge) focusBadge.textContent = `${focusCount}`;
 
-    // Strengths for GS: highest scoring rubric area
+    // WHAT'S WORKING (max 3 crisp, data-backed cards)
     if (validRubrics.length > 0) {
-      const [bestKey, bestVal] = validRubrics[validRubrics.length - 1];
+      const [_, bestVal] = validRubrics[validRubrics.length - 1];
       const bestP = (bestVal.sum / bestVal.count).toFixed(1);
       strengthsCount++;
       const card = document.createElement("div");
-      card.className = "p-3 rounded-xl bg-white dark:bg-slate-900 border border-emerald-500/25 space-y-2 shadow-2xs";
+      card.className = "p-3 rounded-xl bg-white dark:bg-slate-900 border border-emerald-500/20 space-y-1 shadow-2xs";
       card.innerHTML = `
-        <div class="flex items-center justify-between gap-1.5 flex-wrap">
-          <span class="font-bold text-emerald-700 dark:text-emerald-400 text-[11px]">${escapeHtml(bestVal.name)} (${bestP}% Average)</span>
-          <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">Strongest Rubric</span>
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-bold text-slate-900 dark:text-slate-100 text-[11.5px]">${escapeHtml(bestVal.name)}</span>
+          <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 shrink-0">${bestP}% avg</span>
         </div>
-        <p class="text-[11px] text-slate-700 dark:text-slate-300 leading-snug">Consistent execution demonstrated in this dimension. Maintain this structural habit across both 10-markers and 15-markers.</p>
-        <span class="block text-[9.5px] text-slate-400">Calculated across ${bestVal.count} evaluated GS copies</span>
+        <p class="text-[11px] text-slate-600 dark:text-slate-400 leading-snug">Your highest-scoring rubric across ${bestVal.count} GS copies.</p>
       `;
       strengthsEl.appendChild(card);
     }
 
-    // Add point_by_point praise if present
-    gsCopies.forEach(item => {
-      const ev = item.evaluation || item.evaluation_data || {};
-      const audits = ev.point_by_point_audit;
-      const copyId = item.id || item.eval_id || item.evaluation_id || '';
-      const cDate = formatTrackerDate(item.created_at || item.evaluated_at) || 'Recent';
-      if (Array.isArray(audits) && strengthsCount < 3) {
-        const praise = audits.find(a => (a.status || '').toLowerCase().includes('strong') || (a.status || '').toLowerCase().includes('good') || (a.score || 0) >= 1.0);
-        if (praise) {
-          strengthsCount++;
-          const card = document.createElement("div");
-          card.className = "p-3 rounded-xl bg-white dark:bg-slate-900 border border-emerald-500/25 space-y-2 shadow-2xs";
-          card.innerHTML = `
-            <div class="flex items-center justify-between gap-1.5 flex-wrap">
-              <span class="font-bold text-emerald-700 dark:text-emerald-400 text-[11px]">Sub-part Execution (${item._c ? item._c.paperLabel : (item.paper || 'GS')})</span>
-              <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">Evaluator Observation</span>
-            </div>
-            <p class="text-[11px] text-slate-700 dark:text-slate-300 leading-snug">${escapeHtml(praise.observation || praise.feedback || praise.mentor_verdict || 'Clear sub-heading alignment with directive demand.')}</p>
-            <div class="pt-1.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 text-[10px]">
-              <span class="text-slate-400">Observed: ${escapeHtml(cDate)}</span>
-              ${copyId ? `
-                <button type="button" onclick="if (window.viewSavedCopy) window.viewSavedCopy('${escapeHtml(copyId)}');" class="font-semibold text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 transition cursor-pointer">
-                  Review Source Copy ↗
-                </button>
-              ` : ''}
-            </div>
-          `;
-          strengthsEl.appendChild(card);
-        }
-      }
-    });
+    if (validPapers.length > 1) {
+      const [strongPaper, spData] = validPapers[validPapers.length - 1];
+      const spAvg = (spData.sumPct / spData.count).toFixed(1);
+      strengthsCount++;
+      const card = document.createElement("div");
+      card.className = "p-3 rounded-xl bg-white dark:bg-slate-900 border border-emerald-500/20 space-y-1 shadow-2xs";
+      card.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-bold text-slate-900 dark:text-slate-100 text-[11.5px]">Strongest Paper: ${escapeHtml(strongPaper)}</span>
+          <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 shrink-0">${spAvg}% (${spData.count} copies)</span>
+        </div>
+        <p class="text-[11px] text-slate-600 dark:text-slate-400 leading-snug">Leading paper average among your evaluated GS sheets.</p>
+      `;
+      strengthsEl.appendChild(card);
+    }
 
-    if (strengthsBadge) strengthsBadge.textContent = `${strengthsCount} item${strengthsCount !== 1 ? 's' : ''}`;
+    if (bestCopy) {
+      const bId = bestCopy.id || bestCopy.eval_id || bestCopy.evaluation_id || '';
+      const bSc = Number(bestCopy.total_score || bestCopy.overall_score || (bestCopy._c && bestCopy._c.score) || 0);
+      const bMx = Number(bestCopy.max_marks || (bestCopy._c && bestCopy._c.maxMarks) || 10);
+      const bPaper = (bestCopy._c && bestCopy._c.paperLabel) || bestCopy.paper || 'GS';
+      const bDate = formatTrackerDate(bestCopy.created_at || bestCopy.evaluated_at) || 'Recent';
+      strengthsCount++;
+      const card = document.createElement("div");
+      card.className = "p-3 rounded-xl bg-white dark:bg-slate-900 border border-emerald-500/20 space-y-1.5 shadow-2xs";
+      card.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-bold text-slate-900 dark:text-slate-100 text-[11.5px]">Best Copy (${escapeHtml(bPaper)})</span>
+          <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 shrink-0">${bSc.toFixed(1)}/${bMx.toFixed(0)} (${bestCopyPct.toFixed(1)}%)</span>
+        </div>
+        <div class="flex items-center justify-between gap-2 text-[11px] text-slate-600 dark:text-slate-400">
+          <span>${escapeHtml(bDate)}</span>
+          ${bId ? `<button type="button" onclick="if (window.viewSavedCopy) window.viewSavedCopy('${escapeHtml(bId)}');" class="font-bold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer shrink-0">Open Copy ↗</button>` : ''}
+        </div>
+      `;
+      strengthsEl.appendChild(card);
+    }
+
+    if (strengthsBadge) strengthsBadge.textContent = `${strengthsCount}`;
   }
 };
 
