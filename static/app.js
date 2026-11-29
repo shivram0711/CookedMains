@@ -16694,6 +16694,112 @@ window.renderDiagramPreview = function(container, diagData, isHindi) {
       </div>
     `;
   }
+  // 4b. HUB-AND-SPOKE / RADIAL DIAGRAM (Multi-dimensional factors around a central theme)
+  else if (diagType === "hub_spoke" && nodes.length >= 2) {
+    const centerTitle = String(diagData.title || (isHindi ? "मुख्य विषय" : "Core Theme")).replace(/^[^:]+:\s*/, "");
+    html = `
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between px-0.5">
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-purple-700 dark:text-purple-400 flex items-center gap-1">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path stroke-linecap="round" d="M12 3v6m0 6v6M3 12h6m6 0h6"/></svg>
+            ${isHindi ? "केंद्र-किरण बहु-आयामी आरेख (Hub & Spoke)" : "Hub-and-Spoke Multi-Dimensional Web"}
+          </span>
+          <span class="text-[9.5px] font-semibold text-slate-400 dark:text-slate-500">${nodes.length} Spokes • ${isHindi ? "35 सेकंड" : "35s Sketch"}</span>
+        </div>
+        <div class="p-3 rounded-xl bg-purple-50/50 dark:bg-purple-950/20 border border-purple-200/80 dark:border-purple-500/30 space-y-2.5">
+          <div class="mx-auto w-fit max-w-full px-4 py-1.5 rounded-full bg-purple-600 text-white text-xs font-bold shadow-xs text-center">
+            ${escapeHtml(centerTitle)}
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            ${nodes.map((n, idx) => `
+              <div class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-purple-200/70 dark:border-purple-500/25 flex items-start gap-2 shadow-2xs">
+                <span class="w-5 h-5 rounded-full bg-purple-500/15 text-purple-700 dark:text-purple-300 text-[10px] font-extrabold flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+                <div class="min-w-0">
+                  <div class="text-xs font-bold text-slate-900 dark:text-slate-100 leading-snug">${escapeHtml(n.label || '')}</div>
+                  ${n.subtext ? `<p class="text-[10.5px] text-slate-600 dark:text-slate-400 leading-snug mt-0.5">${escapeHtml(n.subtext)}</p>` : ''}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+  // 4c. MAP SCHEMATIC (Spatial / Geographic / IR Zones)
+  else if (diagType === "map_schematic" && nodes.length >= 2) {
+    html = `
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between px-0.5">
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-teal-700 dark:text-teal-400 flex items-center gap-1">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z"/></svg>
+            ${isHindi ? "भौगोलिक / स्थानिक मानचित्र आरेख" : "Spatial / Geographic Map Blueprint"}
+          </span>
+          <span class="text-[9.5px] font-semibold text-slate-400 dark:text-slate-500">${nodes.length} ${isHindi ? "चिह्नित क्षेत्र" : "Marked Zones"} • ~30s</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          ${nodes.map((n, idx) => `
+            <div class="p-3 rounded-xl bg-teal-50/50 dark:bg-teal-950/20 border border-teal-200/80 dark:border-teal-500/30 flex items-start gap-2.5">
+              <span class="px-2 py-0.5 rounded-md bg-teal-600 text-white text-[10px] font-mono font-bold shrink-0">Z${idx + 1}</span>
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-slate-900 dark:text-slate-100 leading-snug">${escapeHtml(n.label || '')}</div>
+                ${n.subtext ? `<p class="text-[10.5px] text-slate-600 dark:text-slate-400 leading-snug mt-0.5">${escapeHtml(n.subtext)}</p>` : ''}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }
+  // 4d. VENN / INTERSECTION DIAGRAM (Conflict, balance, or synthesis of concepts)
+  else if (diagType === "venn" && nodes.length >= 2) {
+    const circles = nodes.slice(0, 3);
+    html = `
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between px-0.5">
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-rose-700 dark:text-rose-400 flex items-center gap-1">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="9.5" cy="12" r="5.5"/><circle cx="14.5" cy="12" r="5.5"/></svg>
+            ${isHindi ? "वेन / अंतर्संबंध एवं संतुलन आरेख" : "Venn Intersection & Balance Diagram"}
+          </span>
+          <span class="text-[9.5px] font-semibold text-slate-400 dark:text-slate-500">${circles.length} ${isHindi ? "वृत्त" : "Overlapping Spheres"}</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-${circles.length} gap-2.5">
+          ${circles.map((n, idx) => `
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border-2 border-dashed ${idx === 0 ? 'border-amber-400/70' : idx === 1 ? 'border-emerald-400/70' : 'border-sky-400/70'} text-center space-y-1">
+              <span class="inline-block text-[9px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200">${escapeHtml(n.badge || ('Sphere ' + (idx + 1)))}</span>
+              <h5 class="text-xs font-bold text-slate-900 dark:text-slate-100">${escapeHtml(n.label || '')}</h5>
+              ${n.subtext ? `<p class="text-[10.5px] text-slate-600 dark:text-slate-300 leading-snug">${escapeHtml(n.subtext)}</p>` : ''}
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }
+  // 4e. 2x2 QUADRANT MATRIX (Trade-offs, priority, case studies)
+  else if (diagType === "matrix_2x2" && nodes.length >= 2) {
+    const quads = nodes.slice(0, 4);
+    html = `
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between px-0.5">
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-blue-700 dark:text-blue-400 flex items-center gap-1">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg>
+            ${isHindi ? "2x2 प्राथमिकता एवं विश्लेषण मैट्रिक्स" : "2×2 Decision & Trade-Off Matrix"}
+          </span>
+          <span class="text-[9.5px] font-semibold text-slate-400 dark:text-slate-500">40s Grid</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          ${quads.map((n, idx) => `
+            <div class="p-3 rounded-xl bg-blue-50/40 dark:bg-blue-950/20 border border-blue-200/80 dark:border-blue-500/30 space-y-1">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-[9px] font-mono font-bold uppercase text-blue-700 dark:text-blue-300">${escapeHtml(n.badge || ('Q' + (idx + 1)))}</span>
+              </div>
+              <h5 class="text-xs font-bold text-slate-900 dark:text-slate-100 leading-snug">${escapeHtml(n.label || '')}</h5>
+              ${n.subtext ? `<p class="text-[10.5px] text-slate-600 dark:text-slate-300 leading-snug">${escapeHtml(n.subtext)}</p>` : ''}
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }
   // 5. PROCESS / FLOW LAYOUT (Default: Horizontal sequential flow cards with SVG chevrons)
   else {
     const displayNodes = nodes.length > 0 ? nodes : [

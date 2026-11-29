@@ -4478,9 +4478,9 @@ Generate strictly valid JSON matching this schema:
       "Subject-matched institutional reports, committee benchmarks, or statutory reports tailored specifically to this question topic (e.g., Law Commission 255th Report / Dinesh Goswami Committee for ECI; FRBM Review Committee for Fiscal Policy; NITI Aayog State Health Index for Healthcare)."
     ],
     "diagram_recommendation": {{
-      "is_recommended": true, // Set to true ONLY if a visual (process flow, comparison, cycle, timeline, or causal hierarchy) genuinely clarifies the question's core demands or student's answer gaps; set to false if topic is abstract/doctrinal/legal and a diagram would be a forced gimmick.
+      "is_recommended": true, // Set to true ONLY if a visual genuinely clarifies the question's core demands or student's answer gaps; set to false if topic is purely abstract/doctrinal and a diagram would be forced.
       "not_recommended_reason": "Brief 1-sentence explanation of why no diagram is recommended here. Empty string '' if is_recommended is true.",
-      "diagram_type": "process", // One of: "process" | "flow" | "cycle" | "timeline" | "comparison" | "hierarchy"
+      "diagram_type": "hub_spoke", // STRICTLY pick the best-fit type (DO NOT default everything to 'process'): "hub_spoke" (factors, dimensions, impacts, stakeholders around a central theme) | "map_schematic" (India/World geography, regions, rivers, disasters, corridors, IR) | "comparison" (dual trajectories, contrast, pros vs cons, before vs after) | "venn" (conflict/balance/intersection of 2-3 concepts e.g. Growth vs Ecology, Law vs Ethics) | "cycle" (self-reinforcing loop, trap, spiral, natural cycle) | "timeline" (chronological phases, historical/policy evolution) | "hierarchy" (multi-tier institutions, federal/judicial setup) | "matrix_2x2" (trade-offs, urgency vs impact, case-study options) | "process" (ONLY for true step-by-step causal mechanisms) | "flow"
       "title": "Exact Question-Specific Visual Title (e.g. 'Omega Block Atmospheric Trap Mechanism' or 'Strategic Disinvestment vs. Asset Monetisation')",
       "why_it_helps": "One short, question-specific sentence tied to the core demand explaining why this visual clarifies the analysis.",
       "exam_sketch_tip": "One practical instruction naming what to draw and what to label by hand in 45 seconds (e.g. 'Draw 3 horizontal boxes linked by right arrows; label Box 1 High-Pressure Ridge, Box 2 Subsidence, Box 3 Ground Baking').",
@@ -12865,17 +12865,62 @@ def _normalize_diagram_recommendation(data: Dict[str, Any], final_question: str,
             first_words = " ".join(clean_q_diag.split()[:5])
             raw_title = f"Causal Process Flow: {first_words}" if not is_hindi else f"कारण-प्रभाव फ़्लो: {first_words}"
 
-    # Determine diagram_type
-    diag_type = str(diag_rec.get("diagram_type") or "").strip().lower()
-    if diag_type not in ["process", "flow", "cycle", "timeline", "comparison", "hierarchy"]:
-        if any(ck in q_lower for ck in ["compare", "distinguish", "versus", "vs", "difference between"]):
+    # Determine diagram_type (10 UPSC Exam-Hall types, bilingual English + Hindi)
+    allowed_diag_types = [
+        "process", "flow", "cycle", "timeline", "comparison",
+        "hierarchy", "hub_spoke", "map_schematic", "venn", "matrix_2x2"
+    ]
+    diag_type = str(diag_rec.get("diagram_type") or "").strip().lower().replace("-", "_").replace(" ", "_")
+    if diag_type == "map":
+        diag_type = "map_schematic"
+    elif diag_type in ("hub", "spoke", "star", "radial", "spider"):
+        diag_type = "hub_spoke"
+    elif diag_type in ("matrix", "quadrant", "2x2"):
+        diag_type = "matrix_2x2"
+
+    if diag_type not in allowed_diag_types:
+        if any(ck in q_lower for ck in [
+            "compare", "distinguish", "versus", "vs", "difference between", "dual ", "pros and cons",
+            "continuity and change", "तुलना", "अंतर", "सकारात्मक एवं नकारात्मक", "दोहरी", "पक्ष और विपक्ष"
+        ]):
             diag_type = "comparison"
-        elif any(cy in q_lower for cy in ["cycle", "feedback", "circulation", "carbon cycle", "water cycle"]):
+        elif any(mp in q_lower for mp in [
+            "map", "monsoon", "earthquake", "seismic", "river", "drainage", "corridor", "border",
+            "himalaya", "coastal", "plateau", "harappa", "indus", "indian ocean", "indo-pacific",
+            "मानचित्र", "मानसून", "भूकंप", "नदी", "सीमा", "हिमालय", "तटीय", "क्षेत्रीय"
+        ]):
+            diag_type = "map_schematic"
+        elif any(vn in q_lower for vn in [
+            "conflict between", "balance between", "relationship between", "intersection", "interface",
+            "ethics and law", "tradition and modernity", "संघर्ष", "संतुलन", "अंतर्संबंध", "टकराव"
+        ]):
+            diag_type = "venn"
+        elif any(mx in q_lower for mx in [
+            "trade-off", "tradeoff", "priorit", "case study", "options available", "dilemma",
+            "प्राथमिकता", "दुविधा", "विकल्प"
+        ]):
+            diag_type = "matrix_2x2"
+        elif any(cy in q_lower for cy in [
+            "cycle", "feedback", "circulation", "carbon cycle", "water cycle", "trap", "spiral",
+            "चक्र", "दुष्चक्र", "प्रतिपुष्टि"
+        ]):
             diag_type = "cycle"
-        elif any(tm in q_lower for tm in ["timeline", "evolution", "chronolog", "historical growth"]):
+        elif any(tm in q_lower for tm in [
+            "timeline", "evolution", "chronolog", "historical growth", "since independence", "since 1947",
+            "कालक्रम", "ऐतिहासिक विकास", "स्वतंत्रता के बाद"
+        ]):
             diag_type = "timeline"
-        elif any(hr in q_lower for hr in ["hierarchy", "tier", "structure of", "administrative setup"]):
+        elif any(hr in q_lower for hr in [
+            "hierarchy", "tier", "structure of", "administrative setup", "federal", "panchayati",
+            "पदानुक्रम", "त्रि-स्तरीय", "संरचना", "संघीय"
+        ]):
             diag_type = "hierarchy"
+        elif any(hb in q_lower for hb in [
+            "factors", "challenges", "impacts", "significance", "implications", "dimensions",
+            "role of", "causes", "effects", "stakeholders", "कारक", "चुनौतियाँ", "प्रभाव",
+            "महत्व", "भूमिका", "आयाम", "कारण"
+        ]):
+            diag_type = "hub_spoke"
         else:
             diag_type = "process"
 
@@ -12900,6 +12945,16 @@ def _normalize_diagram_recommendation(data: Dict[str, Any], final_question: str,
             tip = "Draw 4 stage boxes linked by curved clockwise arrows with a center loop label." if not is_hindi else "घड़ी की सुई की दिशा में 4 बॉक्स बनाएं और तीरों द्वारा चक्रीय प्रवाह दर्शाएं।"
         elif diag_type == "timeline":
             tip = "Draw a single horizontal line with 3 milestone circles and key dates above and below." if not is_hindi else "एक क्षैतिज रेखा खींचकर उस पर 3 प्रमुख वर्ष और घटनाएं अंकित करें।"
+        elif diag_type == "hub_spoke":
+            tip = "Draw a central circle with the core theme and 4–5 radiating spokes labeling each dimension." if not is_hindi else "केंद्र में मुख्य विषय का गोला बनाकर चारों ओर 4-5 किरणें (Spokes) निकालकर प्रत्येक आयाम लिखें।"
+        elif diag_type == "map_schematic":
+            tip = "Sketch a clean 25-second outline map, shade/mark 3–4 key zones, and add a crisp legend box." if not is_hindi else "25 सेकंड में भारत/विश्व का संक्षिप्त मानचित्र बनाकर 3-4 प्रमुख क्षेत्रों को चिह्नित करें और लेजेंड लिखें।"
+        elif diag_type == "venn":
+            tip = "Draw 2 or 3 overlapping circles, label each domain, and highlight the intersection zone." if not is_hindi else "2 या 3 परस्पर काटते हुए वृत्त बनाएं और उनके उभयनिष्ठ मध्य भाग (Intersection) को हाइलाइट करें।"
+        elif diag_type == "matrix_2x2":
+            tip = "Draw a 2x2 grid with two clear axes and place 1–2 actionable points inside each quadrant." if not is_hindi else "दो स्पष्ट अक्षों के साथ 2x2 ग्रिड बनाएं और प्रत्येक चतुर्थांश में 1-2 ठोस बिंदु लिखें।"
+        elif diag_type == "hierarchy":
+            tip = "Draw 3 stacked horizontal tier boxes from apex to grassroots connected by downward arrows." if not is_hindi else "शीर्ष से जमीनी स्तर तक 3 स्तरीय क्षैतिज बॉक्स बनाकर नीचे की ओर तीरों से जोड़ें।"
         else:
             tip = "Draw 3 to 4 horizontal boxes linked by right arrows (->); label trigger, mechanism, and impact." if not is_hindi else "दाएं तीर (->) से जुड़े 3-4 क्षैतिज बॉक्स बनाएं: कारण, प्रक्रिया और परिणाम अंकित करें।"
 
