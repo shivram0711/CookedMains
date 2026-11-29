@@ -98,7 +98,155 @@ def generate_sample_upsc_sheet(
     b64 = base64.b64encode(buf.getvalue()).decode("utf-8")
     return f"data:image/jpeg;base64,{b64}"
 
+def _load_static_jpeg_data_uri(filename: str) -> str:
+    path = os.path.join(os.path.dirname(__file__), "static", filename)
+    with open(path, "rb") as f:
+        b64 = base64.b64encode(f.read()).decode("utf-8")
+    return f"data:image/jpeg;base64,{b64}"
+
 def get_sample_datasets():
+    # Sample 0 (Primary Demo): Real Handwritten GS-1 Digital Technology & Social Empowerment (10 Marks)
+    real_gs1_img1 = _load_static_jpeg_data_uri("real_gs1_digital_page1.jpg")
+    real_gs1_img2 = _load_static_jpeg_data_uri("real_gs1_digital_page2.jpg")
+    real_gs1_eval = {
+        "overall_score": 6.0,
+        "max_marks": 10,
+        "percentile_verdict": "Topper Bracket (Top 10% Mains Score)",
+        "executive_summary": "A well-structured, example-rich handwritten attempt covering Financial Inclusion (DBT ₹34L Cr), Education (PM e-VIDYA, DIKSHA), Healthcare (40 Cr e-Sanjeevani), and Gig Economy (PM SVANidhi), balanced with Rural-Urban divide, NFHS-5 (33% rural women), and Cyber risks. To push from 6.0 to 7.5+, cite Anuradha Bhasin v. UOI (2020), DPDP Act 2023, and add PwD/informal-sector inclusion (UDID, e-Shram).",
+        "directive_compliance": {
+            "directive": "Do you think... Explain with examples",
+            "adherence_score": "8/10",
+            "evaluation": "Directly answers the affirmative premise with concrete examples across 4 sectors, while balancing challenges.",
+            "gap": "Could sharpen the 'Do you think' critical nuance by briefly flagging algorithmic bias and biometric exclusion risks."
+        },
+        "rubric_scores": {
+            "intro_score": 1.2,
+            "intro_max": 1.5,
+            "core_demand_score": 2.4,
+            "core_demand_max": 4.5,
+            "value_add_score": 0.8,
+            "value_add_max": 1.5,
+            "presentation_score": 0.8,
+            "presentation_max": 1.0,
+            "conclusion_score": 0.8,
+            "conclusion_max": 1.5
+        },
+        "intro_audit": {
+            "current_critique": "Crisp contextual intro linking digital technology to inclusive Information Society and the Digital India mission.",
+            "missing_elements": ["Anuradha Bhasin v. Union of India (2020) recognizing internet access under Article 19(1)(a)"],
+            "model_intro_rewrite": "Digital technology acts as a force multiplier for social empowerment by democratizing governance, finance, and services—aligned with the Supreme Court's Anuradha Bhasin (2020) ruling linking internet access to Article 19(1)(a)."
+        },
+        "body_audit": {
+            "strengths": [
+                "Strong empirical recall: ₹34 lakh crore DBT via JAM Trinity, 40 crore e-Sanjeevani consultations, NFHS-5 (33% rural women)",
+                "Multi-sectoral coverage: Finance, Education (DIKSHA, PM e-VIDYA), Health, and Gig Livelihoods (PM SVANidhi)",
+                "Clean boxed sub-headings, underlined keywords, and a neat 4-node Way Ahead hub-and-spoke schematic on Page 2"
+            ],
+            "critical_gaps": [
+                "Omitted Supreme Court & statutory anchors: Anuradha Bhasin (2020), K.S. Puttaswamy (privacy), and DPDP Act 2023 under cyber vulnerabilities",
+                "Missing marginalized-group specifics for Persons with Disabilities (Sugamya Bharat / UDID) and unorganized workers (e-Shram)",
+                "Missed subtle counter-dimension on algorithmic bias and Aadhaar biometric authentication failures"
+            ],
+            "missing_dimensions": [
+                "PwD accessibility (Sugamya Bharat / UDID)",
+                "Data privacy & algorithmic exclusion risks (DPDP Act 2023)",
+                "Judicial recognition of digital access as a constitutional right"
+            ]
+        },
+        "value_add_checklist": {
+            "constitutional_articles": [
+                "Article 19(1)(a) & Article 21: Right to access information and digital privacy",
+                "Article 38 & 39 (DPSP): Minimizing inequalities in income, status, and opportunities"
+            ],
+            "sc_judgments_or_reports": [
+                "Anuradha Bhasin v. Union of India (2020) — Internet access under Art 19(1)(a)",
+                "K.S. Puttaswamy v. Union of India (2017) — Informational privacy as Fundamental Right",
+                "Digital Personal Data Protection (DPDP) Act, 2023"
+            ],
+            "data_and_facts": [
+                "NFHS-5: Only 33% of rural women have ever used the internet (already cited!)",
+                "₹34 lakh crore transferred via DBT / JAM Trinity (already cited!)",
+                "Over 30 crore informal workers registered on e-Shram portal"
+            ],
+            "schematics_or_maps": [
+                "4-node Way Ahead hub-and-spoke diagram (already drawn cleanly on Page 2!)"
+            ]
+        },
+        "conclusion_audit": {
+            "current_critique": "Strong forward-looking finish integrating PMGDISHA, SDG 10 (Reduced Inequalities), and Viksit Bharat 2047.",
+            "model_conclusion_rewrite": "Bridging the digital divide through BharatNet, PMGDISHA, and robust DPDP Act safeguards will ensure technology drives inclusive empowerment toward SDG 10 and Viksit Bharat 2047."
+        },
+        "transcribed_text": "Introduction:\nDigital technology catalyzes social empowerment by democratizing access to information and services, fostering an inclusive Information society as envisioned under the Digital India mission.\n\nPromotion of Social Empowerment through Technology:\n1. Financial Inclusion - enabling Direct Benefit Transfer (DBT) to bypass intermediaries via JAM trinity; Eg: over 34 lakh cr transferred directly.\n2. Educational Equity - PM e-VIDYA and DIKSHA platforms.\n3. Healthcare Reach - Tele-medicine; Eg: e-Sanjeevani providing 40 crore tele-consultations.\n4. Livelihood Diversification - Gig Economy for urban poor; Eg: PM SVANidhi.\n\nChallenges to Digital Empowerment:\n1. Rural-Urban Divide - BharatNet implementation delays.\n2. Digital Gender Gap - NFHS-5 indicates only 33% of rural women have used internet.\n3. Cyber Vulnerabilities - Deepfakes, cyber-bullying, financial fraud.\n\nWay Ahead Diagram: Remove Digital Barriers | Increase Awareness | Satellite-based internet | E-Governance (CSCs, MyGov.in)\nConclusion: PMGDISHA, SDG 10, digitally inclusive Viksit Bharat by 2047.",
+        "full_model_answer": """Q. Do you think digital technology promotes social empowerment? Explain with examples. (10 Marks / 150 Words)
+
+--- MODEL TOPPER ANSWER ---
+
+Introduction:
+Digital technology acts as a catalyst for social empowerment by democratizing information, welfare, and opportunity—echoing **Anuradha Bhasin v. UOI (2020)**, which linked internet access to **Article 19(1)(a)**.
+
+1. How Digital Technology Empowers Society:
+• **Financial Inclusion**: **JAM Trinity** & **DBT** eliminated leakages, transferring over ₹34 lakh crore directly, while **PM SVANidhi** formalized street-vendor credit.
+• **Education & Health Equity**: **PM e-VIDYA / DIKSHA** bridged learning gaps, and **e-Sanjeevani** delivered 40+ crore tele-consultations to rural households.
+• **Targeted Marginalized Uplift**: **e-Shram** (30+ crore unorganized workers) and **UDID / Sugamya Bharat** expanded welfare portability.
+
+2. Critical Bottlenecks (Where Empowerment Stalls):
+• **Structural Divides**: Only **33% of rural women** use the internet (**NFHS-5**), compounded by BharatNet last-mile delays.
+• **Exclusion & Cyber Risks**: Biometric authentication failures, deepfakes, and financial fraud threaten vulnerable users without strong **DPDP Act 2023** enforcement.
+
+Way Forward:
+Pairing last-mile **BharatNet / satellite connectivity** with **PMGDISHA** digital literacy and privacy-by-design governance will realize **SDG 10** and an inclusive **Viksit Bharat 2047**.""",
+        "visual_annotations": [
+            {
+                "page": 1,
+                "approx_y_percent": 28,
+                "tag": "Intro",
+                "type": "tick",
+                "marks_awarded": "+1.2 / 1.5",
+                "remark": "✓ **Crisp Intro**: Well framed around Digital India & inclusive society. Add **Anuradha Bhasin (2020)** for full marks."
+            },
+            {
+                "page": 1,
+                "approx_y_percent": 52,
+                "tag": "JAM & DBT",
+                "type": "tick",
+                "marks_awarded": "+1.0",
+                "remark": "✓ **Empirical Punch**: Accurate **JAM Trinity** & **₹34 lakh cr DBT** example."
+            },
+            {
+                "page": 1,
+                "approx_y_percent": 75,
+                "tag": "DIKSHA & Health",
+                "type": "tick",
+                "marks_awarded": "+0.8",
+                "remark": "✓ **Strong Examples**: **PM e-VIDYA**, **DIKSHA**, and **40 Cr e-Sanjeevani** consultations."
+            },
+            {
+                "page": 2,
+                "approx_y_percent": 42,
+                "tag": "NFHS-5 & Upgrade",
+                "type": "suggestion",
+                "marks_awarded": "+0.8 (+1.5M)",
+                "remark": "✓ **NFHS-5 (33%)** data is sharp.\n✎ **Add**: **DPDP Act 2023** & **UDID / e-Shram** to push past 7.5/10."
+            },
+            {
+                "page": 2,
+                "approx_y_percent": 76,
+                "tag": "Way Ahead & Conclusion",
+                "type": "star",
+                "marks_awarded": "+1.6",
+                "remark": "★ **Topper Finish**: Clean 4-node **Way Ahead** diagram + **PMGDISHA**, **SDG 10** & **Viksit Bharat 2047**."
+            }
+        ],
+        "next_attempt_focus": {
+            "target_section": "Constitutional & Marginalized Anchor (+1.5M Recoverable)",
+            "student_draft_quote": "Cyber Vulnerabilities: risks of Deepfakes, cyber-bullying, and financial fraud.",
+            "core_directive": "Do you think... Explain with examples: Strong examples are already present; adding constitutional/statutory anchors and PwD/informal-worker inclusion elevates this from 6.0 to 7.5+.",
+            "plug_and_play_example": "While Anuradha Bhasin (2020) links internet access to Art 19(1)(a), platforms like e-Shram and UDID widen inclusion—provided DPDP Act 2023 safeguards curb algorithmic bias and cyber fraud.",
+            "why_it_earns_marks": "Connects social empowerment examples to constitutional rights, statutory privacy protection, and PwD/informal-sector equity.",
+            "where_to_place_in_sheet": "Cite Anuradha Bhasin in Intro and DPDP Act 2023 next to Cyber Vulnerabilities on Page 2."
+        }
+    }
+
     # Sample 1: GS2 Separation of Powers
     gs2_p1_lines = [
         {"text": "Introduction:", "heading": True, "underline": True},
@@ -1114,6 +1262,16 @@ As recommended by the **2nd ARC 4th Report (Ethics in Governance)**, India must 
     }
 
     return [
+        {
+            "id": "sample-gs1-digital-empowerment",
+            "paper": "GS1",
+            "paper_title": "GS Paper 1 (Indian Society & Social Empowerment)",
+            "marks": 10,
+            "word_limit": 150,
+            "question": "Do you think digital technology promotes social empowerment? Explain with examples.",
+            "pages": [real_gs1_img1, real_gs1_img2],
+            "precomputed_evaluation": real_gs1_eval
+        },
         {
             "id": "sample-gs2-separation-powers",
             "paper": "GS2",
