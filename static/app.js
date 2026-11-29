@@ -19735,7 +19735,7 @@ window.switchAccountTab = function(tabName) {
         subEl.textContent = "Browse, search, and reload past evaluated handwritten copies";
         break;
       case 'tracker':
-        titleEl.textContent = "Progress & Forensic Tracker";
+        titleEl.textContent = "Marks & Progress";
         subEl.textContent = "Visual analytics, forensic weakness audit, and strategic targets";
         break;
       case 'feedback':
@@ -20381,9 +20381,38 @@ window.renderPerformanceTracker = async function() {
       const gsAvgMm = (gsSumMax / gsInScope.length).toFixed(1);
       const gsAvgPct = gsSumMax > 0 ? ((gsSumMarks / gsSumMax) * 100).toFixed(1) : "0.0";
       asEl.textContent = `${gsAvgSc} / ${gsAvgMm} M (${gsAvgPct}%)`;
-      if (asSub) asSub.textContent = `Mean across ${gsInScope.length} GS evaluation${gsInScope.length > 1 ? 's' : ''}`;
+      if (asSub) asSub.textContent = `Mean across ${gsInScope.length} GS answer${gsInScope.length > 1 ? 's' : ''}`;
+
+      // Live trend delta: compare latest 3 GS copies vs earlier GS copies
+      const trendEl = document.getElementById("trackerGsTrendBadge");
+      if (trendEl) {
+        if (gsInScope.length >= 4) {
+          const sortedGs = [...gsInScope].sort((a, b) => String(a.created_at || a.evaluated_at || '').localeCompare(String(b.created_at || b.evaluated_at || '')));
+          const calcPct = (arr) => {
+            let s = 0, m = 0;
+            arr.forEach(it => {
+              s += Number(it.total_score || it.overall_score || (it._c && it._c.score) || 0);
+              m += Number(it.max_marks || (it.evaluation && it.evaluation.max_marks) || (it._c && it._c.maxMarks) || 10);
+            });
+            return m > 0 ? (s / m) * 100 : 0;
+          };
+          const recentPct = calcPct(sortedGs.slice(-3));
+          const earlierPct = calcPct(sortedGs.slice(0, -3));
+          const delta = recentPct - earlierPct;
+          const sign = delta >= 0 ? '+' : '';
+          trendEl.textContent = `${sign}${delta.toFixed(1)}%`;
+          trendEl.className = delta >= 0
+            ? "text-[9.5px] font-mono font-bold px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+            : "text-[9.5px] font-mono font-bold px-1.5 py-0.5 rounded-md bg-rose-500/15 text-rose-700 dark:text-rose-300";
+          trendEl.classList.remove("hidden");
+        } else {
+          trendEl.classList.add("hidden");
+        }
+      }
     } else {
       asEl.textContent = "--";
+      const trendEl = document.getElementById("trackerGsTrendBadge");
+      if (trendEl) trendEl.classList.add("hidden");
       if (asSub) {
         asSub.textContent = state.trackerStream === 'ESSAY'
           ? "Excluded in Essay filter"
@@ -20479,16 +20508,16 @@ window.renderPerformanceTracker = async function() {
 };
 
 // =============================================================
-// Section 2: Interactive Evaluation History
+// Section 5: Compact Evaluated Attempts Log
 // =============================================================
 window.renderTrackerHistory = function(records) {
   const container = document.getElementById("trackerRecentHistoryContainer");
   const emptyEl = document.getElementById("trackerRecentHistoryEmpty");
-  const badgeEl = document.getElementById("trackerHistoryBadge");
+  const badgeEl = document.getElementById("trackerHistoryCountBadge") || document.getElementById("trackerHistoryBadge");
   if (!container) return;
 
   const list = Array.isArray(records) ? [...records] : [];
-  if (badgeEl) badgeEl.textContent = `${list.length} Cop${list.length === 1 ? 'y' : 'ies'}`;
+  if (badgeEl) badgeEl.textContent = `${list.length} ${list.length === 1 ? 'copy' : 'copies'}`;
 
   if (list.length === 0) {
     container.innerHTML = "";
@@ -20497,7 +20526,6 @@ window.renderTrackerHistory = function(records) {
   }
   if (emptyEl) emptyEl.classList.add("hidden");
 
-  // Sort: default RECENT (newest first) or OLDEST (chronological)
   const isOldest = state.trackerHistorySort === 'OLDEST';
   list.sort((a, b) => {
     const ta = String(a.created_at || a.evaluated_at || '');
@@ -20505,7 +20533,7 @@ window.renderTrackerHistory = function(records) {
     return isOldest ? ta.localeCompare(tb) : tb.localeCompare(ta);
   });
 
-  const cardsHtml = list.map((item, idx) => {
+  const rowsHtml = list.map((item) => {
     const c = item._c || window.classifyTrackerRecord(item);
     const score = Number(item.total_score || item.overall_score || c.score || 0);
     const maxMarks = Number(item.max_marks || (item.evaluation && item.evaluation.max_marks) || c.maxMarks || (c.isEssay ? 125 : 10));
@@ -20515,7 +20543,6 @@ window.renderTrackerHistory = function(records) {
     const qTitle = String(item.question || item.question_title || item.title || '').trim();
     const hasRewrite = !!(item.rewrite_comparison || (item.evaluation && item.evaluation.rewrite_comparison));
 
-    // Badge styling based on framework
     let badgeStyle = "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20";
     if (c.isEssay) {
       badgeStyle = "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20";
@@ -20525,54 +20552,50 @@ window.renderTrackerHistory = function(records) {
       badgeStyle = "bg-slate-500/10 text-slate-700 dark:text-slate-400 border-slate-500/20";
     }
 
-    // Score pill styling
-    let scorePill = "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30";
+    let scoreColor = "text-emerald-600 dark:text-emerald-400";
     if (Number(pct) < 35) {
-      scorePill = "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30";
-    } else if (Number(pct) < 50) {
-      scorePill = "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30";
+      scoreColor = "text-rose-600 dark:text-rose-400";
+    } else if (Number(pct) < 48) {
+      scoreColor = "text-amber-600 dark:text-amber-400";
     }
 
     return `
-      <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-700 transition flex flex-col justify-between gap-2.5 shadow-2xs">
-        <div class="space-y-1.5">
-          <div class="flex items-center justify-between gap-2 flex-wrap">
-            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold border ${badgeStyle}">
+      <div class="px-3.5 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition flex items-center justify-between gap-3">
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold border ${badgeStyle}">
               ${escapeHtml(c.paperLabel)}
             </span>
-            <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] font-mono font-bold border ${scorePill}">
-              ${score.toFixed(1)} / ${maxMarks.toFixed(0)} M (${pct}%)
-            </span>
+            <span class="text-[10.5px] font-mono text-slate-400">${escapeHtml(dateStr)}</span>
+            <span class="text-[10px] text-slate-400 hidden sm:inline">• ${c.isEssay ? '125M Essay' : `${maxMarks.toFixed(0)}M`}</span>
           </div>
-          <div class="text-[10px] text-slate-400 flex items-center gap-1.5">
-            <span>📅 ${escapeHtml(dateStr)}</span>
-            <span>•</span>
-            <span>${c.isEssay ? '125M UPSC Essay' : `${maxMarks.toFixed(0)}-Marker GS`}</span>
-          </div>
-          <p class="text-[11px] text-slate-700 dark:text-slate-300 line-clamp-2 leading-relaxed">
-            ${qTitle ? `"${escapeHtml(qTitle)}"` : '<span class="italic text-slate-400">Handwritten answer copy</span>'}
+          <p class="text-[11.5px] text-slate-700 dark:text-slate-300 truncate mt-1">
+            ${qTitle ? escapeHtml(qTitle) : '<span class="italic text-slate-400">Handwritten answer copy</span>'}
           </p>
         </div>
-        <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 flex-wrap">
-          <button type="button"
-            onclick="if (window.viewSavedCopy) { window.viewSavedCopy('${escapeHtml(evalId)}'); } else { alert('Evaluation viewer ready'); }"
-            class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 transition cursor-pointer">
-            <span>Review Copy</span>
-            <span>↗</span>
-          </button>
+        <div class="shrink-0 flex items-center gap-2.5">
+          <div class="text-right font-mono">
+            <div class="text-xs font-bold ${scoreColor}">${score.toFixed(1)}/${maxMarks.toFixed(0)}</div>
+            <div class="text-[10px] text-slate-400">${pct}%</div>
+          </div>
           ${hasRewrite ? `
             <button type="button"
               onclick="if (window.viewSavedCopy) { window.viewSavedCopy('${escapeHtml(evalId)}', true); }"
-              class="inline-flex items-center gap-1 text-[10px] font-medium text-amber-600 dark:text-amber-400 hover:text-amber-700 transition cursor-pointer">
-              <span>Rewrite View</span>
+              class="hidden sm:inline-flex px-2 py-1 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-300 text-[10px] font-semibold transition cursor-pointer">
+              Rewrite
             </button>
           ` : ''}
+          <button type="button"
+            onclick="if (window.viewSavedCopy) { window.viewSavedCopy('${escapeHtml(evalId)}'); }"
+            class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-[10.5px] font-semibold transition cursor-pointer">
+            Open ↗
+          </button>
         </div>
       </div>
     `;
   }).join("");
 
-  container.innerHTML = cardsHtml;
+  container.innerHTML = rowsHtml;
 };
 
 // =============================================================

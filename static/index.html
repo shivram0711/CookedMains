@@ -5873,30 +5873,30 @@
           </div>
 
           <!-- ============================================== -->
-          <!-- TAB 4: PROGRESS TRACKER & FORENSIC AUDIT       -->
+          <!-- TAB 4: MARKS & PROGRESS STUDIO                 -->
           <!-- ============================================== -->
-          <div id="accountPane_tracker" class="hidden space-y-6">
+          <div id="accountPane_tracker" class="hidden space-y-5">
             <!-- 1. Header & Active Filter Controls -->
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
               <div>
                 <div class="flex items-center gap-2 flex-wrap">
-                  <h3 class="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 font-serif flex items-center gap-1.5">
-                    <i data-lucide="line-chart" class="w-4 h-4 text-amber-500"></i>
-                    <span>Progress &amp; Forensic Tracker</span>
+                  <h3 class="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+                    <i data-lucide="trending-up" class="w-4 h-4 text-amber-500"></i>
+                    <span>Marks &amp; Progress</span>
                   </h3>
-                  <span id="trackerSampleBadge" class="text-[10px] font-mono font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700">Loading copies...</span>
+                  <span id="trackerSampleBadge" class="text-[10.5px] font-mono font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">Loading...</span>
                 </div>
-                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Evidence-based personal progress review derived exclusively from your saved evaluations. Practice scores reflect diagnostic feedback, not UPSC score forecasts.</p>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Score trends, paper-wise averages, and rubric gaps across your evaluated answers.</p>
               </div>
 
               <!-- Stream Filter Pills, Date Range Selector & Reset Button -->
               <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto shrink-0">
                 <div class="inline-flex items-center p-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80" role="tablist">
                   <button type="button" id="trackerStreamBtn_ALL" onclick="window.setTrackerStreamFilter('ALL')" class="tracker-stream-pill active px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer text-slate-900 dark:text-white bg-white dark:bg-slate-700 shadow-xs">
-                    All Copies
+                    All
                   </button>
                   <button type="button" id="trackerStreamBtn_GS" onclick="window.setTrackerStreamFilter('GS')" class="tracker-stream-pill px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200">
-                    GS Papers
+                    GS I–IV
                   </button>
                   <button type="button" id="trackerStreamBtn_ESSAY" onclick="window.setTrackerStreamFilter('ESSAY')" class="tracker-stream-pill px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200">
                     Essay
@@ -5912,25 +5912,24 @@
                   <option value="7D">Past 7 Days</option>
                 </select>
 
-                <button type="button" id="trackerResetFilterBtn" onclick="window.resetTrackerFilters()" class="text-[11px] px-2.5 py-1 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 transition cursor-pointer hidden flex items-center gap-1" title="Reset all category and date filters">
+                <button type="button" id="trackerResetFilterBtn" onclick="window.resetTrackerFilters()" class="text-[11px] px-2.5 py-1 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 transition cursor-pointer hidden flex items-center gap-1" title="Reset filters">
                   <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
                   <span>Reset</span>
                 </button>
               </div>
             </div>
 
-            <!-- Active Filter Notification Bar (visible when filtering) -->
+            <!-- Active Filter Notification Bar -->
             <div id="trackerFilterActiveBar" class="hidden items-center justify-between p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-xs text-amber-800 dark:text-amber-300">
-              <span id="trackerFilterActiveMsg" class="font-medium">Active Filter Applied</span>
-              <button type="button" onclick="window.resetTrackerFilters()" class="underline font-bold text-[11px] hover:text-amber-950 dark:hover:text-white cursor-pointer">Reset to All Copies</button>
+              <span id="trackerFilterActiveMsg" class="font-medium">Filter applied</span>
+              <button type="button" onclick="window.resetTrackerFilters()" class="underline font-bold text-[11px] hover:text-amber-950 dark:hover:text-white cursor-pointer">Show All</button>
             </div>
 
-            <!-- SECTION 1: Progress Snapshot (Top Metrics Cards) -->
+            <!-- SECTION 1: 4-Card Performance Snapshot -->
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-              <!-- Card 1: Total Evaluated Copies -->
               <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex flex-col justify-between">
                 <div class="flex items-center justify-between">
-                  <span class="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400 tracking-wider">Practice Copies</span>
+                  <span class="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400 tracking-wider">Evaluated</span>
                   <i data-lucide="file-check-2" class="w-3.5 h-3.5 text-slate-400"></i>
                 </div>
                 <div class="mt-2">
@@ -5939,22 +5938,20 @@
                 </div>
               </div>
 
-              <!-- Card 2: GS Practice Mean -->
               <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex flex-col justify-between">
-                <div class="flex items-center justify-between">
-                  <span class="text-[10px] uppercase font-bold text-amber-600 dark:text-amber-400 tracking-wider">GS Practice Mean</span>
-                  <i data-lucide="pen-tool" class="w-3.5 h-3.5 text-amber-500"></i>
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-[10px] uppercase font-bold text-amber-600 dark:text-amber-400 tracking-wider">GS Average</span>
+                  <span id="trackerGsTrendBadge" class="hidden text-[9.5px] font-mono font-bold px-1.5 py-0.5 rounded-md"></span>
                 </div>
                 <div class="mt-2">
                   <span id="trackerAvgScore" class="block text-base sm:text-lg font-bold font-mono text-amber-600 dark:text-amber-400">--</span>
-                  <span id="trackerAvgSub" class="block text-[10.5px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">10 &amp; 15-Marker Answers</span>
+                  <span id="trackerAvgSub" class="block text-[10.5px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">Target: 45–50% UPSC zone</span>
                 </div>
               </div>
 
-              <!-- Card 3: Essay Practice Mean -->
               <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex flex-col justify-between">
                 <div class="flex items-center justify-between">
-                  <span class="text-[10px] uppercase font-bold text-emerald-600 dark:text-emerald-400 tracking-wider">Essay Practice Mean</span>
+                  <span class="text-[10px] uppercase font-bold text-emerald-600 dark:text-emerald-400 tracking-wider">Essay Average</span>
                   <i data-lucide="book-open" class="w-3.5 h-3.5 text-emerald-500"></i>
                 </div>
                 <div class="mt-2">
@@ -5963,178 +5960,154 @@
                 </div>
               </div>
 
-              <!-- Card 4: Peak Performance -->
               <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex flex-col justify-between">
                 <div class="flex items-center justify-between">
-                  <span class="text-[10px] uppercase font-bold text-blue-600 dark:text-blue-400 tracking-wider">Peak Performance</span>
+                  <span class="text-[10px] uppercase font-bold text-blue-600 dark:text-blue-400 tracking-wider">Personal Best</span>
                   <i data-lucide="award" class="w-3.5 h-3.5 text-blue-500"></i>
                 </div>
                 <div class="mt-2">
                   <span id="trackerPeakScore" class="block text-base sm:text-lg font-bold font-mono text-blue-600 dark:text-blue-400">--</span>
-                  <span id="trackerPeakSub" class="block text-[10.5px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">Highest evaluated answer</span>
-                  <!-- Preserved ID for backward compatibility -->
+                  <span id="trackerPeakSub" class="block text-[10.5px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">Highest evaluated copy</span>
                   <span id="trackerDirectiveRate" class="hidden">--</span>
                 </div>
               </div>
             </div>
 
-            <!-- SECTION 2: What is Changing · Interactive Evaluation History & Timeline -->
+            <!-- SECTION 2: Visual Analytics First (Trajectory & Paper Breakdown) -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                    <i data-lucide="trending-up" class="w-3.5 h-3.5 text-amber-500"></i>
+                    <span>Score Trajectory</span>
+                  </span>
+                  <div class="flex items-center gap-2.5 text-[10px] text-slate-500">
+                    <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-500"></span>GS</span>
+                    <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Essay</span>
+                  </div>
+                </div>
+                <div class="h-48 sm:h-52 w-full relative">
+                  <canvas id="accountTrackerTrajectoryCanvas" class="w-full h-full"></canvas>
+                  <div id="accountTrackerTrajectoryEmpty" class="hidden absolute inset-0 flex flex-col items-center justify-center text-center p-4 bg-slate-50/90 dark:bg-slate-950/90 rounded-xl space-y-1">
+                    <i data-lucide="info" class="w-4 h-4 text-slate-400"></i>
+                    <p id="accountTrackerTrajectoryEmptyMsg" class="text-[11px] text-slate-500">Evaluate at least 2 answers to plot your score trend.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                    <i data-lucide="bar-chart-3" class="w-3.5 h-3.5 text-blue-500"></i>
+                    <span>Paper-Wise Breakdown</span>
+                  </span>
+                  <span class="text-[10px] text-slate-400 font-mono">Average %</span>
+                </div>
+                <div class="h-48 sm:h-52 w-full relative">
+                  <canvas id="accountTrackerSubjectCanvas" class="w-full h-full"></canvas>
+                </div>
+              </div>
+            </div>
+
+            <!-- Hidden Radar Elements for chart instance compatibility -->
+            <div class="hidden">
+              <canvas id="accountTrackerRadarCanvas"></canvas>
+              <div id="accountTrackerRadarEmpty"><p id="accountTrackerRadarEmptyMsg"></p></div>
+            </div>
+
+            <!-- SECTION 3: Rubric Breakdown (Where Marks Are Won & Lost) -->
             <div class="p-4 sm:p-5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-3.5">
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-slate-200 dark:border-slate-800">
                 <div>
-                  <h4 class="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5 font-serif">
-                    <i data-lucide="history" class="w-4 h-4 text-amber-500"></i>
-                    <span>What is Changing · Interactive Practice History</span>
+                  <h4 class="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+                    <i data-lucide="sliders-horizontal" class="w-4 h-4 text-amber-500"></i>
+                    <span>Rubric Breakdown</span>
                   </h4>
-                  <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Click any evaluated copy to review its complete annotated sheet, margins, and faculty rubrics.</p>
+                  <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Average score across UPSC evaluation parameters.</p>
+                </div>
+                <div class="inline-flex items-center p-0.5 rounded-lg bg-slate-200/70 dark:bg-slate-800 text-[10px] font-semibold shrink-0">
+                  <button type="button" id="radarFwBtn_GS" onclick="window.setTrackerRadarFramework('GS')" class="radar-fw-pill px-2.5 py-1 rounded-md text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 transition cursor-pointer">
+                    GS Parameters
+                  </button>
+                  <button type="button" id="radarFwBtn_ESSAY" onclick="window.setTrackerRadarFramework('ESSAY')" class="radar-fw-pill active px-2.5 py-1 rounded-md text-slate-900 dark:text-white bg-white dark:bg-slate-700 shadow-xs transition cursor-pointer">
+                    Essay Dimensions
+                  </button>
+                </div>
+              </div>
+
+              <div id="trackerCompetencyGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+
+            <!-- SECTION 4: Examiner Takeaways -->
+            <div class="p-4 sm:p-5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-3.5">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-slate-200 dark:border-slate-800">
+                <div>
+                  <h4 class="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+                    <i data-lucide="message-square-quote" class="w-4 h-4 text-amber-500"></i>
+                    <span>Recurring Examiner Notes</span>
+                  </h4>
+                  <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Repeated strengths and gaps from your evaluated copies.</p>
+                </div>
+                <div class="inline-flex items-center p-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 self-start sm:self-auto shrink-0">
+                  <button type="button" id="guidanceTabBtn_GS" onclick="window.setTrackerGuidanceTab('GS')" class="guidance-tab-pill px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 transition cursor-pointer">
+                    GS Notes
+                  </button>
+                  <button type="button" id="guidanceTabBtn_ESSAY" onclick="window.setTrackerGuidanceTab('ESSAY')" class="guidance-tab-pill active px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-900 dark:text-white bg-white dark:bg-slate-700 shadow-xs transition cursor-pointer">
+                    Essay Notes
+                  </button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="p-3.5 rounded-xl bg-rose-500/5 dark:bg-rose-950/20 border border-rose-500/20 space-y-2.5">
+                  <div class="flex items-center justify-between text-rose-600 dark:text-rose-400 font-bold text-xs">
+                    <span class="flex items-center gap-1.5">
+                      <i data-lucide="alert-circle" class="w-3.5 h-3.5"></i>
+                      <span>Gaps to Fix</span>
+                    </span>
+                    <span id="trackerFocusBadge" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-700 dark:text-rose-300">0</span>
+                  </div>
+                  <div id="trackerFocusGuidance" class="space-y-2 text-xs text-slate-700 dark:text-slate-300 leading-relaxed"></div>
+                </div>
+
+                <div class="p-3.5 rounded-xl bg-emerald-500/5 dark:bg-emerald-950/20 border border-emerald-500/20 space-y-2.5">
+                  <div class="flex items-center justify-between text-emerald-600 dark:text-emerald-400 font-bold text-xs">
+                    <span class="flex items-center gap-1.5">
+                      <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+                      <span>What's Working</span>
+                    </span>
+                    <span id="trackerStrengthsBadge" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">0</span>
+                  </div>
+                  <div id="trackerTargetsGuidance" class="space-y-2 text-xs text-slate-700 dark:text-slate-300 leading-relaxed"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- SECTION 5: Compact Evaluated Attempts Log -->
+            <div class="p-4 sm:p-5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-3">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-slate-200 dark:border-slate-800">
+                <div>
+                  <h4 class="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+                    <i data-lucide="history" class="w-4 h-4 text-amber-500"></i>
+                    <span>Evaluated Attempts</span>
+                  </h4>
+                  <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Quick jump to any annotated answer sheet.</p>
                 </div>
                 <div class="flex items-center gap-2 text-[11px] self-start sm:self-auto shrink-0">
                   <span id="trackerHistoryCountBadge" class="font-mono text-slate-500 dark:text-slate-400 font-semibold">0 copies</span>
                   <div class="inline-flex items-center p-0.5 rounded-lg bg-slate-200/70 dark:bg-slate-800 text-[10px] font-semibold">
-                    <button type="button" id="historySortBtn_RECENT" onclick="window.setTrackerHistorySort('RECENT')" class="px-2 py-0.5 rounded-md text-slate-900 dark:text-white bg-white dark:bg-slate-700 shadow-xs transition cursor-pointer">Latest First</button>
-                    <button type="button" id="historySortBtn_OLDEST" onclick="window.setTrackerHistorySort('OLDEST')" class="px-2 py-0.5 rounded-md text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 transition cursor-pointer">Chronological</button>
+                    <button type="button" id="historySortBtn_RECENT" onclick="window.setTrackerHistorySort('RECENT')" class="px-2 py-0.5 rounded-md text-slate-900 dark:text-white bg-white dark:bg-slate-700 shadow-xs transition cursor-pointer">Latest</button>
+                    <button type="button" id="historySortBtn_OLDEST" onclick="window.setTrackerHistorySort('OLDEST')" class="px-2 py-0.5 rounded-md text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 transition cursor-pointer">Oldest</button>
                   </div>
                 </div>
               </div>
 
-              <!-- History Timeline Cards Container -->
-              <div id="trackerRecentHistoryContainer" class="space-y-2.5 max-h-96 overflow-y-auto pr-1">
+              <div id="trackerRecentHistoryContainer" class="divide-y divide-slate-200 dark:divide-slate-800 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 max-h-80 overflow-y-auto">
                 <!-- Dynamically populated via window.renderTrackerHistory() -->
               </div>
-            </div>
-
-            <!-- SECTION 3: Evidence-Based Strengths & Recurring Focus Areas (Linked to Evaluations) -->
-            <div class="p-4 sm:p-5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-4">
-              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-800">
-                <div>
-                  <h4 class="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5 font-serif">
-                    <i data-lucide="sparkles" class="w-4 h-4 text-amber-500"></i>
-                    <span>Evidence-Based Strengths &amp; Recurring Focus Areas</span>
-                  </h4>
-                  <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Synthesized strictly from saved evaluation records in your locker. Every insight links directly to its source copy.</p>
-                </div>
-                <!-- Framework toggle for insights -->
-                <div class="inline-flex items-center p-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 self-start sm:self-auto shrink-0">
-                  <button type="button" id="guidanceTabBtn_ESSAY" onclick="window.setTrackerGuidanceTab('ESSAY')" class="guidance-tab-pill active px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-900 dark:text-white bg-white dark:bg-slate-700 shadow-xs transition cursor-pointer">
-                    Essay Insights
-                  </button>
-                  <button type="button" id="guidanceTabBtn_GS" onclick="window.setTrackerGuidanceTab('GS')" class="guidance-tab-pill px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 transition cursor-pointer">
-                    GS Insights
-                  </button>
-                </div>
-              </div>
-
-              <!-- Two Column Grid: Focus Areas vs Evaluated Strengths -->
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <!-- Column A: Focus Areas -->
-                <div class="p-4 rounded-xl bg-rose-500/5 dark:bg-rose-950/20 border border-rose-500/20 space-y-3">
-                  <div class="flex items-center justify-between text-rose-600 dark:text-rose-400 font-bold text-xs">
-                    <span class="flex items-center gap-1.5">
-                      <i data-lucide="alert-circle" class="w-4 h-4"></i>
-                      <span>High-Priority Focus Areas (Identified Limitations)</span>
-                    </span>
-                    <span id="trackerFocusBadge" class="text-[9.5px] font-mono px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-700 dark:text-rose-300">0 items</span>
-                  </div>
-                  <div id="trackerFocusGuidance" class="space-y-2.5 text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
-                    <!-- Populated dynamically with real examiner critiques and review links -->
-                  </div>
-                </div>
-
-                <!-- Column B: Evaluated Strengths -->
-                <div class="p-4 rounded-xl bg-emerald-500/5 dark:bg-emerald-950/20 border border-emerald-500/20 space-y-3">
-                  <div class="flex items-center justify-between text-emerald-600 dark:text-emerald-400 font-bold text-xs">
-                    <span class="flex items-center gap-1.5">
-                      <i data-lucide="check-circle-2" class="w-4 h-4"></i>
-                      <span>Evaluated Strengths &amp; Effective Habits</span>
-                    </span>
-                    <span id="trackerStrengthsBadge" class="text-[9.5px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">0 items</span>
-                  </div>
-                  <div id="trackerTargetsGuidance" class="space-y-2.5 text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
-                    <!-- Populated dynamically with real examiner commendations and review links -->
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- SECTION 4: Competency & Rubric Diagnostic Scorecard + Supplementary Charts -->
-            <div class="p-4 sm:p-5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-4">
-              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-slate-200 dark:border-slate-800">
-                <div>
-                  <h4 class="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5 font-serif">
-                    <i data-lucide="crosshair" class="w-4 h-4 text-purple-500"></i>
-                    <span>Competency &amp; Rubric Diagnostic Scorecard</span>
-                  </h4>
-                  <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Component scores derived strictly from evaluation dimensions. Choose between Essay and GS frameworks.</p>
-                </div>
-                <!-- Framework selector for competency scorecard -->
-                <div class="inline-flex items-center p-0.5 rounded-lg bg-slate-200/70 dark:bg-slate-800 text-[10px] font-semibold shrink-0">
-                  <button type="button" id="radarFwBtn_ESSAY" onclick="window.setTrackerRadarFramework('ESSAY')" class="radar-fw-pill active px-2 py-0.5 rounded-md text-slate-900 dark:text-white bg-white dark:bg-slate-700 shadow-xs transition cursor-pointer">
-                    Essay Dimensions
-                  </button>
-                  <button type="button" id="radarFwBtn_GS" onclick="window.setTrackerRadarFramework('GS')" class="radar-fw-pill px-2 py-0.5 rounded-md text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 transition cursor-pointer">
-                    GS Rubrics
-                  </button>
-                </div>
-              </div>
-
-              <!-- Interactive Competency Cards Grid -->
-              <div id="trackerCompetencyGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-                <!-- Dynamically populated scorecard cards with dimension progress bars -->
-              </div>
-
-              <!-- Supplementary Charts (Trajectory & Subject Breakdown) -->
-              <div class="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-4">
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                  <!-- Chart A: Trajectory Over Time -->
-                  <div class="p-3.5 rounded-xl bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-2">
-                    <div class="flex items-center justify-between">
-                      <span class="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1">
-                        <i data-lucide="trending-up" class="w-3.5 h-3.5 text-amber-500"></i>
-                        <span>Chronological Trajectory</span>
-                      </span>
-                      <div class="flex items-center gap-2 text-[10px] text-slate-400">
-                        <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-500"></span>GS</span>
-                        <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Essay</span>
-                      </div>
-                    </div>
-                    <div class="h-48 sm:h-56 w-full relative">
-                      <canvas id="accountTrackerTrajectoryCanvas" class="w-full h-full"></canvas>
-                      <div id="accountTrackerTrajectoryEmpty" class="hidden absolute inset-0 flex flex-col items-center justify-center text-center p-4 bg-slate-50/90 dark:bg-slate-950/90 rounded-xl space-y-1">
-                        <i data-lucide="info" class="w-4 h-4 text-slate-400"></i>
-                        <p id="accountTrackerTrajectoryEmptyMsg" class="text-[11px] text-slate-500">Need at least 2 evaluated copies to render trajectory.</p>
-                      </div>
-                    </div>
-                  </div>
-
-                  <!-- Chart B: Subject Distribution -->
-                  <div class="p-3.5 rounded-xl bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-2">
-                    <div class="flex items-center justify-between">
-                      <span class="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1">
-                        <i data-lucide="bar-chart-3" class="w-3.5 h-3.5 text-blue-500"></i>
-                        <span>Subject &amp; Paper Marks Distribution</span>
-                      </span>
-                    </div>
-                    <div class="h-48 sm:h-56 w-full relative">
-                      <canvas id="accountTrackerSubjectCanvas" class="w-full h-full"></canvas>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Hidden Radar Elements for chart instance compatibility -->
-                <div class="hidden">
-                  <canvas id="accountTrackerRadarCanvas"></canvas>
-                  <div id="accountTrackerRadarEmpty"><p id="accountTrackerRadarEmptyMsg"></p></div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Academic Transparency & Sample Size Notice -->
-            <div class="p-3.5 rounded-xl bg-slate-100/70 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 flex items-start gap-3 text-[11px] text-slate-500 dark:text-slate-400">
-              <i data-lucide="shield-check" class="w-4 h-4 text-amber-500 shrink-0 mt-0.5"></i>
-              <div class="space-y-0.5">
-                <span class="font-bold text-slate-700 dark:text-slate-300">Academic Integrity &amp; Transparency Standard:</span>
-                <p>All progress indicators, averages, and recommendations are computed directly from your saved evaluation records. CookedMains does not invent topper percentiles, simulate artificial benchmarks, or guarantee score outcomes. Individual performance varies by question paper, syllabus domain, and time constraint.</p>
-              </div>
+              <div id="trackerRecentHistoryEmpty" class="hidden py-6 text-center text-xs text-slate-500">No evaluated copies match the selected filter.</div>
             </div>
           </div>
 
@@ -6470,7 +6443,7 @@
     </div>
   </div>
 
-  <script src="/static/app.js?v=20261021_v7"></script>
+  <script src="/static/app.js?v=20261129_v1"></script>
   <script src="/static/home-cinematic.js?v=20261009_v1"></script>
   <script src="/static/essay-evaluation.js?v=20261016_v4"></script>
   <script src="/static/home_ev_simulator.js?v=20261116"></script>
