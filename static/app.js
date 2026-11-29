@@ -5555,10 +5555,10 @@ window.localizeEvaluationUI = function(evalData) {
   setText("directiveGlossaryLabel", "Operative Keywords & Evaluator Glossary", "प्रभावी कीवर्ड्स एवं परीक्षक शब्दावली (Operative Keywords)");
   setText("directiveGlossarySubLabel", "click/hover for exam meaning", "अर्थ देखने हेतु क्लिक/होवर करें");
 
-  // 3. Batch 1: UPSC Examiner Step-Marking & Copy Audit
-  setText("batch1CardHeading", "UPSC Examiner Step-Marking & Copy Audit", "UPSC परीक्षक चरणबद्ध अंकन (Step-Marking) एवं कॉपी ऑडिट");
-  setText("batch1CardSubtitle", "Exact sub-demand step marks & your personal Locker habit progress", "सटीक उप-मांग स्टेप मार्क्स एवं लॉकर प्रगति ट्रैकर");
-  setText("batch1SubpartHeading", "1. Question Sub-Part Step-Marking Ceiling (How Your Marks Were Allocated)", "1. प्रश्न उप-भाग स्टेप-मार्किंग सीमा (अंक आवंटन वितरण)");
+  // 3. Batch 1: Step-Marking & Marks Allocation (Bilingual)
+  setText("batch1CardHeading", "Step-Marking & Marks Allocation", "चरणबद्ध अंक आवंटन (Step-Marking)");
+  setText("batch1CardSubtitle", "Sub-part weightage, marks awarded, and where marks were capped.", "प्रश्न के उप-भागों का भारांक, प्राप्त अंक और अंक कटौती का कारण।");
+  setText("batch1SubpartHeading", "Question Sub-Part Breakdown", "प्रश्न उप-भागवार अंक विवरण");
   setText("batch1MentorMemoryHeading", "2. Personal Mentor Memory (Progress Across Your Answer Locker)", "2. व्यक्तिगत मेंटर स्मृति (उत्तर लॉकर में आपकी क्रमिक प्रगति)");
   setText("mentorMemoryCopyCountBadge", "Longitudinal Habit Tracker", "दीर्घकालिक उत्तर लेखन ट्रैकर");
 
@@ -15112,41 +15112,20 @@ function renderBatch1ExaminerMastery(evalData) {
   const isAhomStepCopy = /\bahom\b/i.test(qLow);
 
   const buildPureMarksAllocationNote = (rawCritique, score, max, isIntroSection = false, isConcSection = false, sectionHeading = "") => {
-    const statusPrefix = isHindi
-      ? (score >= max * 0.65 ? "**✓ मांग पूर्ण (Demand Met)**" : score > 0.05 ? "**⚠️ आंशिक पूर्ण (Partially Met)**" : "**✗ मांग अधूरी (Demand Missed)**")
-      : (score >= max * 0.65 ? "**✓ Demand Fulfilled**" : score > 0.05 ? "**⚠️ Partially Fulfilled**" : "**✗ Demand Missed**");
-    const deducted = Math.max(0, max - score).toFixed(1);
-
-    if (isEarthquakeStepCopy) {
-      if (isIntroSection) {
-        return `${statusPrefix} (**+${score.toFixed(1)}M**): Awarded **+${score.toFixed(1)}M** for World Map seismic belt ` + "`x`" + ` markings & plate-tectonic tremor definition; **${deducted}M** held back as map belts were unlabeled and **Elastic Rebound Theory** was omitted.`;
-      }
-      return `${statusPrefix} (**+${score.toFixed(1)}M**): Awarded **+${score.toFixed(1)}M** for technical mitigation remedies (**seismic retrofitting, early warning & seismography**); **${deducted}M** held back for omitting **NDMA Guidelines, NBC 2016 & Sendai Framework**.`;
-    }
-
-    if (isAhomStepCopy) {
-      if (isIntroSection) {
-        return `${statusPrefix} (**+${score.toFixed(1)}M**): Awarded **+${score.toFixed(1)}M** for establishing Ahom rule in the **Brahmaputra Valley**; **${deducted}M** held back for omitting **Chaolung Sukapha (1228 CE)** and **600-year Tai-Ahom continuity**.`;
-      }
-      return `${statusPrefix} (**+${score.toFixed(1)}M**): Awarded **+${score.toFixed(1)}M** for synthesizing multi-ethnic Assamese identity; **${deducted}M** held back for omitting the **2024 UNESCO World Heritage (Charaideo Moidams)** anchor.`;
-    }
-
-    if (isHeatwave) {
-      if (isIntroSection) {
-        return `${statusPrefix} (**+${score.toFixed(1)}M**): Contemporary **Summer 2025 North India urban centres** context; **${deducted}M** deducted as formal **IMD temperature threshold** was not stated.`;
-      }
-      return `${statusPrefix} (**+${score.toFixed(1)}M**): Relevant demand to notify **heatwaves as a statutory 'disaster'** in India; **${deducted}M** deducted for lacking **Disaster Management Act, 2005** citation.`;
-    }
-
-    // Universal 1-line marks allocation extractor: clean raw stubs, strip badges, and provide precise summary
+    // Normalize multi-line / bullet / semicolon fragments into clean comma-separated text (no badge/score duplication)
     let firstSentence = String(rawCritique || "")
-      .split(/<br\s*\/?>|\n|✎/i)[0]
-      .replace(/^[✓✔✎✗×]\s*(?:Demand\s*(?:Fulfilled|Met|Missed)|Partially\s*Fulfilled)?\s*(?:\(\+?[0-9.]+\s*M?\))?:?\s*/i, "")
+      .replace(/<br\s*\/?>/gi, ", ")
+      .replace(/\s*\n+\s*/g, ", ")
+      .replace(/\s*[•▪◦]\s*/g, ", ")
+      .replace(/\s*;\s*/g, ", ")
+      .replace(/^[✓✔✎✗×⚠◐]\s*(?:Demand\s*(?:Fulfilled|Met|Missed)|Partially\s*Fulfilled|Addressed|Partial|Weak|मांग\s*(?:पूर्ण|अधूरी)|आंशिक\s*पूर्ण)?\s*(?:\(\s*\+?[0-9.]+\s*M?\s*\))?:?\s*/i, "")
       .replace(/\(\+?\d+(?:\.\d+)?\s*\/\s*\d+(?:\.\d+)?\s*M?\)/gi, "")
       .replace(/\(\s*[-+]?\d+(?:\.\d+)?\s*M?\s*held\s*back[^)]*\)/gi, "")
       .replace(/^\d+\.\s+/, "")
       .replace(/(?<!\d)\d+\.\s+/g, ", ")
+      .replace(/\s*,\s*,+/g, ",")
       .replace(/\s+,\s*/g, ", ")
+      .replace(/^,\s*|\s*,\s*$/g, "")
       .replace(/\.{2,}/g, "")
       .replace(/^(?:\*\*([^*]+)\*\*:\s*)+/, "")
       .replace(/\b(?:Mention|Do NOT|Simply attach|Add|Keep your|To score full marks|How to Score)[^.]*\.?/gi, "")
@@ -15160,16 +15139,14 @@ function renderBatch1ExaminerMastery(evalData) {
             : (isHindi ? "मुख्य विश्लेषणात्मक तर्क एवं साक्ष्य" : "Core analytical arguments and evidence"));
     }
 
-    if (firstSentence.length > 135) {
-      firstSentence = firstSentence.slice(0, 132).replace(/\s+\S*$/, "") + "...";
+    if (firstSentence.length > 175) {
+      firstSentence = firstSentence.slice(0, 172).replace(/\s+\S*$/, "") + "...";
     }
 
     const isLowScore = score < (max * 0.65);
 
-    // Strict Dynamic Evaluation: Never inject static/universal policy statements on dynamic UPSC questions (History, Geography, Society, Ethics, etc.)
     if (isLowScore && /solid|well-structured|good|comprehensive|effective/i.test(firstSentence)) {
       if (isConcSection) {
-        // Dynamic question-derived conclusion gap
         let candCloseQuote = "";
         if (evalData.conclusion_audit && evalData.conclusion_audit.current_critique) {
           const qMatch = String(evalData.conclusion_audit.current_critique).match(/\*\"([^\"]+)\"\*/);
@@ -15182,11 +15159,11 @@ function renderBatch1ExaminerMastery(evalData) {
         if (candCloseQuote) {
           firstSentence = isHindi
             ? `*\"${candCloseQuote}\"* के साथ समापन किया; किंतु यह सामान्य रहा और प्रश्न की मुख्य विश्लेषणात्मक मांग का सटीक निष्कर्ष नहीं दिया`
-            : `Concluded with *"${candCloseQuote}"*; remained a broad general statement without directly synthesizing the core analytical demand of the question`;
+            : `Concluded with *"${candCloseQuote}"*; remained broad without directly synthesizing the core demand`;
         } else {
           firstSentence = isHindi
             ? "समापन सामान्य रहा; प्रश्न की मुख्य विश्लेषणात्मक मांग का सटीक व विषय-विशिष्ट संश्लेषण नहीं किया गया"
-            : "Closing remained broad and general; did not directly synthesize the core analytical demand of the question";
+            : "Closing remained broad; did not directly synthesize the core demand of the question";
         }
       } else if (isIntroSection) {
         firstSentence = isHindi
@@ -15199,8 +15176,7 @@ function renderBatch1ExaminerMastery(evalData) {
       }
     }
 
-    // Zero static boilerplate tails: display only the authentic evaluated points and dynamic reason
-    return `${statusPrefix} (**+${score.toFixed(1)}M**): ${firstSentence.replace(/\.$/, "")}`;
+    return firstSentence.replace(/\.$/, "");
   };
 
   const concNumber = bodySubParts.length + 2;
@@ -15244,8 +15220,8 @@ function renderBatch1ExaminerMastery(evalData) {
 
     if (!hasGenConc) {
       const rScores = evalData.rubric_scores || {};
-      const concScore = parseFloat(rScores.conclusion_score != null ? rScores.conclusion_score : (evalData.conclusion_audit && evalData.conclusion_audit.score)) || (maxMarks === 10 ? 0.5 : 1.0);
-      const concMax = parseFloat(rScores.conclusion_max != null ? rScores.conclusion_max : (maxMarks === 10 ? 1.0 : 1.5)) || (maxMarks === 10 ? 1.0 : 1.5);
+      const concScore = parseFloat(rScores.conclusion_score != null ? rScores.conclusion_score : (evalData.conclusion_audit && evalData.conclusion_audit.score)) || (maxMarks <= 10 ? 0.5 : 1.0);
+      const concMax = parseFloat(rScores.conclusion_max != null ? rScores.conclusion_max : (maxMarks <= 10 ? 1.0 : 1.5)) || (maxMarks <= 10 ? 1.0 : 1.5);
       const concCritique = String((evalData.conclusion_audit && (evalData.conclusion_audit.current_critique || evalData.conclusion_audit.model_conclusion_rewrite)) || (isHindi ? "समापन संश्लेषण का निष्पक्ष मूल्यांकन।" : "Closing synthesis evaluated.")).trim();
 
       stepItems.push({
@@ -15325,36 +15301,81 @@ function renderBatch1ExaminerMastery(evalData) {
   const printAnalyticalScoreEl = document.getElementById("printAnalyticalScore");
   if (printAnalyticalScoreEl) printAnalyticalScoreEl.textContent = `Total: ${matchedTotalScore.toFixed(1)} / ${matchedTotalMax.toFixed(1)}`;
 
-  stepListEl.innerHTML = stepItems.map(item => {
+  // Compute biggest marks leak dynamically across all sub-parts (works for 10M & 15M, English & Hindi)
+  let biggestLeakItem = null;
+  let biggestLeakGap = 0;
+  stepItems.forEach(it => {
+    const gap = Math.max(0, (parseFloat(it.max) || 0) - (parseFloat(it.score) || 0));
+    if (gap > biggestLeakGap) {
+      biggestLeakGap = gap;
+      biggestLeakItem = it;
+    }
+  });
+  const totalLostMarks = Math.max(0, matchedTotalMax - matchedTotalScore);
+
+  const cardsMarkup = stepItems.map(item => {
     const pct = item.max > 0 ? Math.min(100, Math.round((item.score / item.max) * 100)) : 0;
-    const barColor = pct >= 60 ? "bg-emerald-500" : pct >= 40 ? "bg-amber-500" : "bg-rose-500";
+    const barColor = pct >= 65 ? "bg-emerald-500" : pct >= 30 ? "bg-amber-500" : "bg-rose-500";
     const demandBadgeHtml = pct >= 65
-      ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 shrink-0">${isHindi ? "✓ मांग पूर्ण (Demand Met)" : "✓ Demand Fulfilled"}</span>`
-      : item.score > 0.05
-        ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 shrink-0">${isHindi ? "⚠️ आंशिक पूर्ण (Partially Met)" : "⚠️ Partially Fulfilled"}</span>`
-        : `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30 shrink-0">${isHindi ? "✗ मांग अधूरी (Demand Missed)" : "✗ Demand Missed"}</span>`;
-    const statementHtml = item.statement
-      ? `<p class="w-full text-xs font-semibold text-slate-800 dark:text-slate-200 leading-relaxed bg-white dark:bg-slate-900/90 px-3 py-2 rounded-lg border border-slate-200/80 dark:border-slate-800">${escapeHtml(item.statement)}</p>`
+      ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 shrink-0">${isHindi ? "✓ मांग पूर्ण" : "✓ Addressed"}</span>`
+      : pct >= 30
+        ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 shrink-0">${isHindi ? "◐ आंशिक पूर्ण" : "◐ Partial"}</span>`
+        : item.score > 0.05
+          ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30 shrink-0">${isHindi ? "⚠ अपर्याप्त / सतही" : "⚠ Weak / Surface"}</span>`
+          : `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30 shrink-0">${isHindi ? "✗ मांग अधूरी" : "✗ Missed"}</span>`;
+
+    const gapMarks = Math.max(0, item.max - item.score);
+    const weightShare = matchedTotalMax > 0 ? Math.round((item.max / matchedTotalMax) * 100) : 0;
+    const depthCapLine = pct < 60 && gapMarks >= 0.4
+      ? `<div class="mt-1 flex flex-wrap items-center justify-between gap-2 text-[11px] pt-1.5 border-t border-slate-200/70 dark:border-slate-800/70">
+           <span class="text-slate-500 dark:text-slate-400">
+             ${isHindi
+               ? `अंक सीमा कारण: ${weightShare}% भारांक वाले भाग में <strong>-${gapMarks.toFixed(1)}M</strong> की गहराई/आयाम कमी।`
+               : `Marks cap: <strong>-${gapMarks.toFixed(1)}M</strong> held back on a ${weightShare}%-weightage demand due to shallow depth.`}
+           </span>
+           <button type="button" onclick="if (window.switchStudioTab) window.switchStudioTab('multipliers');" class="text-[11px] font-bold text-amber-600 dark:text-amber-400 hover:underline cursor-pointer shrink-0">
+             ${isHindi ? "Deep Evaluation में सुधार देखें →" : "Fix in Deep Evaluation →"}
+           </button>
+         </div>`
       : "";
+
     return `
       <div class="w-full p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 flex flex-col gap-2 min-w-0">
-        <div class="w-full flex flex-wrap items-center justify-between gap-2">
-          <span class="text-xs sm:text-[13px] font-extrabold text-slate-900 dark:text-slate-100 leading-snug">${escapeHtml(item.heading)}</span>
+        <div class="w-full flex items-start justify-between gap-3">
+          <span class="min-w-0 flex-1 text-xs sm:text-[13px] font-bold text-slate-900 dark:text-slate-100 leading-snug">${escapeHtml(item.heading)}</span>
           <div class="flex items-center gap-1.5 shrink-0">
             ${demandBadgeHtml}
-            <span class="text-xs font-extrabold px-2.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 shrink-0 whitespace-nowrap">
+            <span class="text-xs font-mono font-extrabold px-2 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 shrink-0 whitespace-nowrap">
               +${item.score.toFixed(1)} / ${item.max.toFixed(1)}M
             </span>
           </div>
         </div>
-        ${statementHtml}
         <div class="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
           <div class="h-full ${barColor} rounded-full transition-all duration-500" style="width: ${pct}%;"></div>
         </div>
-        <p class="w-full text-xs text-slate-700 dark:text-slate-300 leading-relaxed">${formatHighlightedText(item.note)}</p>
+        <p class="w-full text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+          <span class="font-semibold text-slate-500 dark:text-slate-400">${isHindi ? "लिखा गया:" : "Covered:"}</span>
+          ${formatHighlightedText(item.note)}
+        </p>
+        ${depthCapLine}
       </div>
     `;
   }).join("");
+
+  const leakSummaryHtml = (biggestLeakItem && biggestLeakGap >= 0.5 && totalLostMarks > 0)
+    ? `<div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/25 flex flex-wrap items-center justify-between gap-2 text-xs">
+         <span class="text-slate-800 dark:text-slate-200">
+           <strong class="text-amber-700 dark:text-amber-300">${isHindi ? "सर्वाधिक अंक क्षति:" : "Biggest Marks Leak:"}</strong>
+           ${escapeHtml(biggestLeakItem.heading)}
+           <span class="font-mono font-bold text-rose-600 dark:text-rose-400">(-${biggestLeakGap.toFixed(1)}M ${isHindi ? "का" : "of"} ${totalLostMarks.toFixed(1)}M ${isHindi ? "कुल कटौती" : "lost"})</span>
+         </span>
+         <button type="button" onclick="if (window.switchStudioTab) window.switchStudioTab('multipliers');" class="text-[11px] font-bold text-amber-700 dark:text-amber-300 hover:underline cursor-pointer">
+           ${isHindi ? "अंक बढ़ाने के उपाय देखें →" : "See Upgrade Levers →"}
+         </button>
+       </div>`
+    : "";
+
+  stepListEl.innerHTML = cardsMarkup + leakSummaryHtml;
 
   // 2. Point-by-Point Handwritten Audit (Zero Overlap, Full Readability)
   let pointRows = [];
