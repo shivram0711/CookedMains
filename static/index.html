@@ -354,48 +354,50 @@
               </button>
             </div>
 
-            <!-- PANEL 1: REAL GS-2 HANDWRITTEN COPY + CLICKABLE MARGIN PINS -->
+            <!-- PANEL 1: REAL HANDWRITTEN GS-1/ESSAY COPY + CLICKABLE MARGIN PINS -->
             <div id="heroPanelMains" class="p-3.5 sm:p-4 flex flex-col gap-3">
-              <div class="flex items-center justify-between gap-2 text-[11px]">
-                <span class="font-mono font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Real GS-2 Copy • Separation of Powers</span>
-                <span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 font-mono font-bold border border-amber-500/30">Score: 4.5 / 10</span>
+              <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <span class="font-mono font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider">Real UPSC Copy • Digital Empowerment (10M)</span>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" onclick="window.switchHeroSheetPage(1)" id="heroSheetPg1" class="px-2 py-0.5 rounded-md bg-slate-900 dark:bg-amber-500 text-white dark:text-slate-950 font-mono font-bold text-[10px] cursor-pointer">Pg 1</button>
+                  <button type="button" onclick="window.switchHeroSheetPage(2)" id="heroSheetPg2" class="px-2 py-0.5 rounded-md bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-mono font-bold text-[10px] cursor-pointer">Pg 2</button>
+                  <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-mono font-bold border border-emerald-500/30">6.0 / 10</span>
+                </div>
               </div>
 
-              <!-- Real Answer Sheet Image with Clickable Margin Pins -->
-              <div class="relative rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-950 h-56 sm:h-64 group">
-                <img src="/static/sample_gs2_page1.jpg" alt="Real UPSC GS-2 Handwritten Answer Sheet evaluated on CookedMains" class="w-full h-full object-cover object-top">
-                <div class="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent pointer-events-none"></div>
+              <!-- Real Handwritten Answer Sheet Image with Clean Margin Pins -->
+              <div class="relative rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 h-64 sm:h-72">
+                <img id="heroSheetImg" src="/static/real_gs1_digital_page1.jpg" alt="Real UPSC Handwritten Answer Sheet on Digital Technology & Social Empowerment" class="w-full h-full object-cover object-top transition-opacity duration-200">
 
-                <!-- Clickable Real Margin Pins (matching sample_data.py visual_annotations) -->
-                <button type="button" onclick="window.selectHeroPin(0)" id="heroPin0" class="absolute right-2 sm:right-3 top-[14%] px-2 py-1 rounded-lg bg-emerald-500 text-slate-950 text-[10px] font-black shadow-lg border-2 border-white dark:border-slate-900 cursor-pointer transition hover:scale-105">
-                  ✓ Intro +1.0/2
+                <!-- Clickable Margin Pins positioned cleanly along the right margin -->
+                <button type="button" onclick="window.selectHeroPin(0)" class="absolute right-2 top-[15%] px-2 py-1 rounded-lg bg-emerald-500 text-slate-950 text-[10px] font-black shadow-lg border-2 border-white dark:border-slate-900 cursor-pointer transition hover:scale-105">
+                  ✓ Intro +1.2
                 </button>
-                <button type="button" onclick="window.selectHeroPin(1)" id="heroPin1" class="absolute right-2 sm:right-3 top-[36%] px-2 py-1 rounded-lg bg-emerald-500/95 text-slate-950 text-[10px] font-black shadow-lg border-2 border-white dark:border-slate-900 cursor-pointer transition hover:scale-105">
-                  ✓ Art 123 +1.0/2
+                <button type="button" onclick="window.selectHeroPin(1)" class="absolute right-2 top-[38%] px-2 py-1 rounded-lg bg-emerald-500/95 text-slate-950 text-[10px] font-black shadow-lg border-2 border-white dark:border-slate-900 cursor-pointer transition hover:scale-105">
+                  ✓ Data +1.8
                 </button>
-                <button type="button" onclick="window.selectHeroPin(2)" id="heroPin2" class="absolute right-2 sm:right-3 top-[58%] px-2 py-1 rounded-lg bg-amber-400 text-slate-950 text-[10px] font-black shadow-lg border-2 border-white dark:border-slate-900 cursor-pointer transition hover:scale-105">
-                  ★ Diagram +0.5
+                <button type="button" onclick="window.selectHeroPin(2)" class="absolute right-2 top-[60%] px-2 py-1 rounded-lg bg-amber-400 text-slate-950 text-[10px] font-black shadow-lg border-2 border-white dark:border-slate-900 cursor-pointer transition hover:scale-105">
+                  ★ Flow +0.8
                 </button>
-                <button type="button" onclick="window.selectHeroPin(3)" id="heroPin3" class="absolute right-2 sm:right-3 top-[79%] px-2 py-1 rounded-lg bg-rose-500 text-white text-[10px] font-black shadow-lg border-2 border-white dark:border-slate-900 cursor-pointer transition hover:scale-105 animate-pulse">
-                  ✎ +1.0M Fix
+                <button type="button" onclick="window.selectHeroPin(3)" class="absolute right-2 top-[81%] px-2 py-1 rounded-lg bg-rose-500 text-white text-[10px] font-black shadow-lg border-2 border-white dark:border-slate-900 cursor-pointer transition hover:scale-105">
+                  ✎ +1.5M Fix
                 </button>
               </div>
 
               <!-- Active Pin Examiner Remark Box -->
               <div id="heroPinRemarkBox" class="p-3 rounded-xl bg-amber-50/80 dark:bg-slate-950 border border-amber-500/30 text-xs leading-relaxed">
-                <div class="flex items-center justify-between mb-1">
-                  <span id="heroPinTag" class="font-bold text-amber-700 dark:text-amber-400">✎ Tap any pin above • Mentor Upgrade Lever</span>
-                  <span id="heroPinMarks" class="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-600 dark:text-rose-400">+1.5 / 3.0 Recoverable</span>
+                <div class="flex items-center justify-between gap-2 mb-1">
+                  <span id="heroPinTag" class="font-bold text-amber-700 dark:text-amber-400">✎ Tap any pin • Ranker Upgrade Lever</span>
+                  <span id="heroPinMarks" class="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-600 dark:text-rose-400 shrink-0">+1.5M Recoverable</span>
                 </div>
                 <p id="heroPinText" class="text-slate-700 dark:text-slate-300 text-[11px] sm:text-xs">
-                  Integrate the counter-dimension (<strong>Judicial Overreach / NJAC 99th CAA</strong>) to satisfy the <em>"Critically Analyse"</em> directive and unlock +1.0 Mark.
+                  Strong examples (₹34L Cr DBT, e-Sanjeevani, NFHS-5 33%). Cite <strong>Anuradha Bhasin (2020)</strong> on internet access &amp; <strong>DPDP Act 2023</strong> to cross 7.5/10.
                 </p>
               </div>
 
-              <div class="flex items-center justify-between gap-2 pt-0.5">
-                <span class="text-[11px] text-slate-500 dark:text-slate-400">Genuine GS-2 evaluation from our database</span>
-                <button type="button" onclick="window.trySampleEvaluationDemo()" class="text-[11px] font-bold text-amber-600 dark:text-amber-400 hover:underline cursor-pointer shrink-0">
-                  Open Full Evaluation →
+              <div class="flex items-center justify-start gap-3 pt-0.5">
+                <button type="button" onclick="window.scrollToEvaluation()" class="text-[11px] font-bold text-amber-600 dark:text-amber-400 hover:underline cursor-pointer">
+                  Upload Your Own Copy (15 Free/Day) →
                 </button>
               </div>
             </div>
@@ -445,110 +447,113 @@
         </div>
       </div>
 
-      <!-- 2. REAL BEFORE -> AFTER ANSWER TRANSFORMATION SLIDER -->
+      <!-- 2. REAL HANDWRITTEN COPY BREAKDOWN -> RANKER UPGRADE (Clean Side-by-Side, Zero Text Clipping) -->
       <div id="beforeAfterShowcase" class="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0d1322] p-4 sm:p-6 shadow-lg space-y-5">
         <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div class="space-y-1.5">
             <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-400 text-[11px] font-mono font-bold uppercase tracking-wider">
-              <span>Real Copy Proof • GS-2 (10 Marks / 150 Words)</span>
+              <span>Real Handwritten Copy • GS-1 Social Empowerment (10 Marks)</span>
             </div>
             <h2 class="text-lg sm:text-2xl font-serif font-extrabold text-slate-900 dark:text-white tracking-tight">
-              Before → After: How Feedback Moves a <span class="text-rose-500">4.5/10</span> Copy to <span class="text-emerald-500">6.5+/10</span>
+              From a Solid <span class="text-amber-600 dark:text-amber-400">6.0/10</span> Handwritten Sheet to <span class="text-emerald-600 dark:text-emerald-400">7.5+/10</span>
             </h2>
-            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-2xl">
-              Question: <em>"The doctrine of separation of powers is not rigidly followed in the Indian Constitution, yet checks and balances prevent authoritarianism. Critically analyse."</em>
+            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-3xl">
+              Question: <em>"Do you think digital technology promotes social empowerment? Explain with examples (10M)."</em>
             </p>
           </div>
 
-          <!-- Instant Mobile/Desktop Toggle Pills -->
-          <div class="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 shrink-0 self-start">
-            <button type="button" id="baBtnBefore" onclick="window.setTransformationSlider(100)" class="px-3 py-1.5 rounded-lg text-xs font-bold transition bg-white dark:bg-slate-800 text-rose-600 dark:text-rose-400 shadow-xs cursor-pointer">
-              Before (4.5/10)
+          <!-- Clean Mobile Switcher -->
+          <div class="inline-flex lg:hidden p-1 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 shrink-0 self-start">
+            <button type="button" id="baTabCopy" onclick="window.switchBaMobile('copy')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs cursor-pointer">
+              Handwritten Copy (6.0)
             </button>
-            <button type="button" id="baBtnSplit" onclick="window.setTransformationSlider(50)" class="px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer">
-              Split View
-            </button>
-            <button type="button" id="baBtnAfter" onclick="window.setTransformationSlider(0)" class="px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer">
-              After (6.5+/10)
+            <button type="button" id="baTabUpgrade" onclick="window.switchBaMobile('upgrade')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 dark:text-slate-400 cursor-pointer">
+              +1.5M Upgrade (7.5+)
             </button>
           </div>
         </div>
 
-        <!-- Interactive Drag Comparison Stage -->
-        <div class="relative rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden bg-slate-50 dark:bg-slate-950 min-h-[390px] sm:min-h-[360px]" id="baStage">
-          <!-- AFTER LAYER (Base layer: Upgraded Topper Answer + Actionable Fix) -->
-          <div class="p-4 sm:p-6 h-full flex flex-col justify-between gap-4 bg-gradient-to-br from-emerald-50/70 via-white to-slate-50 dark:from-emerald-950/25 dark:via-slate-900 dark:to-slate-950">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+          <!-- LEFT: REAL HANDWRITTEN PAGES (Page 1 & Page 2) + 5-PILLAR SCORE -->
+          <div id="baCopyCard" class="lg:col-span-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/70 p-4 flex flex-col justify-between gap-4">
             <div class="space-y-3">
-              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-500/20 pb-2.5">
-                <span class="text-xs font-mono font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">After CookedMains Upgrade • Topper Blueprint</span>
-                <span class="px-2.5 py-0.5 rounded-full bg-emerald-500 text-slate-950 font-mono text-xs font-black">6.5+ / 10 Top Bracket</span>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Candidate's Real Sheet</span>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" onclick="window.switchBaPage(1)" id="baPgBtn1" class="px-2.5 py-1 rounded-lg bg-slate-900 dark:bg-amber-500 text-white dark:text-slate-950 font-mono font-bold text-[10px] cursor-pointer">Page 1</button>
+                  <button type="button" onclick="window.switchBaPage(2)" id="baPgBtn2" class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-mono font-bold text-[10px] cursor-pointer">Page 2 (Way Ahead)</button>
+                  <span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 font-mono text-xs font-black">6.0 / 10</span>
+                </div>
               </div>
 
-              <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs leading-relaxed">
-                <div class="p-3.5 rounded-xl bg-white dark:bg-slate-900/90 border border-emerald-500/30 space-y-2">
-                  <div class="font-bold text-slate-900 dark:text-white">✓ Upgraded Intro &amp; Checks Diagram</div>
-                  <p class="text-slate-700 dark:text-slate-300">
-                    Unlike rigid US compartmentalization (Montesquieu), India embodies <strong>differentiated functions with overlapping personnel</strong> (Art 50, 75). Held part of Basic Structure in <em>Indira Gandhi v. Raj Narain (1975)</em>.
-                  </p>
-                  <div class="font-mono text-[10px] p-2 rounded-lg bg-slate-100 dark:bg-slate-950 text-emerald-700 dark:text-emerald-300 border border-slate-200 dark:border-slate-800">
-                    Executive (Art 53/75) ⇄ Legislature (No-Confidence) ⇄ Judiciary (Art 13, 32)
+              <div class="rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-white h-72 sm:h-80">
+                <img id="baSheetImg" src="/static/real_gs1_digital_page1.jpg" alt="Real Candidate Handwritten Answer Sheet Page 1" class="w-full h-full object-contain bg-slate-100 dark:bg-slate-900">
+              </div>
+            </div>
+
+            <!-- 5-Dimension Breakdown -->
+            <div class="grid grid-cols-5 gap-1.5 text-center font-mono text-[10px]">
+              <div class="p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><div class="text-slate-500">Intro</div><div class="font-bold text-emerald-600 dark:text-emerald-400">1.2/1.5</div></div>
+              <div class="p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><div class="text-slate-500">Core</div><div class="font-bold text-amber-600 dark:text-amber-400">2.4/4.5</div></div>
+              <div class="p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><div class="text-slate-500">Value</div><div class="font-bold text-amber-600 dark:text-amber-400">0.8/1.5</div></div>
+              <div class="p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><div class="text-slate-500">Flow</div><div class="font-bold text-emerald-600 dark:text-emerald-400">0.8/1.0</div></div>
+              <div class="p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><div class="text-slate-500">Conc</div><div class="font-bold text-emerald-600 dark:text-emerald-400">0.8/1.5</div></div>
+            </div>
+          </div>
+
+          <!-- RIGHT: EXACT EXAMINER DIAGNOSIS & +1.5M UPGRADE BLUEPRINT -->
+          <div id="baUpgradeCard" class="hidden lg:flex lg:col-span-6 rounded-2xl border border-emerald-500/30 bg-gradient-to-br from-emerald-50/70 via-white to-slate-50 dark:from-emerald-950/20 dark:via-slate-900 dark:to-slate-950 p-4 sm:p-5 flex-col justify-between gap-4">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between gap-2 border-b border-emerald-500/20 pb-2.5">
+                <span class="text-xs font-mono font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">CookedMains Feedback &amp; +1.5M Upgrade</span>
+                <span class="px-2.5 py-0.5 rounded-full bg-emerald-500 text-slate-950 font-mono text-xs font-black">Target: 7.5+ / 10</span>
+              </div>
+
+              <!-- What worked in the copy -->
+              <div class="p-3 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 text-xs space-y-1">
+                <div class="font-bold text-emerald-700 dark:text-emerald-400">✓ What Already Earned 6.0 Marks</div>
+                <p class="text-slate-600 dark:text-slate-300 leading-relaxed">
+                  Strong concrete examples (<strong>₹34L Cr DBT</strong>, <strong>DIKSHA</strong>, <strong>40 Cr e-Sanjeevani</strong>, <strong>PM SVANidhi</strong>), verified <strong>NFHS-5 (33% rural women)</strong> data, clean <em>Way Ahead</em> hub-and-spoke diagram, and <em>SDG 10 / Viksit Bharat 2047</em> conclusion.
+                </p>
+              </div>
+
+              <!-- 3 Exact Fixes -->
+              <div class="space-y-2 text-xs">
+                <div class="p-3 rounded-xl bg-white dark:bg-slate-900/90 border border-emerald-500/30 space-y-1">
+                  <div class="font-bold text-slate-900 dark:text-white flex items-center justify-between">
+                    <span>1. Constitutional &amp; SC Judgment Anchor</span>
+                    <span class="font-mono text-[10px] text-emerald-600 dark:text-emerald-400">+0.5M</span>
                   </div>
+                  <p class="text-slate-600 dark:text-slate-300">Cite <em>Anuradha Bhasin v. UOI (2020)</em> (internet access under Art 19(1)(a)) &amp; <em>DPDP Act 2023</em> under Cyber Vulnerabilities.</p>
                 </div>
 
-                <div class="p-3.5 rounded-xl bg-white dark:bg-slate-900/90 border border-emerald-500/30 space-y-2">
-                  <div class="font-bold text-emerald-700 dark:text-emerald-400">✓ +1.5M Counter-Dimension Added ('Critically Analyse')</div>
-                  <p class="text-slate-700 dark:text-slate-300">
-                    "While Basic Structure (<em>Kesavananda Bharati, 1973</em>) curbs executive dominance, <strong>judicial overreach</strong> in policy domains (striking down NJAC via 99th CAA, pollution bans) risks eroding democratic legitimacy unless balanced by judicial restraint."
-                  </p>
+                <div class="p-3 rounded-xl bg-white dark:bg-slate-900/90 border border-emerald-500/30 space-y-1">
+                  <div class="font-bold text-slate-900 dark:text-white flex items-center justify-between">
+                    <span>2. Marginalized Groups Coverage (PwDs &amp; Tribals)</span>
+                    <span class="font-mono text-[10px] text-emerald-600 dark:text-emerald-400">+0.5M</span>
+                  </div>
+                  <p class="text-slate-600 dark:text-slate-300">Add <strong>Sugamya Bharat / UDID</strong> for PwDs &amp; <strong>e-Shram</strong> portal for informal workers to deepen "Social Empowerment".</p>
+                </div>
+
+                <div class="p-3 rounded-xl bg-white dark:bg-slate-900/90 border border-emerald-500/30 space-y-1">
+                  <div class="font-bold text-slate-900 dark:text-white flex items-center justify-between">
+                    <span>3. Nuanced Counter-Point ("Do you think...")</span>
+                    <span class="font-mono text-[10px] text-emerald-600 dark:text-emerald-400">+0.5M</span>
+                  </div>
+                  <p class="text-slate-600 dark:text-slate-300">Note algorithmic bias &amp; biometric exclusion (Aadhaar seeding failures) alongside Digital Divide.</p>
                 </div>
               </div>
             </div>
 
-            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-emerald-500/20 text-[11px]">
-              <span class="text-slate-600 dark:text-slate-400 font-medium">Exact 150-word model blueprint + plug-and-play rewrite included on every check.</span>
-              <button type="button" onclick="window.trySampleEvaluationDemo()" class="font-bold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer">
-                Inspect Full Sample in Workbench →
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-emerald-500/20 text-xs">
+              <button type="button" onclick="window.scrollToEvaluation()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition cursor-pointer">
+                Check Your Own Sheet Free →
+              </button>
+              <button type="button" onclick="window.trySampleEvaluationDemo()" class="font-bold text-emerald-700 dark:text-emerald-400 hover:underline text-xs cursor-pointer">
+                Open Full Sample in Workbench →
               </button>
             </div>
           </div>
-
-          <!-- BEFORE LAYER (Clipped overlay: Real Handwritten Sheet + Real 4.5/10 Evaluation) -->
-          <div id="baBeforeLayer" class="absolute inset-0 p-4 sm:p-6 bg-white dark:bg-slate-900 flex flex-col justify-between gap-4 border-r-2 border-amber-500" style="clip-path: inset(0 50% 0 0);">
-            <div class="space-y-3">
-              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-rose-500/20 pb-2.5">
-                <span class="text-xs font-mono font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">Before • Real Handwritten Attempt</span>
-                <span class="px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30 font-mono text-xs font-black">4.5 / 10 (Top 15%)</span>
-              </div>
-
-              <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-start">
-                <div class="sm:col-span-5 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 h-44 sm:h-48 bg-slate-100">
-                  <img src="/static/sample_gs2_page1.jpg" alt="Candidate Handwritten GS-2 Answer Copy" class="w-full h-full object-cover object-top">
-                </div>
-                <div class="sm:col-span-7 space-y-2.5 text-xs">
-                  <div class="p-2.5 rounded-xl bg-rose-50/70 dark:bg-rose-950/25 border border-rose-500/30 text-rose-900 dark:text-rose-200">
-                    <strong>Examiner Diagnosis (-1.5M Recoverable):</strong> Missed the counter-dimension (<em>Judicial Overreach / NJAC 99th CAA</em>) required by <em>"Critically Analyse"</em>, and omitted <strong>Art 50</strong> in Intro.
-                  </div>
-                  <div class="grid grid-cols-5 gap-1.5 text-center font-mono text-[10px]">
-                    <div class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800"><div class="text-slate-500">Intro</div><div class="font-bold text-slate-900 dark:text-white">1.0/2</div></div>
-                    <div class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800"><div class="text-slate-500">Core</div><div class="font-bold text-amber-600 dark:text-amber-400">1.7/4.2</div></div>
-                    <div class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800"><div class="text-slate-500">Value</div><div class="font-bold text-rose-600 dark:text-rose-400">0.4/1.3</div></div>
-                    <div class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800"><div class="text-slate-500">Pres</div><div class="font-bold text-slate-900 dark:text-white">0.4/1</div></div>
-                    <div class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800"><div class="text-slate-500">Conc</div><div class="font-bold text-emerald-600 dark:text-emerald-400">1.0/1.5</div></div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div class="text-[11px] text-slate-500 dark:text-slate-400">
-              Drag the slider below or tap "After (6.5+/10)" to reveal the upgraded blueprint →
-            </div>
-          </div>
-        </div>
-
-        <!-- Range Slider Control -->
-        <div class="flex items-center gap-3 px-1">
-          <span class="text-[11px] font-mono font-bold text-emerald-600 dark:text-emerald-400 shrink-0">After (6.5+)</span>
-          <input type="range" id="baRangeSlider" min="0" max="100" value="50" oninput="window.setTransformationSlider(this.value)" aria-label="Before and After Answer Comparison Slider" class="w-full accent-amber-500 cursor-pointer h-2 rounded-lg">
-          <span class="text-[11px] font-mono font-bold text-rose-600 dark:text-rose-400 shrink-0">Before (4.5)</span>
         </div>
       </div>
 
@@ -646,11 +651,27 @@
       <script>
         (function() {
           const HERO_PINS = [
-            { tag: '✓ Intro • +1.0 / 2.0', cls: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400', text: 'Accurately defined organic separation. Add contextual reference to Art 50 to push towards 1.5/2.' },
-            { tag: '✓ Art 123 • +1.0 / 2.0', cls: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400', text: 'Precise constitutional recall of Art 75(3) collective responsibility & Art 123 ordinance power.' },
-            { tag: '★ Diagram • +0.5 / 1.0', cls: 'bg-amber-500/15 text-amber-700 dark:text-amber-400', text: 'Well-drawn Checks & Balances schematic cleanly earns +0.5 presentation marks.' },
-            { tag: '✎ Mentor Upgrade Lever • +1.5 / 3.0', cls: 'bg-rose-500/15 text-rose-600 dark:text-rose-400', text: 'Integrate the counter-dimension (Judicial Overreach / NJAC 99th CAA) to fulfill "Critically Analyse" and unlock +1.0 Mark.' }
+            { tag: '✓ Intro • +1.2 / 1.5', cls: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400', text: 'Crisp definition connecting digital technology to inclusive society & Digital India mission.' },
+            { tag: '✓ Concrete Data • +1.8', cls: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400', text: 'Strong empirical recall: ₹34 lakh cr DBT, PM e-VIDYA / DIKSHA, and 40 cr e-Sanjeevani tele-consultations.' },
+            { tag: '★ Way Ahead & NFHS-5 • +0.8', cls: 'bg-amber-500/15 text-amber-700 dark:text-amber-400', text: 'Well-structured Page 2 hub-and-spoke Way Ahead diagram + NFHS-5 (33% rural women) data.' },
+            { tag: '✎ Ranker Upgrade Lever • +1.5M', cls: 'bg-rose-500/15 text-rose-600 dark:text-rose-400', text: 'Strong examples (₹34L Cr DBT, e-Sanjeevani, NFHS-5 33%). Cite Anuradha Bhasin (2020) on internet access & DPDP Act 2023 to cross 7.5/10.' }
           ];
+
+          window.switchHeroSheetPage = function(pg) {
+            const img = document.getElementById('heroSheetImg');
+            const b1 = document.getElementById('heroSheetPg1');
+            const b2 = document.getElementById('heroSheetPg2');
+            if (!img || !b1 || !b2) return;
+            const active = 'px-2 py-0.5 rounded-md bg-slate-900 dark:bg-amber-500 text-white dark:text-slate-950 font-mono font-bold text-[10px] cursor-pointer';
+            const idle = 'px-2 py-0.5 rounded-md bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-mono font-bold text-[10px] cursor-pointer';
+            if (pg === 2) {
+              img.src = '/static/real_gs1_digital_page2.jpg';
+              b2.className = active; b1.className = idle;
+            } else {
+              img.src = '/static/real_gs1_digital_page1.jpg';
+              b1.className = active; b2.className = idle;
+            }
+          };
 
           window.switchHeroPlayground = function(tab) {
             const mBtn = document.getElementById('heroTabMains');
@@ -675,7 +696,7 @@
             const marksEl = document.getElementById('heroPinMarks');
             const textEl = document.getElementById('heroPinText');
             if (tagEl) tagEl.textContent = p.tag;
-            if (marksEl) { marksEl.textContent = p.tag.split('•')[1]?.trim() || ''; marksEl.className = 'font-mono text-[10px] font-bold px-1.5 py-0.5 rounded ' + p.cls; }
+            if (marksEl) { marksEl.textContent = p.tag.split('•')[1]?.trim() || ''; marksEl.className = 'font-mono text-[10px] font-bold px-1.5 py-0.5 rounded shrink-0 ' + p.cls; }
             if (textEl) textEl.textContent = p.text;
           };
 
@@ -690,15 +711,39 @@
             if (fb) fb.classList.remove('hidden');
           };
 
-          window.setTransformationSlider = function(val) {
-            const num = Math.max(0, Math.min(100, Number(val)));
-            const layer = document.getElementById('baBeforeLayer');
-            const slider = document.getElementById('baRangeSlider');
-            if (layer) {
-              layer.style.clipPath = 'inset(0 ' + (100 - num) + '% 0 0)';
-              layer.style.pointerEvents = num < 10 ? 'none' : 'auto';
+          window.switchBaPage = function(pg) {
+            const img = document.getElementById('baSheetImg');
+            const b1 = document.getElementById('baPgBtn1');
+            const b2 = document.getElementById('baPgBtn2');
+            if (!img || !b1 || !b2) return;
+            const active = 'px-2.5 py-1 rounded-lg bg-slate-900 dark:bg-amber-500 text-white dark:text-slate-950 font-mono font-bold text-[10px] cursor-pointer';
+            const idle = 'px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-mono font-bold text-[10px] cursor-pointer';
+            if (pg === 2) {
+              img.src = '/static/real_gs1_digital_page2.jpg';
+              b2.className = active; b1.className = idle;
+            } else {
+              img.src = '/static/real_gs1_digital_page1.jpg';
+              b1.className = active; b2.className = idle;
             }
-            if (slider) slider.value = num;
+          };
+
+          window.switchBaMobile = function(tab) {
+            const copyCard = document.getElementById('baCopyCard');
+            const upgCard = document.getElementById('baUpgradeCard');
+            const tCopy = document.getElementById('baTabCopy');
+            const tUpg = document.getElementById('baTabUpgrade');
+            if (!copyCard || !upgCard || !tCopy || !tUpg) return;
+            const active = 'px-3 py-1.5 rounded-lg text-xs font-bold transition bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs cursor-pointer';
+            const idle = 'px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 dark:text-slate-400 cursor-pointer';
+            if (tab === 'upgrade') {
+              copyCard.classList.add('hidden', 'lg:flex');
+              upgCard.classList.remove('hidden'); upgCard.classList.add('flex');
+              tUpg.className = active; tCopy.className = idle;
+            } else {
+              upgCard.classList.add('hidden', 'lg:flex');
+              copyCard.classList.remove('hidden');
+              tCopy.className = active; tUpg.className = idle;
+            }
           };
         })();
       </script>
