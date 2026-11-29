@@ -354,51 +354,99 @@
               </button>
             </div>
 
-            <!-- PANEL 1: REAL HANDWRITTEN GS-1/ESSAY COPY + CLICKABLE MARGIN PINS -->
-            <div id="heroPanelMains" class="p-3.5 sm:p-4 flex flex-col gap-3">
-              <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                <span class="font-mono font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider">Real UPSC Copy • Digital Empowerment (10M)</span>
-                <div class="flex items-center gap-1.5">
-                  <button type="button" onclick="window.switchHeroSheetPage(1)" id="heroSheetPg1" class="px-2 py-0.5 rounded-md bg-slate-900 dark:bg-amber-500 text-white dark:text-slate-950 font-mono font-bold text-[10px] cursor-pointer">Pg 1</button>
-                  <button type="button" onclick="window.switchHeroSheetPage(2)" id="heroSheetPg2" class="px-2 py-0.5 rounded-md bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-mono font-bold text-[10px] cursor-pointer">Pg 2</button>
-                  <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-mono font-bold border border-emerald-500/30">6.0 / 10</span>
+            <!-- PANEL 1: CLASSIC 4-STEP EXAMINER'S DESK (examiner_desk_scene.jpg + home-cinematic.js) -->
+            <div id="heroPanelMains" class="p-3 sm:p-4 flex flex-col gap-2.5">
+              <!-- 4-Step Purposeful Product Sequence Bar -->
+              <div class="cinematic-demo-step-bar" role="tablist" aria-label="Demo Evaluation Steps">
+                <button type="button" class="cinematic-demo-step-pill is-active" data-step="1" id="stepPill1" role="tab" aria-selected="true" tabindex="0">
+                  <span class="pill-dot"></span><span>1. <span class="hidden sm:inline">Answer </span>Sheet</span>
+                </button>
+                <button type="button" class="cinematic-demo-step-pill" data-step="2" id="stepPill2" role="tab" aria-selected="false" tabindex="-1">
+                  <span class="pill-dot"></span><span>2. Red Annotations</span>
+                </button>
+                <button type="button" class="cinematic-demo-step-pill" data-step="3" id="stepPill3" role="tab" aria-selected="false" tabindex="-1">
+                  <span class="pill-dot"></span><span>3. <span class="hidden sm:inline">5 </span>Rubric Bars</span>
+                </button>
+                <button type="button" class="cinematic-demo-step-pill" data-step="4" id="stepPill4" role="tab" aria-selected="false" tabindex="-1">
+                  <span class="pill-dot"></span><span>4. <span class="hidden sm:inline">Sample </span>Feedback</span>
+                </button>
+              </div>
+
+              <div class="examiner-desk-stage" id="cinematicStageWrap" data-active-step="1">
+                <div class="desk-lamp-glow"></div>
+                <div class="examiner-scanline" aria-hidden="true"></div>
+                <img src="/static/examiner_desk_scene.jpg" alt="UPSC Examiner's Desk with Handwritten Answer Copy" class="desk-artwork" id="deskArtImg">
+
+                <div class="desk-annotations-layer" id="annotationsLayer">
+                  <svg class="examiner-pen-underline" viewBox="0 0 220 12" preserveAspectRatio="none">
+                    <path d="M 3 8 Q 110 3, 217 7" />
+                  </svg>
+                  <div class="margin-critique-note" id="marginCritiqueNote">
+                    ✍️ Examiner Margin Note: Good agro-economic premise; cite National Commission on Farmers (Swaminathan) &amp; address regional water table disparity.
+                  </div>
+                  <div class="examiner-stamp-overlay" id="examinerStamp">
+                    PRACTICE COPY • SAMPLE DEMO ONLY
+                  </div>
                 </div>
-              </div>
 
-              <!-- Real Handwritten Answer Sheet Image with Clean Margin Pins -->
-              <div class="relative rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 h-64 sm:h-72">
-                <img id="heroSheetImg" src="/static/real_gs1_digital_page1.jpg" alt="Real UPSC Handwritten Answer Sheet on Digital Technology & Social Empowerment" class="w-full h-full object-cover object-top transition-opacity duration-200">
+                <div class="floating-hud-panel" id="floatingHud">
+                  <div class="hud-header">
+                    <div class="hud-title-badge">
+                      <i data-lucide="file-text" class="w-3 h-3 text-amber-500 shrink-0"></i>
+                      <span>Examiner Diagnostic HUD</span>
+                    </div>
+                    <span class="hud-demo-tag">Illustrative Demo</span>
+                  </div>
 
-                <!-- Clickable Margin Pins positioned cleanly along the right margin -->
-                <button type="button" onclick="window.selectHeroPin(0)" class="absolute right-2 top-[15%] px-2 py-1 rounded-lg bg-emerald-500 text-slate-950 text-[10px] font-black shadow-lg border-2 border-white dark:border-slate-900 cursor-pointer transition hover:scale-105">
-                  ✓ Intro +1.2
-                </button>
-                <button type="button" onclick="window.selectHeroPin(1)" class="absolute right-2 top-[38%] px-2 py-1 rounded-lg bg-emerald-500/95 text-slate-950 text-[10px] font-black shadow-lg border-2 border-white dark:border-slate-900 cursor-pointer transition hover:scale-105">
-                  ✓ Data +1.8
-                </button>
-                <button type="button" onclick="window.selectHeroPin(2)" class="absolute right-2 top-[60%] px-2 py-1 rounded-lg bg-amber-400 text-slate-950 text-[10px] font-black shadow-lg border-2 border-white dark:border-slate-900 cursor-pointer transition hover:scale-105">
-                  ★ Flow +0.8
-                </button>
-                <button type="button" onclick="window.selectHeroPin(3)" class="absolute right-2 top-[81%] px-2 py-1 rounded-lg bg-rose-500 text-white text-[10px] font-black shadow-lg border-2 border-white dark:border-slate-900 cursor-pointer transition hover:scale-105">
-                  ✎ +1.5M Fix
-                </button>
-              </div>
+                  <div class="hud-score-row">
+                    <div>
+                      <div class="hud-big-score" id="totalScoreVal">6.5 <span>/ 10.0 M</span></div>
+                      <div class="text-[10px] text-slate-500 dark:text-slate-400">Sample Practice Score</div>
+                    </div>
+                    <div class="text-right">
+                      <span class="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">Good Analysis</span>
+                      <div class="text-[9.5px] text-slate-500 dark:text-slate-400">Illustrative Evaluation</div>
+                    </div>
+                  </div>
 
-              <!-- Active Pin Examiner Remark Box -->
-              <div id="heroPinRemarkBox" class="p-3 rounded-xl bg-amber-50/80 dark:bg-slate-950 border border-amber-500/30 text-xs leading-relaxed">
-                <div class="flex items-center justify-between gap-2 mb-1">
-                  <span id="heroPinTag" class="font-bold text-amber-700 dark:text-amber-400">✎ Tap any pin • Ranker Upgrade Lever</span>
-                  <span id="heroPinMarks" class="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-600 dark:text-rose-400 shrink-0">+1.5M Recoverable</span>
+                  <div class="hud-rubric-bars">
+                    <div class="rubric-item">
+                      <div class="rubric-item-header"><span>1. Introduction &amp; Context</span><span class="val">1.2 / 1.5 M</span></div>
+                      <div class="rubric-track"><div class="rubric-fill fill-intro" data-width="80%"></div></div>
+                    </div>
+                    <div class="rubric-item">
+                      <div class="rubric-item-header"><span>2. Core Demand Fulfillment</span><span class="val">2.8 / 4.5 M</span></div>
+                      <div class="rubric-track"><div class="rubric-fill fill-core" data-width="62.2%"></div></div>
+                    </div>
+                    <div class="rubric-item">
+                      <div class="rubric-item-header"><span>3. Value Addition &amp; Evidence</span><span class="val">1.0 / 1.5 M</span></div>
+                      <div class="rubric-track"><div class="rubric-fill fill-value" data-width="66.7%"></div></div>
+                    </div>
+                    <div class="rubric-item">
+                      <div class="rubric-item-header"><span>4. Presentation &amp; Schematics</span><span class="val">0.8 / 1.0 M</span></div>
+                      <div class="rubric-track"><div class="rubric-fill fill-presentation" data-width="80%"></div></div>
+                    </div>
+                    <div class="rubric-item">
+                      <div class="rubric-item-header"><span>5. Conclusion &amp; Outlook</span><span class="val">0.7 / 1.5 M</span></div>
+                      <div class="rubric-track"><div class="rubric-fill fill-conclusion" data-width="46.7%"></div></div>
+                    </div>
+                  </div>
+
+                  <div class="hud-feedback-callout" id="hudFeedbackCallout">
+                    <div class="feedback-badge">
+                      <i data-lucide="award" class="w-3 h-3 text-amber-500 shrink-0"></i>
+                      <span>Practice Evaluation • Sample Feedback</span>
+                    </div>
+                    <p class="feedback-text">
+                      <strong>Examiner Verdict:</strong> Good conceptual clarity on food grain self-sufficiency. To reach top-bracket marks, cite National Commission on Farmers (Swaminathan) and discuss groundwater/monoculture externalities.
+                    </p>
+                  </div>
+
+                  <div class="hud-footer-note">
+                    <i data-lucide="info" class="w-3 h-3 text-slate-400 shrink-0"></i>
+                    <span>Fictional sample scores for self-study practice demonstration only.</span>
+                  </div>
                 </div>
-                <p id="heroPinText" class="text-slate-700 dark:text-slate-300 text-[11px] sm:text-xs">
-                  Strong examples (₹34L Cr DBT, e-Sanjeevani, NFHS-5 33%). Cite <strong>Anuradha Bhasin (2020)</strong> on internet access &amp; <strong>DPDP Act 2023</strong> to cross 7.5/10.
-                </p>
-              </div>
-
-              <div class="flex items-center justify-start gap-3 pt-0.5">
-                <button type="button" onclick="window.scrollToEvaluation()" class="text-[11px] font-bold text-amber-600 dark:text-amber-400 hover:underline cursor-pointer">
-                  Upload Your Own Copy (15 Free/Day) →
-                </button>
               </div>
             </div>
 
@@ -461,21 +509,11 @@
               Question: <em>"Do you think digital technology promotes social empowerment? Explain with examples (10M)."</em>
             </p>
           </div>
-
-          <!-- Clean Mobile Switcher -->
-          <div class="inline-flex lg:hidden p-1 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 shrink-0 self-start">
-            <button type="button" id="baTabCopy" onclick="window.switchBaMobile('copy')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs cursor-pointer">
-              Handwritten Copy (6.0)
-            </button>
-            <button type="button" id="baTabUpgrade" onclick="window.switchBaMobile('upgrade')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 dark:text-slate-400 cursor-pointer">
-              +1.5M Upgrade (7.5+)
-            </button>
-          </div>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch">
           <!-- LEFT: REAL HANDWRITTEN PAGES (Page 1 & Page 2) + 5-PILLAR SCORE -->
-          <div id="baCopyCard" class="lg:col-span-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/70 p-4 flex flex-col justify-between gap-4">
+          <div id="baCopyCard" class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/70 p-4 flex flex-col justify-between gap-4">
             <div class="space-y-3">
               <div class="flex items-center justify-between gap-2">
                 <span class="text-xs font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Candidate's Real Sheet</span>
@@ -501,8 +539,8 @@
             </div>
           </div>
 
-          <!-- RIGHT: EXACT EXAMINER DIAGNOSIS & +1.5M UPGRADE BLUEPRINT -->
-          <div id="baUpgradeCard" class="hidden lg:flex lg:col-span-6 rounded-2xl border border-emerald-500/30 bg-gradient-to-br from-emerald-50/70 via-white to-slate-50 dark:from-emerald-950/20 dark:via-slate-900 dark:to-slate-950 p-4 sm:p-5 flex-col justify-between gap-4">
+          <!-- RIGHT: EXACT EXAMINER DIAGNOSIS & +1.5M UPGRADE BLUEPRINT (Always visible on desktop!) -->
+          <div id="baUpgradeCard" class="flex rounded-2xl border border-emerald-500/30 bg-gradient-to-br from-emerald-50/70 via-white to-slate-50 dark:from-emerald-950/20 dark:via-slate-900 dark:to-slate-950 p-4 sm:p-5 flex-col justify-between gap-4">
             <div class="space-y-3">
               <div class="flex items-center justify-between gap-2 border-b border-emerald-500/20 pb-2.5">
                 <span class="text-xs font-mono font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">CookedMains Feedback &amp; +1.5M Upgrade</span>
@@ -650,29 +688,6 @@
       <!-- Interactive Landing Controller Script -->
       <script>
         (function() {
-          const HERO_PINS = [
-            { tag: '✓ Intro • +1.2 / 1.5', cls: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400', text: 'Crisp definition connecting digital technology to inclusive society & Digital India mission.' },
-            { tag: '✓ Concrete Data • +1.8', cls: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400', text: 'Strong empirical recall: ₹34 lakh cr DBT, PM e-VIDYA / DIKSHA, and 40 cr e-Sanjeevani tele-consultations.' },
-            { tag: '★ Way Ahead & NFHS-5 • +0.8', cls: 'bg-amber-500/15 text-amber-700 dark:text-amber-400', text: 'Well-structured Page 2 hub-and-spoke Way Ahead diagram + NFHS-5 (33% rural women) data.' },
-            { tag: '✎ Ranker Upgrade Lever • +1.5M', cls: 'bg-rose-500/15 text-rose-600 dark:text-rose-400', text: 'Strong examples (₹34L Cr DBT, e-Sanjeevani, NFHS-5 33%). Cite Anuradha Bhasin (2020) on internet access & DPDP Act 2023 to cross 7.5/10.' }
-          ];
-
-          window.switchHeroSheetPage = function(pg) {
-            const img = document.getElementById('heroSheetImg');
-            const b1 = document.getElementById('heroSheetPg1');
-            const b2 = document.getElementById('heroSheetPg2');
-            if (!img || !b1 || !b2) return;
-            const active = 'px-2 py-0.5 rounded-md bg-slate-900 dark:bg-amber-500 text-white dark:text-slate-950 font-mono font-bold text-[10px] cursor-pointer';
-            const idle = 'px-2 py-0.5 rounded-md bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-mono font-bold text-[10px] cursor-pointer';
-            if (pg === 2) {
-              img.src = '/static/real_gs1_digital_page2.jpg';
-              b2.className = active; b1.className = idle;
-            } else {
-              img.src = '/static/real_gs1_digital_page1.jpg';
-              b1.className = active; b2.className = idle;
-            }
-          };
-
           window.switchHeroPlayground = function(tab) {
             const mBtn = document.getElementById('heroTabMains');
             const pBtn = document.getElementById('heroTabPrelims');
@@ -688,16 +703,6 @@
               mBtn.className = activeCls; pBtn.className = idleCls;
               pPan.classList.add('hidden'); mPan.classList.remove('hidden');
             }
-          };
-
-          window.selectHeroPin = function(idx) {
-            const p = HERO_PINS[idx] || HERO_PINS[3];
-            const tagEl = document.getElementById('heroPinTag');
-            const marksEl = document.getElementById('heroPinMarks');
-            const textEl = document.getElementById('heroPinText');
-            if (tagEl) tagEl.textContent = p.tag;
-            if (marksEl) { marksEl.textContent = p.tag.split('•')[1]?.trim() || ''; marksEl.className = 'font-mono text-[10px] font-bold px-1.5 py-0.5 rounded shrink-0 ' + p.cls; }
-            if (textEl) textEl.textContent = p.text;
           };
 
           window.checkHeroPyq = function(opt) {
@@ -724,25 +729,6 @@
             } else {
               img.src = '/static/real_gs1_digital_page1.jpg';
               b1.className = active; b2.className = idle;
-            }
-          };
-
-          window.switchBaMobile = function(tab) {
-            const copyCard = document.getElementById('baCopyCard');
-            const upgCard = document.getElementById('baUpgradeCard');
-            const tCopy = document.getElementById('baTabCopy');
-            const tUpg = document.getElementById('baTabUpgrade');
-            if (!copyCard || !upgCard || !tCopy || !tUpg) return;
-            const active = 'px-3 py-1.5 rounded-lg text-xs font-bold transition bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs cursor-pointer';
-            const idle = 'px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 dark:text-slate-400 cursor-pointer';
-            if (tab === 'upgrade') {
-              copyCard.classList.add('hidden', 'lg:flex');
-              upgCard.classList.remove('hidden'); upgCard.classList.add('flex');
-              tUpg.className = active; tCopy.className = idle;
-            } else {
-              upgCard.classList.add('hidden', 'lg:flex');
-              copyCard.classList.remove('hidden');
-              tCopy.className = active; tUpg.className = idle;
             }
           };
         })();
