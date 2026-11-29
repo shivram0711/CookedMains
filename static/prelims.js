@@ -177,11 +177,23 @@
     try { if (typeof updateProgressTrackerBadge === 'function') updateProgressTrackerBadge(); } catch (e) {}
     try { if (typeof renderMistakesModal === 'function') renderMistakesModal(); } catch (e) {}
     try {
+      const cnt = STATE.mistakes ? STATE.mistakes.size : 0;
+      const sideBadge = document.getElementById('sidebarMistakesBadge');
+      if (sideBadge) {
+        sideBadge.textContent = cnt;
+      }
       const badge = document.getElementById('mistakesCountBadge');
       if (badge) {
-        const cnt = STATE.mistakes ? STATE.mistakes.size : 0;
         badge.textContent = cnt;
         badge.classList.toggle('hidden', cnt === 0);
+      }
+      const modalBadge = document.getElementById('modalMistakesCountBadge');
+      if (modalBadge) {
+        modalBadge.textContent = cnt + ' Questions Recorded';
+      }
+      const remBadge = document.getElementById('mockRemedialMistakesCount');
+      if (remBadge) {
+        remBadge.textContent = cnt + ' Logged Mistakes';
       }
     } catch (e) {}
   }
@@ -4767,7 +4779,7 @@
     try {
       const [resPyqs, resCa, resOther, resAi] = await Promise.all([
         fetch('/static/data/prelims_pyqs.json?v=1795622969418'),
-        fetch('/static/data/current_affairs_pyqs.json?v=1795923850602'),
+        fetch('/static/data/current_affairs_pyqs.json?v=1795944154376'),
         fetch('/static/data/upsc_other_exams_pyqs.json?v=20261123v2'),
         fetch('/static/data/ai_mock_questions_2026.json?v=20261123v2')
       ]);
@@ -8077,7 +8089,7 @@ function renderPlayerDistractorDeepDive(q) {
   async function ensureCaQuestionsLoaded() {
     if (STATE.ca_pyqs && STATE.ca_pyqs.length > 0) return STATE.ca_pyqs;
     try {
-      const res = await fetch('/static/data/current_affairs_pyqs.json?v=1795923850602');
+      const res = await fetch('/static/data/current_affairs_pyqs.json?v=1795944154376');
       if (res.ok) {
         STATE.ca_pyqs = await res.json();
         if (!STATE.pyqMap) STATE.pyqMap = {};
