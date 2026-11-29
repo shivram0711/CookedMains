@@ -13,8 +13,63 @@
     FLAGGED: 'cookedmains_prelims_flagged_v1',
     ACTIVITY: 'cookedmains_prelims_activity_v1',
     TARGET: 'cookedmains_prelims_target_v1',
-    MOCKS: 'cookedmains_mock_history_v1'
+    MOCKS: 'cookedmains_mock_history_v1',
+    LEAK_TAGS: 'cookedmains_prelims_leak_tags_v1'
   };
+
+  function getStorageScopeSuffix() {
+    try {
+      const email = STATE && STATE.user && STATE.user.email
+        ? STATE.user.email
+        : (() => {
+            const raw = sessionStorage.getItem("mainsmentor_user") || localStorage.getItem("mainsmentor_user");
+            if (!raw) return '';
+            const u = JSON.parse(raw);
+            return (u && u.email) ? u.email : '';
+          })();
+      if (email) {
+        return String(email).trim().toLowerCase().replace(/[^a-z0-9@._-]/g, '_');
+      }
+    } catch (e) {}
+    return 'guest';
+  }
+
+  function scopedKey(baseKey) {
+    return `${baseKey}__${getStorageScopeSuffix()}`;
+  }
+
+  function readScopedStorage(baseKey) {
+    const sk = scopedKey(baseKey);
+    const val = localStorage.getItem(sk);
+    if (val !== null) return val;
+    // One-time safe migration ONLY if signed-in user matches bound email (never leak to Guest!)
+    const scope = getStorageScopeSuffix();
+    if (scope !== 'guest') {
+      try {
+        const bound = (localStorage.getItem("cookedmains_bound_email") || "").trim().toLowerCase();
+        if (bound && bound === scope) {
+          const legacyVal = localStorage.getItem(baseKey);
+          if (legacyVal !== null) {
+            localStorage.setItem(sk, legacyVal);
+            return legacyVal;
+          }
+        }
+      } catch (e) {}
+    }
+    return null;
+  }
+
+  function writeScopedStorage(baseKey, val) {
+    try {
+      localStorage.setItem(scopedKey(baseKey), val);
+    } catch (e) {}
+  }
+
+  function removeScopedStorage(baseKey) {
+    try {
+      localStorage.removeItem(scopedKey(baseKey));
+    } catch (e) {}
+  }
 
   const STATE = {
     pyqs: [],
@@ -70,32 +125,70 @@
     user: null
   };
 
-  // Load Persisted LocalStorage Data
-  function loadPersistedState() {
-    initAuthSession();
+  // Load Persisted LocalStorage Data (strictly isolated per signed-in user or Guest)
+  function resetInMemoryUserState() {
+    STATE.answers = {};
+    STATE.mistakes = new Set();
+    STATE.customMistakes = {};
+    STATE.flagged = new Set();
+    STATE.leakTags = {};
+    STATE.slicedStatements = {};
+    STATE.selectedActivityDate = null;
+    STATE.activity = { mcqCount: 0, correctCount: 0, mainsCount: 0 };
+    STATE.mockHistory = [];
+  }
+
+  function loadPersistedState(skipAuthInit = false) {
+    if (!skipAuthInit) {
+      initAuthSession();
+    }
+    resetInMemoryUserState();
     try {
-      const savedAnswers = localStorage.getItem(STORAGE_KEYS.ANSWERS);
+      const savedAnswers = readScopedStorage(STORAGE_KEYS.ANSWERS);
       if (savedAnswers) STATE.answers = JSON.parse(savedAnswers);
 
-      const savedMistakes = localStorage.getItem(STORAGE_KEYS.MISTAKES);
+      const savedMistakes = readScopedStorage(STORAGE_KEYS.MISTAKES);
       if (savedMistakes) STATE.mistakes = new Set(JSON.parse(savedMistakes));
-      const savedCustomMistakes = localStorage.getItem(STORAGE_KEYS.CUSTOM_MISTAKES);
+      const savedCustomMistakes = readScopedStorage(STORAGE_KEYS.CUSTOM_MISTAKES);
       if (savedCustomMistakes) { try { STATE.customMistakes = JSON.parse(savedCustomMistakes); } catch (e) { STATE.customMistakes = {}; } }
 
-      const savedFlagged = localStorage.getItem(STORAGE_KEYS.FLAGGED);
+      const savedFlagged = readScopedStorage(STORAGE_KEYS.FLAGGED);
       if (savedFlagged) STATE.flagged = new Set(JSON.parse(savedFlagged));
 
-      const savedActivity = localStorage.getItem(STORAGE_KEYS.ACTIVITY);
+      const savedActivity = readScopedStorage(STORAGE_KEYS.ACTIVITY);
       if (savedActivity) STATE.activity = JSON.parse(savedActivity);
 
-      const savedMocks = localStorage.getItem(STORAGE_KEYS.MOCKS);
+      const savedMocks = readScopedStorage(STORAGE_KEYS.MOCKS);
       if (savedMocks) STATE.mockHistory = JSON.parse(savedMocks);
-      const savedTags = localStorage.getItem(STORAGE_KEYS.LEAK_TAGS);
+      const savedTags = readScopedStorage(STORAGE_KEYS.LEAK_TAGS);
       if (savedTags) STATE.leakTags = JSON.parse(savedTags);
     } catch (e) {
       console.warn('Error loading persisted state:', e);
     }
     syncFromCloudIfLoggedIn();
+  }
+
+  function refreshAllUserScopedUI() {
+    try { if (typeof updateDashboardActivity === 'function') updateDashboardActivity(); } catch (e) {}
+    try { if (typeof renderDashboardMockHistory === 'function') renderDashboardMockHistory(); } catch (e) {}
+    try { if (typeof updateSubTopicHeatmap === 'function') updateSubTopicHeatmap(); } catch (e) {}
+    try { if (typeof updateTargetSprint === 'function') updateTargetSprint(); } catch (e) {}
+    try { if (typeof updateDailyMissionCard === 'function') updateDailyMissionCard(); } catch (e) {}
+    try { if (typeof updateProgressTrackerBadge === 'function') updateProgressTrackerBadge(); } catch (e) {}
+    try { if (typeof renderMistakesModal === 'function') renderMistakesModal(); } catch (e) {}
+    try {
+      const badge = document.getElementById('mistakesCountBadge');
+      if (badge) {
+        const cnt = STATE.mistakes ? STATE.mistakes.size : 0;
+        badge.textContent = cnt;
+        badge.classList.toggle('hidden', cnt === 0);
+      }
+    } catch (e) {}
+  }
+
+  function resetAndReloadScopedState() {
+    loadPersistedState(true);
+    refreshAllUserScopedUI();
   }
 
   let _prelimsCloudSyncTimer = null;
@@ -167,16 +260,14 @@
         }
         if (changed) {
           try {
-            localStorage.setItem(STORAGE_KEYS.ANSWERS, JSON.stringify(STATE.answers));
-            localStorage.setItem(STORAGE_KEYS.MISTAKES, JSON.stringify(Array.from(STATE.mistakes)));
-      if (STATE.customMistakes) localStorage.setItem(STORAGE_KEYS.CUSTOM_MISTAKES, JSON.stringify(STATE.customMistakes));
-            localStorage.setItem(STORAGE_KEYS.FLAGGED, JSON.stringify(Array.from(STATE.flagged)));
-            localStorage.setItem(STORAGE_KEYS.MOCKS, JSON.stringify(STATE.mockHistory));
-            localStorage.setItem(STORAGE_KEYS.LEAK_TAGS, JSON.stringify(STATE.leakTags || {}));
+            writeScopedStorage(STORAGE_KEYS.ANSWERS, JSON.stringify(STATE.answers));
+            writeScopedStorage(STORAGE_KEYS.MISTAKES, JSON.stringify(Array.from(STATE.mistakes)));
+            if (STATE.customMistakes) writeScopedStorage(STORAGE_KEYS.CUSTOM_MISTAKES, JSON.stringify(STATE.customMistakes));
+            writeScopedStorage(STORAGE_KEYS.FLAGGED, JSON.stringify(Array.from(STATE.flagged)));
+            writeScopedStorage(STORAGE_KEYS.MOCKS, JSON.stringify(STATE.mockHistory));
+            writeScopedStorage(STORAGE_KEYS.LEAK_TAGS, JSON.stringify(STATE.leakTags || {}));
           } catch (e) {}
-          if (typeof updateDashboardActivity === 'function') updateDashboardActivity();
-          if (typeof renderDashboardMockHistory === 'function') renderDashboardMockHistory();
-          if (typeof updateSubTopicHeatmap === 'function') updateSubTopicHeatmap();
+          refreshAllUserScopedUI();
         }
       }
     } catch (err) {
@@ -186,12 +277,13 @@
 
   function persistState() {
     try {
-      localStorage.setItem(STORAGE_KEYS.ANSWERS, JSON.stringify(STATE.answers));
-      localStorage.setItem(STORAGE_KEYS.MISTAKES, JSON.stringify(Array.from(STATE.mistakes)));
-      localStorage.setItem(STORAGE_KEYS.FLAGGED, JSON.stringify(Array.from(STATE.flagged)));
-      localStorage.setItem(STORAGE_KEYS.ACTIVITY, JSON.stringify(STATE.activity));
-      localStorage.setItem(STORAGE_KEYS.MOCKS, JSON.stringify(STATE.mockHistory));
-      localStorage.setItem(STORAGE_KEYS.LEAK_TAGS, JSON.stringify(STATE.leakTags || {}));
+      writeScopedStorage(STORAGE_KEYS.ANSWERS, JSON.stringify(STATE.answers));
+      writeScopedStorage(STORAGE_KEYS.MISTAKES, JSON.stringify(Array.from(STATE.mistakes)));
+      if (STATE.customMistakes) writeScopedStorage(STORAGE_KEYS.CUSTOM_MISTAKES, JSON.stringify(STATE.customMistakes));
+      writeScopedStorage(STORAGE_KEYS.FLAGGED, JSON.stringify(Array.from(STATE.flagged)));
+      writeScopedStorage(STORAGE_KEYS.ACTIVITY, JSON.stringify(STATE.activity));
+      writeScopedStorage(STORAGE_KEYS.MOCKS, JSON.stringify(STATE.mockHistory));
+      writeScopedStorage(STORAGE_KEYS.LEAK_TAGS, JSON.stringify(STATE.leakTags || {}));
     } catch (e) {}
     debouncedCloudSync();
   }
@@ -459,7 +551,7 @@
   function getPausedSessions() {
     let list = [];
     try {
-      const rawList = localStorage.getItem(STORAGE_PAUSED_LIST_KEY);
+      const rawList = readScopedStorage(STORAGE_PAUSED_LIST_KEY);
       if (rawList) {
         const parsed = JSON.parse(rawList);
         if (Array.isArray(parsed)) {
@@ -473,7 +565,7 @@
     // Migrate legacy single-session key if v2 list is empty
     if (list.length === 0) {
       try {
-        const rawSingle = localStorage.getItem(STORAGE_IN_PROGRESS_KEY);
+        const rawSingle = readScopedStorage(STORAGE_IN_PROGRESS_KEY);
         if (rawSingle) {
           const single = JSON.parse(rawSingle);
           if (single && Array.isArray(single.questions) && single.questions.length > 0) {
@@ -481,7 +573,7 @@
               single.sessionId = (single.currentTest && single.currentTest.id) || ('sess_' + (single.timestamp || Date.now()));
             }
             list = [single];
-            localStorage.setItem(STORAGE_PAUSED_LIST_KEY, JSON.stringify(list));
+            writeScopedStorage(STORAGE_PAUSED_LIST_KEY, JSON.stringify(list));
           }
         }
       } catch (e) {}
@@ -557,8 +649,8 @@
       list.unshift(sessionData);
       if (list.length > 8) list = list.slice(0, 8);
 
-      localStorage.setItem(STORAGE_PAUSED_LIST_KEY, JSON.stringify(list));
-      localStorage.setItem(STORAGE_IN_PROGRESS_KEY, JSON.stringify(sessionData));
+      writeScopedStorage(STORAGE_PAUSED_LIST_KEY, JSON.stringify(list));
+      writeScopedStorage(STORAGE_IN_PROGRESS_KEY, JSON.stringify(sessionData));
       updateProgressTrackerBadge();
     } catch (e) {
       console.warn('Failed to save in-progress session', e);
@@ -570,15 +662,15 @@
       const targetId = sessionId || (STATE.currentTest && STATE.currentTest.id);
       if (targetId) {
         const remaining = getPausedSessions().filter(function (s) { return s.sessionId !== targetId; });
-        localStorage.setItem(STORAGE_PAUSED_LIST_KEY, JSON.stringify(remaining));
+        writeScopedStorage(STORAGE_PAUSED_LIST_KEY, JSON.stringify(remaining));
         if (remaining.length > 0) {
-          localStorage.setItem(STORAGE_IN_PROGRESS_KEY, JSON.stringify(remaining[0]));
+          writeScopedStorage(STORAGE_IN_PROGRESS_KEY, JSON.stringify(remaining[0]));
         } else {
-          localStorage.removeItem(STORAGE_IN_PROGRESS_KEY);
+          removeScopedStorage(STORAGE_IN_PROGRESS_KEY);
         }
       } else {
-        localStorage.removeItem(STORAGE_PAUSED_LIST_KEY);
-        localStorage.removeItem(STORAGE_IN_PROGRESS_KEY);
+        removeScopedStorage(STORAGE_PAUSED_LIST_KEY);
+        removeScopedStorage(STORAGE_IN_PROGRESS_KEY);
       }
       updateProgressTrackerBadge();
     } catch (e) {
@@ -588,8 +680,8 @@
 
   window.clearAllPausedSessions = function () {
     if (confirm('Clear all paused tests and drills? Completed scores in your history will stay safe.')) {
-      localStorage.removeItem(STORAGE_PAUSED_LIST_KEY);
-      localStorage.removeItem(STORAGE_IN_PROGRESS_KEY);
+      removeScopedStorage(STORAGE_PAUSED_LIST_KEY);
+      removeScopedStorage(STORAGE_IN_PROGRESS_KEY);
       updateProgressTrackerBadge();
       if (typeof window.renderProgressTracker === 'function') {
         window.renderProgressTracker();
@@ -3393,9 +3485,9 @@
       else map[dKey].incorrectCount++;
     });
 
-    // Merge with any explicit daily counters saved in localStorage
+    // Merge with any explicit daily counters saved in scoped localStorage
     try {
-      const raw = localStorage.getItem(DAILY_ACTIVITY_STORAGE_KEY);
+      const raw = readScopedStorage(DAILY_ACTIVITY_STORAGE_KEY);
       if (raw) {
         const saved = JSON.parse(raw);
         Object.keys(saved).forEach(function (k) {
@@ -3413,7 +3505,7 @@
       const map = buildDailyActivityMap();
       if (!map[todayKey]) map[todayKey] = { mcqCount: 0, correctCount: 0, incorrectCount: 0 };
       // Re-save snapshot for today
-      localStorage.setItem(DAILY_ACTIVITY_STORAGE_KEY, JSON.stringify(map));
+      writeScopedStorage(DAILY_ACTIVITY_STORAGE_KEY, JSON.stringify(map));
     } catch (e) {}
   }
 
@@ -3498,7 +3590,7 @@
   function resolveDailyFocusSubject() {
     let mode = 'auto_daily';
     try {
-      mode = localStorage.getItem(DAILY_MISSION_MODE_KEY) || 'auto_daily';
+      mode = readScopedStorage(DAILY_MISSION_MODE_KEY) || 'auto_daily';
     } catch (e) {}
 
     const subjects = ['Polity & Governance', 'Economy', 'History & Culture', 'Environment & Ecology', 'Geography', 'Science & Technology'];
@@ -3864,21 +3956,23 @@
 
   function getTargetSprintsData() {
     try {
-      const raw = localStorage.getItem(TARGET_SPRINTS_KEY);
+      const raw = readScopedStorage(TARGET_SPRINTS_KEY);
       if (raw) return JSON.parse(raw);
     } catch (e) {}
 
-    // Migration from old single sprint key
+    // Migration from old single sprint key (ONLY for matching signed-in user, never Guest!)
     let initialSubject = 'History & Culture';
     let initialGoal = 30;
-    try {
-      const oldRaw = localStorage.getItem('cm_target_sprint_v1');
-      if (oldRaw) {
-        const oldObj = JSON.parse(oldRaw);
-        if (oldObj.subject) initialSubject = oldObj.subject;
-        if (oldObj.goal) initialGoal = oldObj.goal;
-      }
-    } catch (e) {}
+    if (getStorageScopeSuffix() !== 'guest') {
+      try {
+        const oldRaw = readScopedStorage('cm_target_sprint_v1');
+        if (oldRaw) {
+          const oldObj = JSON.parse(oldRaw);
+          if (oldObj.subject) initialSubject = oldObj.subject;
+          if (oldObj.goal) initialGoal = oldObj.goal;
+        }
+      } catch (e) {}
+    }
 
     const defaultData = {
       activeId: 'target_1',
@@ -3900,7 +3994,7 @@
 
   function saveTargetSprintsData(data) {
     try {
-      localStorage.setItem(TARGET_SPRINTS_KEY, JSON.stringify(data));
+      writeScopedStorage(TARGET_SPRINTS_KEY, JSON.stringify(data));
     } catch (e) {}
   }
 
@@ -4673,7 +4767,7 @@
     try {
       const [resPyqs, resCa, resOther, resAi] = await Promise.all([
         fetch('/static/data/prelims_pyqs.json?v=1795622969418'),
-        fetch('/static/data/current_affairs_pyqs.json?v=1795669714525'),
+        fetch('/static/data/current_affairs_pyqs.json?v=1795923850602'),
         fetch('/static/data/upsc_other_exams_pyqs.json?v=20261123v2'),
         fetch('/static/data/ai_mock_questions_2026.json?v=20261123v2')
       ]);
@@ -6603,6 +6697,7 @@ function renderPlayerDistractorDeepDive(q) {
     localStorage.removeItem("mainsmentor_user");
     _prelimsCloudSyncedEmail = null;
     STATE.user = null;
+    resetAndReloadScopedState();
     updateAuthUI();
     showToast("Signed out successfully");
   }
@@ -6719,6 +6814,7 @@ function renderPlayerDistractorDeepDive(q) {
         localStorage.setItem("mainsmentor_user", JSON.stringify(user));
         if (user.email) localStorage.setItem("cookedmains_bound_email", user.email);
         if (user.name) localStorage.setItem("cookedmains_bound_name", user.name);
+        resetAndReloadScopedState();
         updateAuthUI();
         closeAuthModal();
         closeFreemiumGateModal();
@@ -6834,6 +6930,7 @@ function renderPlayerDistractorDeepDive(q) {
 
       closeAuthModal();
       closeFreemiumGateModal();
+      resetAndReloadScopedState();
       updateAuthUI();
       showToast(`Welcome ${user.name || user.email}! Unlocked all 1,600 PYQs.`);
     } catch (err) {
@@ -7576,7 +7673,7 @@ function renderPlayerDistractorDeepDive(q) {
     document.getElementById('startDailyMissionBtn')?.addEventListener('click', launchDailyMission);
     document.getElementById('dailyMissionSubjectSelect')?.addEventListener('change', function (e) {
       try {
-        localStorage.setItem(DAILY_MISSION_MODE_KEY, e.target.value);
+        writeScopedStorage(DAILY_MISSION_MODE_KEY, e.target.value);
       } catch (err) {}
       updateDailyMissionCard();
       const focus = resolveDailyFocusSubject();
@@ -7980,7 +8077,7 @@ function renderPlayerDistractorDeepDive(q) {
   async function ensureCaQuestionsLoaded() {
     if (STATE.ca_pyqs && STATE.ca_pyqs.length > 0) return STATE.ca_pyqs;
     try {
-      const res = await fetch('/static/data/current_affairs_pyqs.json?v=1795669714525');
+      const res = await fetch('/static/data/current_affairs_pyqs.json?v=1795923850602');
       if (res.ok) {
         STATE.ca_pyqs = await res.json();
         if (!STATE.pyqMap) STATE.pyqMap = {};

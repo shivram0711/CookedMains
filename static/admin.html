@@ -362,7 +362,8 @@
           <div class="flex items-center bg-slate-950 p-1 rounded-xl border border-slate-800 gap-1">
             <button onclick="setAspirantFilter('all')" id="aspFilter_all" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-500 text-slate-950 transition">All (<span id="aspCountAll">0</span>)</button>
             <button onclick="setAspirantFilter('pro')" id="aspFilter_pro" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-900 text-slate-400 hover:text-white transition">PRO Cadets</button>
-            <button onclick="setAspirantFilter('evals')" id="aspFilter_evals" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-900 text-slate-400 hover:text-white transition">Copies Checked</button>
+            <button onclick="setAspirantFilter('evals')" id="aspFilter_evals" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-900 text-slate-400 hover:text-white transition">Mains Checked</button>
+            <button onclick="setAspirantFilter('prelims')" id="aspFilter_prelims" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-900 text-slate-400 hover:text-white transition">Prelims Active</button>
           </div>
           <input type="text" id="aspirantSearchInput" oninput="debounceAspirantSearch()" placeholder="Search by name or email..."
             class="bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500 w-48 sm:w-56">
@@ -385,7 +386,7 @@
               <th class="p-3.5">Aspirant Name &amp; Email</th>
               <th class="p-3.5">Target Year &amp; Optional</th>
               <th class="p-3.5">Today's Quota Used (Out of 15)</th>
-              <th class="p-3.5">Total Copies &amp; Avg Score</th>
+              <th class="p-3.5">Mains &amp; Prelims Activity</th>
               <th class="p-3.5 text-right">Actions</th>
             </tr>
           </thead>
@@ -945,6 +946,6 @@
     </div>
   </div>
 
-  <script src="/static/admin.js?v=20261125-3"></script>
+  <script src="/static/admin.js?v=20261129-1"></script>
 </body>
 </html>

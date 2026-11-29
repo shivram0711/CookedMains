@@ -648,6 +648,30 @@ async function openAspirantDrawer(email) {
         <div class="text-sm font-bold text-sky-300 mt-0.5">CSE ${escapeHtml(String(asp.target_year || "2026"))} • ${escapeHtml(asp.optional_subject || "PSIR")}</div>
       </div>
     </div>
+    <div class="p-3 rounded-xl bg-indigo-950/30 border border-indigo-500/30">
+      <div class="flex items-center justify-between mb-1.5">
+        <span class="text-[10px] uppercase text-indigo-300 font-bold tracking-wider">🎯 Prelims Radar Telemetry</span>
+        ${asp.prelims_last_active_display ? `<span class="text-[10px] font-mono text-slate-400">Active: ${escapeHtml(asp.prelims_last_active_display)}</span>` : ""}
+      </div>
+      <div class="grid grid-cols-4 gap-2 text-center font-mono">
+        <div class="p-2 rounded-lg bg-slate-950/80 border border-slate-800">
+          <div class="text-xs font-extrabold text-emerald-400">${Number(asp.prelims_mcqs || 0)}</div>
+          <div class="text-[9px] text-slate-400 uppercase">MCQs</div>
+        </div>
+        <div class="p-2 rounded-lg bg-slate-950/80 border border-slate-800">
+          <div class="text-xs font-extrabold text-amber-400">${Number(asp.prelims_accuracy || 0).toFixed(1)}%</div>
+          <div class="text-[9px] text-slate-400 uppercase">Accuracy</div>
+        </div>
+        <div class="p-2 rounded-lg bg-slate-950/80 border border-slate-800">
+          <div class="text-xs font-extrabold text-sky-400">${Number(asp.prelims_mocks || 0)}</div>
+          <div class="text-[9px] text-slate-400 uppercase">Mocks</div>
+        </div>
+        <div class="p-2 rounded-lg bg-slate-950/80 border border-slate-800">
+          <div class="text-xs font-extrabold text-rose-400">${Number(asp.prelims_mistakes || 0)}</div>
+          <div class="text-[9px] text-slate-400 uppercase">Mistakes</div>
+        </div>
+      </div>
+    </div>
     <div class="flex flex-wrap gap-2">
       <button onclick="resetDailyQuota('${escapeHtml(email)}')" class="px-3 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-bold">Reset 15 Quota</button>
       <button onclick="closeAspirantDrawer(); openCreditManager('${escapeHtml(email)}', '${escapeHtml(asp.plan_tier || 'starter')}')" class="px-3 py-1.5 rounded-lg bg-sky-500/15 text-sky-300 border border-sky-500/30 font-bold">Adjust Credits</button>
@@ -715,6 +739,9 @@ async function loadAdminActivity() {
       } else if (type === "feedback_submitted") {
         badgeColor = "bg-amber-500/15 text-amber-300 border-amber-500/30";
         iconEmoji = "⭐";
+      } else if (type === "prelims_activity") {
+        badgeColor = "bg-indigo-500/15 text-indigo-300 border-indigo-500/30";
+        iconEmoji = "🎯";
       } else if (type === "session_active" || type === "user_login") {
         badgeColor = "bg-sky-500/15 text-sky-300 border-sky-500/30";
         iconEmoji = "🟢";
@@ -877,8 +904,8 @@ function renderFilteredSessions(sessions) {
         </td>
 
         <td class="p-3.5 font-mono text-[11px] whitespace-nowrap">
-          <div class="text-slate-300"><span class="text-slate-500">In:</span> ${escapeHtml(sess.started_at || "")}</div>
-          <div class="text-slate-400 text-[10px]"><span class="text-slate-500">Out:</span> ${escapeHtml(sess.last_active_at || "")}</div>
+          <div class="text-slate-300"><span class="text-slate-500">In:</span> ${escapeHtml(sess.started_at_display || sess.started_at || "")}</div>
+          <div class="text-slate-400 text-[10px]"><span class="text-slate-500">Out:</span> ${escapeHtml(sess.last_active_display || sess.last_active_at || "")}</div>
         </td>
 
         <td class="p-3.5 whitespace-nowrap">
@@ -960,7 +987,7 @@ function debounceAspirantSearch() {
 
 function setAspirantFilter(filter) {
   currentAspirantFilter = filter;
-  ['all', 'pro', 'evals'].forEach(f => {
+  ['all', 'pro', 'evals', 'prelims'].forEach(f => {
     const btn = document.getElementById(`aspFilter_${f}`);
     if (btn) {
       if (f === filter) {
@@ -979,6 +1006,8 @@ function applyAspirantFilters() {
     list = list.filter(a => a.plan_tier === 'pro' || a.plan_tier === 'unlimited' || a.is_pro);
   } else if (currentAspirantFilter === 'evals') {
     list = list.filter(a => Number(a.evaluations_count || 0) > 0);
+  } else if (currentAspirantFilter === 'prelims') {
+    list = list.filter(a => Number(a.prelims_mcqs || 0) > 0 || Number(a.prelims_mocks || 0) > 0);
   }
   renderFilteredAspirants(list);
 }
@@ -1043,7 +1072,7 @@ function renderFilteredAspirants(aspirants) {
             ${isPro ? `<span class="px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[9px] font-mono font-bold uppercase">PRO</span>` : ""}
           </div>
           <div class="text-[11px] text-amber-400 font-mono select-all">${escapeHtml(asp.email)}</div>
-          <div class="text-[10px] text-slate-500 font-mono">Joined: ${escapeHtml((asp.created_at || "").slice(0, 10))}</div>
+          <div class="text-[10px] text-slate-500 font-mono">Joined: ${escapeHtml(asp.created_at_display || (asp.created_at || "").slice(0, 10))}</div>
         </td>
         <td class="p-3.5">
           <div class="text-slate-200 font-semibold">CSE ${escapeHtml(String(asp.target_year || "2026"))}</div>
@@ -1059,8 +1088,16 @@ function renderFilteredAspirants(aspirants) {
           </div>
         </td>
         <td class="p-3.5">
-          <div class="font-mono font-extrabold text-sm text-sky-400">${totalCopies} Copies</div>
-          <div class="text-[10.5px] text-slate-400 font-mono">Avg Score: ${avgPct}%</div>
+          <div class="font-mono font-extrabold text-xs text-sky-400">${totalCopies} Mains • Avg ${avgPct}%</div>
+          ${(Number(asp.prelims_mcqs || 0) > 0 || Number(asp.prelims_mocks || 0) > 0) ? `
+            <div class="mt-1 inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-indigo-500/15 border border-indigo-500/30 text-[10px] font-mono text-indigo-300">
+              <span>🎯 ${Number(asp.prelims_mcqs || 0)} MCQs</span>
+              <span>• ${Number(asp.prelims_accuracy || 0).toFixed(0)}% Acc</span>
+              <span>• ${Number(asp.prelims_mocks || 0)} Mocks</span>
+            </div>
+          ` : `
+            <div class="text-[10px] text-slate-500 font-mono mt-0.5">Prelims: No activity yet</div>
+          `}
         </td>
         <td class="p-3.5 text-right space-x-1.5 whitespace-nowrap">
           <button onclick="openAspirantDrawer('${escapeHtml(asp.email)}')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-bold transition">

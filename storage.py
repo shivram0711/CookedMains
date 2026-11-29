@@ -3795,6 +3795,104 @@ def ensure_telemetry_and_history_preserved() -> None:
 # Automatic dummy purge on import disabled to guarantee 100% data retention
 pass
 
+_SESSION_STATE_CACHE: Dict[str, Dict[str, Any]] = {}
+
+
+def _parse_to_ist_dt(ts_val: Any) -> Optional[datetime]:
+    """Parses UTC ISO or naive IST timestamp strings/epoch ms into naive IST datetime."""
+    if not ts_val:
+        return None
+    if isinstance(ts_val, (int, float)):
+        try:
+            sec = ts_val / 1000.0 if ts_val > 1e12 else float(ts_val)
+            return datetime.utcfromtimestamp(sec) + timedelta(hours=5, minutes=30)
+        except Exception:
+            return None
+    s = str(ts_val).strip()
+    if not s or s.lower() in ("never", "none", "null"):
+        return None
+    try:
+        is_utc = s.endswith("Z") or "+00:00" in s or "+0000" in s
+        clean = s.replace("Z", "").split("+")[0].replace("T", " ").strip()
+        if "." in clean:
+            clean = clean.split(".")[0]
+        dt = datetime.strptime(clean[:19], "%Y-%m-%d %H:%M:%S")
+        if is_utc:
+            dt = dt + timedelta(hours=5, minutes=30)
+        return dt
+    except Exception:
+        return None
+
+
+def _format_ist_display(ts_val: Any, include_year: bool = False, date_only: bool = False) -> str:
+    """Formats any timestamp into clean IST display like '28 Oct, 10:13 AM' or '28 Oct 2026'."""
+    dt = _parse_to_ist_dt(ts_val)
+    if not dt:
+        s = str(ts_val or "").strip()
+        return s if s else "Never"
+    if date_only:
+        return dt.strftime("%d %b %Y")
+    if include_year:
+        return dt.strftime("%d %b %Y, %I:%M %p")
+    return dt.strftime("%d %b, %I:%M %p")
+
+
+def _format_duration_display(dur_sec: int) -> str:
+    if dur_sec <= 5:
+        return "Just opened"
+    if dur_sec < 60:
+        return f"{dur_sec}s (< 1 min)"
+    if dur_sec < 3600:
+        mins = dur_sec // 60
+        return f"{mins} min{'s' if mins > 1 else ''}"
+    hrs = dur_sec // 3600
+    mins = (dur_sec % 3600) // 60
+    return f"{hrs}h {mins}m"
+
+
+def _enrich_session_row(d: Dict[str, Any], ist_now: datetime) -> Dict[str, Any]:
+    """Normalizes session duration, actions list, online status, and display timestamps."""
+    started_raw = str(d.get("started_at") or "")
+    last_active_raw = str(d.get("last_active_at") or "")
+    dt_start = _parse_to_ist_dt(started_raw)
+    dt_act = _parse_to_ist_dt(last_active_raw)
+
+    dur_sec = int(d.get("duration_seconds") or 0)
+    if dur_sec <= 0 and dt_start and dt_act:
+        dur_sec = max(0, int((dt_act - dt_start).total_seconds()))
+
+    actions = []
+    raw_actions = d.get("recent_actions")
+    if isinstance(raw_actions, list):
+        actions = raw_actions
+    elif isinstance(raw_actions, str) and raw_actions.strip():
+        try:
+            parsed = json.loads(raw_actions)
+            if isinstance(parsed, list):
+                actions = parsed
+        except Exception:
+            actions = []
+
+    is_online = False
+    if dt_act:
+        diff_sec = (ist_now - dt_act).total_seconds()
+        is_online = diff_sec <= 180
+
+    d["duration_seconds"] = dur_sec
+    d["duration_display"] = _format_duration_display(dur_sec)
+    d["actions"] = actions
+    d["recent_actions_list"] = actions
+    d["actions_count"] = max(len(actions), int(d.get("actions_count") or 0))
+    d["is_online"] = is_online
+    d["started_at_display"] = _format_ist_display(dt_start) if dt_start else started_raw
+    d["last_active_display"] = _format_ist_display(dt_act) if dt_act else last_active_raw
+    d["status_display"] = (
+        "🟢 Active Now"
+        if is_online
+        else (f"Ended at {dt_act.strftime('%I:%M %p')}" if dt_act else "Session Ended")
+    )
+    return d
+
 
 def record_user_heartbeat(
     email: Optional[str] = None,
@@ -3918,20 +4016,63 @@ def record_user_heartbeat(
 
     if _supabase_available() and (clean_email or locals().get("dur_sec", 0) > 0):
         try:
+            cached = _SESSION_STATE_CACHE.get(sid)
+            if not cached and not existing_sess:
+                try:
+                    r_ex = supabase.table("user_sessions").select("*").eq("id", sid).limit(1).execute()
+                    if r_ex and r_ex.data:
+                        cached = dict(r_ex.data[0])
+                except Exception:
+                    cached = None
+
+            supa_started = (
+                (dict(existing_sess).get("started_at") if existing_sess else None)
+                or (cached.get("started_at") if cached else None)
+                or ist_now
+            )
+            dt_supa_start = _parse_to_ist_dt(supa_started)
+            dt_supa_now = _parse_to_ist_dt(ist_now)
+            supa_dur = locals().get("dur_sec")
+            if supa_dur is None:
+                if dt_supa_start and dt_supa_now:
+                    supa_dur = max(0, int((dt_supa_now - dt_supa_start).total_seconds()))
+                else:
+                    supa_dur = int((cached or {}).get("duration_seconds") or 0)
+
+            supa_actions = locals().get("actions")
+            if supa_actions is None:
+                raw_c_act = (cached or {}).get("recent_actions") or "[]"
+                try:
+                    supa_actions = json.loads(raw_c_act) if isinstance(raw_c_act, str) else list(raw_c_act)
+                except Exception:
+                    supa_actions = []
+                v_clean = (current_view or "Browsing Platform").strip()
+                t_hhmm = ist_now.split(" ")[1][:5]
+                if not supa_actions or supa_actions[-1].get("action") != v_clean:
+                    supa_actions.append({"action": v_clean, "time": t_hhmm})
+                    if len(supa_actions) > 25:
+                        supa_actions = supa_actions[-25:]
+
+            supa_act_cnt = max(
+                len(supa_actions),
+                int((dict(existing_sess).get("actions_count") if existing_sess else None) or ((cached or {}).get("actions_count") or 0)) + 1
+            )
+
             sess_payload = {
                 "id": sid,
                 "user_email": clean_email or "Guest Aspirant",
                 "user_name": display_name,
                 "is_authenticated": 1 if clean_email else 0,
-                "started_at": ist_now,
+                "started_at": supa_started,
                 "last_active_at": ist_now,
-                "duration_seconds": locals().get("dur_sec", 0),
+                "duration_seconds": supa_dur,
                 "current_view": (current_view or "Browsing Platform").strip(),
-                "actions_count": 1,
-                "recent_actions": json.dumps(locals().get("actions") or [{"action": (current_view or "Browsing Platform").strip(), "time": ist_now.split(" ")[1][:5]}]),
+                "actions_count": supa_act_cnt,
+                "recent_actions": json.dumps(supa_actions),
                 "target_year": locals().get("t_year", "2026"),
                 "optional_subject": locals().get("o_subj", "PSIR")
             }
+            _SESSION_STATE_CACHE[sid] = sess_payload
             supabase.table("user_sessions").upsert(sess_payload, on_conflict="id").execute()
         except Exception:
             pass
@@ -4069,11 +4210,12 @@ def log_platform_activity(
 
 def get_admin_session_history(limit: int = 50) -> List[Dict[str, Any]]:
     """Returns chronological history of user sessions: who visited, what they did, and how long they stayed."""
+    ist_now = datetime.utcnow() + timedelta(hours=5, minutes=30)
     if _supabase_available():
         try:
             r_sess = supabase.table("user_sessions").select("*").order("last_active_at", desc=True).limit(min(int(limit) * 2, 600)).execute()
             if r_sess and r_sess.data:
-                cutoff_12h = ((datetime.utcnow() + timedelta(hours=5, minutes=30)) - timedelta(hours=12)).strftime("%Y-%m-%d %H:%M:%S")
+                cutoff_12h = (ist_now - timedelta(hours=12)).strftime("%Y-%m-%d %H:%M:%S")
                 out = []
                 for s in r_sess.data:
                     em = (s.get("user_email") or "").strip().lower()
@@ -4086,11 +4228,7 @@ def get_admin_session_history(limit: int = 50) -> List[Dict[str, Any]]:
                     # Skip 0s unauthenticated guest landing-page bounces and expired (>12h) guest bounces
                     if not is_auth and eval_cnt == 0 and (dur_sec <= 5 or last_act < cutoff_12h or "guest" in em):
                         continue
-                    try:
-                        s["recent_actions_list"] = json.loads(s.get("recent_actions") or "[]")
-                    except Exception:
-                        s["recent_actions_list"] = []
-                    out.append(s)
+                    out.append(_enrich_session_row(dict(s), ist_now))
                     if len(out) >= int(limit):
                         break
                 return out
@@ -4128,41 +4266,7 @@ def get_admin_session_history(limit: int = 50) -> List[Dict[str, Any]]:
     ist_now = datetime.utcnow() + timedelta(hours=5, minutes=30)
 
     for r in rows:
-        d = dict(r)
-        dur_sec = int(d.get("duration_seconds") or 0)
-        if dur_sec < 60:
-            dur_display = f"{dur_sec}s (< 1 min)" if dur_sec > 5 else "Just opened"
-        elif dur_sec < 3600:
-            mins = dur_sec // 60
-            dur_display = f"{mins} min{'s' if mins > 1 else ''}"
-        else:
-            hrs = dur_sec // 3600
-            mins = (dur_sec % 3600) // 60
-            dur_display = f"{hrs}h {mins}m"
-
-        actions = []
-        try:
-            actions = json.loads(d.get("recent_actions") or "[]")
-        except Exception:
-            actions = []
-
-        last_active = str(d.get("last_active_at") or "")
-        is_online = False
-        try:
-            dt_act = datetime.strptime(last_active[:19], "%Y-%m-%d %H:%M:%S")
-            diff_sec = (ist_now - dt_act).total_seconds()
-            is_online = diff_sec <= 180
-        except Exception:
-            pass
-
-        d["duration_display"] = dur_display
-        d["actions"] = actions
-        d["actions_count"] = len(actions)
-        d["is_online"] = is_online
-        d["status_display"] = "🟢 Active Now" if is_online else (
-            f"Ended at {last_active.split(' ')[1][:5]}" if " " in last_active else "Session Ended"
-        )
-        sessions.append(d)
+        sessions.append(_enrich_session_row(dict(r), ist_now))
 
     # Ensure ALL evaluated copies are linked into session history so "Evaluated Only" filter displays every copy
     existing_eval_ids = set()
@@ -5043,12 +5147,87 @@ def get_admin_dashboard_stats(force_sync: bool = False) -> Dict[str, Any]:
     }
 
 
+def _extract_prelims_stats_from_dossier(ev_json: Any) -> Dict[str, Any]:
+    """Extracts Prelims MCQ count, accuracy, mock count, mistakes count, and last active timestamp from dossier."""
+    if isinstance(ev_json, str):
+        try:
+            ev_json = json.loads(ev_json)
+        except Exception:
+            ev_json = {}
+    if not isinstance(ev_json, dict):
+        ev_json = {}
+    answers = ev_json.get("answers") or {}
+    if not isinstance(answers, dict):
+        answers = {}
+    mocks = ev_json.get("mockHistory") or []
+    if not isinstance(mocks, list):
+        mocks = []
+    mistakes = ev_json.get("mistakes") or []
+    if not isinstance(mistakes, list):
+        mistakes = []
+
+    mcqs = len(answers)
+    correct = sum(1 for a in answers.values() if isinstance(a, dict) and a.get("isCorrect"))
+    acc = round((correct / mcqs) * 100, 1) if mcqs > 0 else 0.0
+    max_ts = 0
+    for a in answers.values():
+        if isinstance(a, dict) and a.get("timestamp"):
+            try:
+                max_ts = max(max_ts, int(a.get("timestamp")))
+            except Exception:
+                pass
+    for m in mocks:
+        if isinstance(m, dict) and m.get("timestamp"):
+            try:
+                max_ts = max(max_ts, int(m.get("timestamp")))
+            except Exception:
+                pass
+    return {
+        "prelims_mcqs": mcqs,
+        "prelims_correct": correct,
+        "prelims_accuracy": acc,
+        "prelims_mocks": len(mocks),
+        "prelims_mistakes": len(mistakes),
+        "prelims_last_active_ts": max_ts,
+        "prelims_last_active_display": _format_ist_display(max_ts) if max_ts > 0 else ""
+    }
+
+
 def get_all_aspirants_admin(search: Optional[str] = None) -> List[Dict[str, Any]]:
+    # Preload SQLite prelims_progress & users for merging
+    sqlite_prelims: Dict[str, Dict[str, Any]] = {}
+    sqlite_users: List[Dict[str, Any]] = []
+    try:
+        s_conn = get_db()
+        s_cur = s_conn.cursor()
+        try:
+            s_cur.execute("SELECT user_email, data_json FROM prelims_progress")
+            for pr in s_cur.fetchall():
+                pem = str(pr["user_email"] or "").strip().lower()
+                if pem:
+                    sqlite_prelims[pem] = _extract_prelims_stats_from_dossier(pr["data_json"])
+        except Exception:
+            pass
+        try:
+            s_cur.execute("SELECT * FROM users")
+            for ur in s_cur.fetchall():
+                sqlite_users.append(dict(ur))
+        except Exception:
+            pass
+        s_conn.close()
+    except Exception:
+        pass
+
     if _supabase_available():
         try:
-            r_users = supabase.table("users").select("*").order("created_at", desc=True).limit(500).execute()
-            r_evals = supabase.table("evaluations").select("id, user_id, user_email, percentage, created_at, question, question_title").neq("question_title", "__USER_ACCOUNT_PROFILE__").limit(2000).execute()
+            r_users = supabase.table("users").select("*").order("created_at", desc=True).limit(1000).execute()
+            r_evals = supabase.table("evaluations").select("id, user_id, user_email, percentage, overall_score, total_marks, max_marks, created_at, question, question_title, evaluation_json").limit(2000).execute()
             r_pres = supabase.table("user_presence").select("*").execute()
+            r_sess = None
+            try:
+                r_sess = supabase.table("user_sessions").select("user_email, user_name, last_active_at, current_view, target_year, optional_subject").eq("is_authenticated", 1).order("last_active_at", desc=True).limit(500).execute()
+            except Exception:
+                r_sess = None
 
             pres_map = {str(p.get("key") or "").lower(): p for p in (r_pres.data or [])}
             now_ts = time.time()
@@ -5056,28 +5235,101 @@ def get_all_aspirants_admin(search: Optional[str] = None) -> List[Dict[str, Any]
                 if pk not in pres_map or float(pv.get("last_seen_ts") or 0) > float(pres_map[pk].get("last_seen_ts") or 0):
                     pres_map[pk] = pv
 
-            evals_by_user: Dict[str, List[Dict[str, Any]]] = {}
+            aspirants_map: Dict[str, Dict[str, Any]] = {}
+            uid_to_email: Dict[str, str] = {}
+
+            def _ensure_aspirant(em_raw: str, name_raw: str = "", uid_raw: str = "", extra: Optional[Dict[str, Any]] = None) -> None:
+                em = str(em_raw or "").strip().lower()
+                if not em or "@" not in em or em.startswith("__") or is_dummy_or_demo_email(em):
+                    return
+                if uid_raw:
+                    uid_to_email[str(uid_raw).strip()] = em
+                if em not in aspirants_map:
+                    base = dict(extra or {})
+                    base["id"] = str(base.get("id") or uid_raw or get_deterministic_user_id(em))
+                    base["email"] = em
+                    base["name"] = str(base.get("name") or name_raw or em.split("@")[0].title()).strip()
+                    base["plan_tier"] = base.get("plan_tier") or "free"
+                    base["free_credits"] = int(base.get("free_credits") if base.get("free_credits") is not None else 15)
+                    base["free_rewrites"] = int(base.get("free_rewrites") if base.get("free_rewrites") is not None else 5)
+                    base["target_year"] = base.get("target_year") or "2026"
+                    base["optional_subject"] = base.get("optional_subject") or "PSIR"
+                    aspirants_map[em] = base
+
+            for u in (r_users.data or []):
+                _ensure_aspirant(u.get("email"), u.get("name") or "", u.get("id") or "", u)
+
+            for su in sqlite_users:
+                _ensure_aspirant(su.get("email"), su.get("name") or "", su.get("id") or "", su)
+
+            evals_by_email: Dict[str, Dict[str, Dict[str, Any]]] = {}
+            prelims_by_email: Dict[str, Dict[str, Any]] = dict(sqlite_prelims)
+
             for ev in (r_evals.data or []):
                 q_txt = str(ev.get("question") or ev.get("question_title") or "")
-                if q_txt in ("__USER_ACCOUNT_PROFILE__", "__USER_PRELIMS_DOSSIER__") or q_txt.startswith("__SYSTEM_"):
-                    continue
-                em = str(ev.get("user_email") or "").strip().lower()
-                uid = str(ev.get("user_id") or "").strip()
-                if em:
-                    evals_by_user.setdefault(em, []).append(ev)
-                if uid:
-                    evals_by_user.setdefault(uid, []).append(ev)
+                ev_json = ev.get("evaluation_json") or {}
+                if isinstance(ev_json, str):
+                    try:
+                        ev_json = json.loads(ev_json)
+                    except Exception:
+                        ev_json = {}
+                if not isinstance(ev_json, dict):
+                    ev_json = {}
 
-            if r_users and r_users.data:
+                uid = str(ev.get("user_id") or "").strip()
+                em = str(ev.get("user_email") or ev_json.get("_meta_user_email") or ev_json.get("email") or uid_to_email.get(uid) or "").strip().lower()
+
+                if q_txt == "__USER_ACCOUNT_PROFILE__":
+                    _ensure_aspirant(em, ev_json.get("name") or "", uid, ev_json)
+                    continue
+
+                if q_txt == "__USER_PRELIMS_DOSSIER__":
+                    if em and not is_dummy_or_demo_email(em):
+                        _ensure_aspirant(em, "", uid)
+                        p_stats = _extract_prelims_stats_from_dossier(ev_json)
+                        prev_p = prelims_by_email.get(em)
+                        if not prev_p or p_stats["prelims_mcqs"] >= prev_p.get("prelims_mcqs", 0):
+                            prelims_by_email[em] = p_stats
+                    continue
+
+                if q_txt.startswith("__SYSTEM_"):
+                    continue
+
+                if em and not is_dummy_or_demo_email(em):
+                    _ensure_aspirant(em, ev_json.get("_meta_user_name") or "", uid)
+                    ev_id = str(ev.get("id") or "")
+                    max_m = float(ev.get("max_marks") or ev.get("total_marks") or ev_json.get("_meta_max_marks") or ev_json.get("max_marks") or 10)
+                    raw_score = ev.get("overall_score") if ev.get("overall_score") not in (None, "") else ev_json.get("overall_score")
+                    raw_pct = ev.get("percentage") if ev.get("percentage") not in (None, "") else ev_json.get("percentage")
+                    if raw_pct not in (None, ""):
+                        pct = round(float(raw_pct), 1)
+                    elif raw_score not in (None, "") and max_m > 0:
+                        pct = round((float(raw_score) / max_m) * 100, 1)
+                    else:
+                        pct = None
+                    evals_by_email.setdefault(em, {})[ev_id] = {
+                        "id": ev_id,
+                        "percentage": pct,
+                        "created_at": ev.get("created_at")
+                    }
+
+            if r_sess and r_sess.data:
+                for sr in r_sess.data:
+                    sem = str(sr.get("user_email") or "").strip().lower()
+                    if sem and "@" in sem and not is_dummy_or_demo_email(sem):
+                        _ensure_aspirant(sem, sr.get("user_name") or "", "", {
+                            "target_year": sr.get("target_year") or "2026",
+                            "optional_subject": sr.get("optional_subject") or "PSIR",
+                            "created_at": sr.get("last_active_at")
+                        })
+
+            if aspirants_map:
                 result_list = []
                 term = (search or "").strip().lower()
-                for u in r_users.data:
-                    em = str(u.get("email") or "").strip().lower()
-                    if not em or em.startswith("__") or is_dummy_or_demo_email(em):
-                        continue
+                for em, u in aspirants_map.items():
                     if term and term not in em and term not in str(u.get("name") or "").lower() and term not in str(u.get("id") or "").lower():
                         continue
-                    u_evals = evals_by_user.get(em) or evals_by_user.get(str(u.get("id") or "")) or []
+                    u_evals = list((evals_by_email.get(em) or {}).values())
                     pcts = [float(x["percentage"]) for x in u_evals if x.get("percentage") is not None]
                     today_cnt = sum(1 for x in u_evals if is_created_today_ist(x.get("created_at")))
                     last_ev = max([str(x.get("created_at") or "") for x in u_evals], default=None)
@@ -5086,16 +5338,32 @@ def get_all_aspirants_admin(search: Optional[str] = None) -> List[Dict[str, Any]
                     sec_ago = int(now_ts - float(pres["last_seen_ts"])) if pres else 999999
                     u["is_online"] = sec_ago <= 150
                     u["current_view"] = pres.get("current_view", "Offline") if u["is_online"] else "Offline"
-                    u["last_seen_display"] = "🟢 Online Now" if u["is_online"] else (
-                        pres.get("last_seen_ist") if pres else (last_ev or u.get("created_at") or "Never")
+
+                    p_info = prelims_by_email.get(em) or {}
+                    u["prelims_mcqs"] = p_info.get("prelims_mcqs", 0)
+                    u["prelims_correct"] = p_info.get("prelims_correct", 0)
+                    u["prelims_accuracy"] = p_info.get("prelims_accuracy", 0.0)
+                    u["prelims_mocks"] = p_info.get("prelims_mocks", 0)
+                    u["prelims_mistakes"] = p_info.get("prelims_mistakes", 0)
+                    u["prelims_last_active_display"] = p_info.get("prelims_last_active_display", "")
+
+                    raw_last = (
+                        (pres.get("last_seen_ist") if pres else None)
+                        or last_ev
+                        or u.get("created_at")
                     )
+                    last_dt = _parse_to_ist_dt(raw_last)
+                    u["_sort_ts"] = last_dt.timestamp() if last_dt else 0
+                    u["last_seen_display"] = "🟢 Online Now" if u["is_online"] else _format_ist_display(raw_last)
+                    u["created_at_display"] = _format_ist_display(u.get("created_at"), date_only=True)
                     u["evaluations_count"] = len(u_evals)
                     u["avg_percentage"] = round(sum(pcts) / len(pcts), 1) if pcts else 0.0
                     u["daily_used_today"] = today_cnt
                     u["daily_limit"] = 15
                     u["daily_remaining_today"] = max(0, 15 - today_cnt)
                     result_list.append(u)
-                result_list.sort(key=lambda x: (1 if x.get("is_online") else 0, str(x.get("last_seen_display") or "")), reverse=True)
+
+                result_list.sort(key=lambda x: (1 if x.get("is_online") else 0, x.get("_sort_ts", 0)), reverse=True)
                 return result_list
         except Exception as se:
             print(f"Supabase aspirants read fallback: {se}")
@@ -5148,9 +5416,16 @@ def get_all_aspirants_admin(search: Optional[str] = None) -> List[Dict[str, Any]
         sec_ago = int(now_ts - float(pres["last_seen_ts"])) if pres else 999999
         d["is_online"] = sec_ago <= 150
         d["current_view"] = pres.get("current_view", "Offline") if d["is_online"] else "Offline"
-        d["last_seen_display"] = "🟢 Online Now" if d["is_online"] else (
-            pres.get("last_seen_ist") if pres else (d.get("last_eval_at") or d.get("created_at") or "Never")
-        )
+        raw_last = pres.get("last_seen_ist") if pres else (d.get("last_eval_at") or d.get("created_at") or "Never")
+        d["last_seen_display"] = "🟢 Online Now" if d["is_online"] else _format_ist_display(raw_last)
+        d["created_at_display"] = _format_ist_display(d.get("created_at"), date_only=True)
+        p_info = sqlite_prelims.get(em) or {}
+        d["prelims_mcqs"] = p_info.get("prelims_mcqs", 0)
+        d["prelims_correct"] = p_info.get("prelims_correct", 0)
+        d["prelims_accuracy"] = p_info.get("prelims_accuracy", 0.0)
+        d["prelims_mocks"] = p_info.get("prelims_mocks", 0)
+        d["prelims_mistakes"] = p_info.get("prelims_mistakes", 0)
+        d["prelims_last_active_display"] = p_info.get("prelims_last_active_display", "")
         quota = get_user_daily_quota(em)
         used_today = int(quota.get("daily_eval_used", 0))
         d["daily_used_today"] = used_today
