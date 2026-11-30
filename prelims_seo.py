@@ -65,13 +65,42 @@ SUBJECT_META = {
     },
     "environment": {
         "name": "Environment & Ecology",
-        "title": "UPSC Environment & Ecology PYQs Topic-Wise with Solutions (2011–2026) | CookedMains",
-        "description": "Solve 270+ authentic UPSC Prelims Environment & Ecology PYQs. National parks, climate treaties, IUCN statuses, and wildlife acts with official keys.",
+        "title": "UPSC Prelims Environment & Ecology PYQs Topic-Wise with Answers (2011–2026 PDF) | CookedMains",
+        "description": "Solve 270+ UPSC Prelims Environment and Ecology PYQs topic-wise (last 10–16 years: 2011–2026) with official answers, PYQ analysis, important topics & free PDF download.",
+        "keywords": "upsc prelims environment pyqs, environment and ecology upsc prelims pyqs, upsc prelims environment pyq topic wise, environment pyq upsc prelims 2026, environment pyq upsc prelims last 10 years, upsc prelims environment pyqs pdf free download, upsc prelims environment pyq analysis, environment and ecology syllabus for upsc prelims",
         "icon": "🌿",
-        "badge": "20-25% Weightage",
+        "badge": "15–22 Qs / Year",
         "color": "emerald",
         "slug": "environment",
-        "match_keys": ["Environment & Ecology", "Environment"]
+        "match_keys": ["Environment & Ecology", "Environment"],
+        "syllabus_pillars": [
+            {"name": "Biodiversity, National Parks & Species", "share": "~35–40%", "focus": "Tiger reserves, Ramsar wetlands, Biosphere reserves, IUCN Red List species & animal behavior"},
+            {"name": "Climate Change & Global Conventions", "share": "~25–30%", "focus": "UNFCCC COP summits, CBD, CITES, Ramsar, Stockholm/Basel/Minamata, carbon markets & NDCs"},
+            {"name": "Environmental Acts, Bodies & Pollution", "share": "~20–25%", "focus": "WPA 1972, EPA 1986, Forest Conservation Act, NGT, CPCB, EIA, air/water/e-waste rules"},
+            {"name": "Ecology Concepts & Biogeochemical Cycles", "share": "~15%", "focus": "Food webs, ecological succession, mangroves, coral reefs, nitrogen/phosphorus cycles"}
+        ],
+        "faqs": [
+            {
+                "q": "What is the Environment and Ecology syllabus for UPSC Prelims?",
+                "a": "The official UPSC Prelims GS Paper 1 syllabus covers 'General issues on Environmental Ecology, Biodiversity and Climate Change — that do not require subject specialization.' Questions blend static ecology concepts with current affairs on protected areas, species in news, environmental laws, and international climate treaties."
+            },
+            {
+                "q": "What are the most important topics in Environment and Ecology for UPSC Prelims?",
+                "a": "Based on 10–16 year PYQ analysis, the highest-yield topics are: (1) Protected Areas (National Parks, Tiger Reserves, Ramsar sites), (2) Species behavior & IUCN status, (3) Wildlife Protection Act 1972 & Environment Protection Act 1986, (4) UNFCCC/CBD/CITES conventions, and (5) Pollution norms & Biogeochemical cycles."
+            },
+            {
+                "q": "What type of Environment questions are asked in UPSC Prelims (PYQ Analysis)?",
+                "a": "UPSC increasingly asks statement-pair questions ('How many of the above statements/pairs are correct?') testing exact species-habitat matching, river-national-park overlaps, statutory bodies under specific Acts, and subtle elimination traps in international treaties."
+            },
+            {
+                "q": "How many questions from Environment & Ecology come in UPSC Prelims?",
+                "a": "Environment & Ecology (combined with Indian Forest Service overlap) consistently contributes 15 to 22 questions per year in GS Paper 1—making it one of the highest-ROI subjects alongside Polity and Economy."
+            },
+            {
+                "q": "Where can I get UPSC Prelims Environment PYQs topic-wise PDF with answers?",
+                "a": "All 2011–2026 Environment & Ecology PYQs are organized topic-wise with official UPSC answer keys, textbook references, and elimination traps right on this page—click 'Save Topic-Wise PDF (With Answers)' above for a free printable PDF."
+            }
+        ]
     },
     "history": {
         "name": "History & Art-Culture",
