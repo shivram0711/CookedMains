@@ -217,33 +217,21 @@
         </a>
         <a href="/prelims/mock-tests" class="hover:text-amber-500 transition">Mock Tests</a>
         <a href="/prelims/cutoff-calculator" class="hover:text-amber-500 transition">Cutoff EV</a>
-        <a href="#mainsAnswerWritingGuide" onclick="window.navigateToLandingSection('mainsAnswerWritingGuide', event); return false;" class="hover:text-amber-500 transition">Mains Guide</a>
+        <a href="/mains-guide" class="hover:text-amber-500 transition">Mains Guide</a>
         <a href="/about-us" class="hover:text-amber-500 transition">About</a>
       </nav>
 
-      <div class="flex items-center space-x-1 sm:space-x-2 shrink-0 py-1">
+      <div class="flex items-center space-x-1.5 sm:space-x-2 shrink-0 py-1">
         <!-- 0. Prelims Radar Quick Switch Pill -->
         <a href="/prelims" class="bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-400 border border-amber-500/30 px-2.5 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 shrink-0 transition" title="Launch UPSC Prelims Dashboard & 16-Year PYQ Engine">
           <i data-lucide="compass" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
           <span class="whitespace-nowrap text-[11px] sm:text-xs font-bold">Prelims</span>
         </a>
-        <!-- 1. 100% Free Access Badge (hidden on tiny mobile screens to prevent header overflow; shown in hero & desktop) -->
-        <div id="openPricingBtn" class="hidden sm:flex bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30 px-2 sm:px-3 py-1 sm:py-1.5 rounded-full text-xs font-semibold items-center gap-1 sm:gap-1.5 shrink-0 shadow-sm cursor-default" title="100% Free Evaluation for UPSC Aspirants (15 Daily Copies • 5 Rewrites)">
-          <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-500 shrink-0"></i>
-          <span id="navCreditsCountMobile" class="sm:hidden whitespace-nowrap text-[10px] font-bold">Free Access</span>
-          <span id="navCreditsCount" class="hidden sm:inline whitespace-nowrap text-xs font-bold">100% Free Evaluation</span>
-        </div>
 
-        <!-- 2. Mode (Light / Dark) -->
+        <!-- 1. Mode (Light / Dark) -->
         <button id="themeToggleBtn" title="Switch Theme Mode" class="flex items-center space-x-1 sm:space-x-1.5 p-1.5 sm:px-2.5 sm:py-1.5 text-xs font-semibold rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition shadow-sm shrink-0 cursor-pointer">
           <i id="themeToggleIcon" data-lucide="sun" class="w-3.5 h-3.5 text-amber-500 shrink-0"></i>
           <span id="themeToggleLabel" class="text-[11px] font-medium hidden md:inline text-slate-700 dark:text-slate-300">Light</span>
-        </button>
-
-        <!-- 2b. Quick Feedback & Bug Report Button (desktop/tablet header; mobile uses floating feedback button) -->
-        <button id="navFeedbackBtn" onclick="window.openQuickFeedbackModal()" title="Send Feedback or Report an Issue" class="hidden sm:flex items-center space-x-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30 transition shadow-sm shrink-0 cursor-pointer">
-          <i data-lucide="message-square" class="w-3.5 h-3.5 text-amber-500 shrink-0"></i>
-          <span class="text-[11px] font-bold">Feedback</span>
         </button>
 
         <!-- 3. My Account Button (Shown when logged in) -->
@@ -281,7 +269,7 @@
     <!-- ================================================================= -->
     <!-- 🏆 HERO LANDING SECTION: THE DIGITAL UPSC EXAMINER'S DESK (PHASE 1) -->
     <!-- ================================================================= -->
-    <section id="heroLandingSection" class="cinematic-hero-container pt-3 sm:pt-6 pb-4 flex flex-col gap-8 animate-fade-in">
+    <section id="heroLandingSection" class="cinematic-hero-container cm-qcab-bg rounded-3xl pt-4 sm:pt-7 pb-4 flex flex-col gap-8 animate-fade-in">
       <!-- Three.js Ambient Depth Canvas (paused automatically when offscreen) -->
       <canvas id="heroThreeCanvas" aria-hidden="true" class="absolute inset-x-0 top-0 w-full h-[640px] pointer-events-none z-0 opacity-60"></canvas>
       <!-- Ambient Lighting Halo -->
@@ -522,8 +510,12 @@
                 </div>
               </div>
 
-              <div class="rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-white h-72 sm:h-80">
-                <img id="baSheetImg" src="/static/real_gs1_digital_page1.jpg" alt="Real Candidate Handwritten Answer Sheet Page 1" class="w-full h-full object-contain bg-slate-100 dark:bg-slate-900" loading="lazy" decoding="async">
+              <div class="relative rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-stone-100 dark:bg-slate-900/90 h-72 sm:h-80 p-2 flex items-center justify-center group">
+                <img id="baSheetImg" src="/static/real_gs1_digital_page1.jpg" alt="Real Candidate Handwritten Answer Sheet Page 1" onclick="window.openBaZoom()" class="max-h-full w-auto object-contain rounded-md shadow-md cursor-zoom-in transition-transform duration-200 group-hover:scale-[1.01]" loading="lazy" decoding="async">
+                <button type="button" onclick="window.openBaZoom()" class="absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-slate-900/85 hover:bg-slate-900 text-white text-[10px] font-semibold flex items-center gap-1 backdrop-blur-xs border border-white/15 cursor-pointer shadow-sm">
+                  <i data-lucide="zoom-in" class="w-3 h-3" aria-hidden="true"></i>
+                  <span>Zoom Sheet</span>
+                </button>
               </div>
             </div>
 
@@ -553,31 +545,31 @@
                 </p>
               </div>
 
-              <!-- 3 Exact Fixes -->
+              <!-- 3 Exact Interactive Fixes (click to jump to matching sheet page) -->
               <div class="space-y-2 text-xs">
-                <div class="p-3 rounded-xl bg-white dark:bg-slate-900/90 border border-emerald-500/30 space-y-1">
+                <button type="button" onclick="window.focusBaFix(1, this)" class="ba-fix-btn w-full text-left p-3 rounded-xl bg-white dark:bg-slate-900/90 border border-emerald-500/30 hover:border-amber-500/60 transition space-y-1 cursor-pointer">
                   <div class="font-bold text-slate-900 dark:text-white flex items-center justify-between">
-                    <span>1. Constitutional &amp; SC Judgment Anchor</span>
+                    <span>1. Constitutional &amp; SC Judgment Anchor <span class="text-[10px] font-mono text-slate-400">(Pg 1)</span></span>
                     <span class="font-mono text-[10px] text-emerald-600 dark:text-emerald-400">+0.5M</span>
                   </div>
                   <p class="text-slate-600 dark:text-slate-300">Cite <em>Anuradha Bhasin v. UOI (2020)</em> (internet access under Art 19(1)(a)) &amp; <em>DPDP Act 2023</em> under Cyber Vulnerabilities.</p>
-                </div>
+                </button>
 
-                <div class="p-3 rounded-xl bg-white dark:bg-slate-900/90 border border-emerald-500/30 space-y-1">
+                <button type="button" onclick="window.focusBaFix(1, this)" class="ba-fix-btn w-full text-left p-3 rounded-xl bg-white dark:bg-slate-900/90 border border-emerald-500/30 hover:border-amber-500/60 transition space-y-1 cursor-pointer">
                   <div class="font-bold text-slate-900 dark:text-white flex items-center justify-between">
-                    <span>2. Marginalized Groups Coverage (PwDs &amp; Tribals)</span>
+                    <span>2. Marginalized Groups Coverage (PwDs &amp; Tribals) <span class="text-[10px] font-mono text-slate-400">(Pg 1)</span></span>
                     <span class="font-mono text-[10px] text-emerald-600 dark:text-emerald-400">+0.5M</span>
                   </div>
                   <p class="text-slate-600 dark:text-slate-300">Add <strong>Sugamya Bharat / UDID</strong> for PwDs &amp; <strong>e-Shram</strong> portal for informal workers to deepen "Social Empowerment".</p>
-                </div>
+                </button>
 
-                <div class="p-3 rounded-xl bg-white dark:bg-slate-900/90 border border-emerald-500/30 space-y-1">
+                <button type="button" onclick="window.focusBaFix(2, this)" class="ba-fix-btn w-full text-left p-3 rounded-xl bg-white dark:bg-slate-900/90 border border-emerald-500/30 hover:border-amber-500/60 transition space-y-1 cursor-pointer">
                   <div class="font-bold text-slate-900 dark:text-white flex items-center justify-between">
-                    <span>3. Nuanced Counter-Point ("Do you think...")</span>
+                    <span>3. Nuanced Counter-Point ("Do you think...") <span class="text-[10px] font-mono text-slate-400">(Pg 2)</span></span>
                     <span class="font-mono text-[10px] text-emerald-600 dark:text-emerald-400">+0.5M</span>
                   </div>
                   <p class="text-slate-600 dark:text-slate-300">Note algorithmic bias &amp; biometric exclusion (Aadhaar seeding failures) alongside Digital Divide.</p>
-                </div>
+                </button>
               </div>
             </div>
 
@@ -606,23 +598,30 @@
         </div>
 
         <div class="flex overflow-x-auto snap-x snap-mandatory md:grid md:grid-cols-6 gap-4 pb-2 no-scrollbar">
-          <!-- Card 1: Mains Copy Checker -->
-          <div class="min-w-[82%] sm:min-w-[46%] md:min-w-0 md:col-span-3 snap-start rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 flex flex-col justify-between gap-4 shadow-sm hover:border-amber-500/50 transition">
+          <!-- Card 1: Mains Copy Checker (with mini 5-bar rubric visual) -->
+          <div class="min-w-[82%] sm:min-w-[46%] md:min-w-0 md:col-span-3 snap-start rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 flex flex-col justify-between gap-4 cm-card-surface cm-qcab-bg">
             <div class="space-y-2.5">
               <div class="flex items-center justify-between">
                 <span class="px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-300 font-mono text-[10px] font-bold">15 FREE COPIES / DAY</span>
                 <span class="text-xs font-mono text-emerald-600 dark:text-emerald-400 font-bold">60s Turnaround</span>
               </div>
               <h3 class="text-base sm:text-lg font-serif font-bold text-slate-900 dark:text-white">Mains Answer &amp; Essay Evaluator</h3>
-              <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">Upload handwritten GS 1–4 or 15-page essays. Get pinpointed margin notes, 5-pillar rubric scores, and 150/250w model answers.</p>
+              <!-- Mini 5-Pillar Visual Meter -->
+              <div class="grid grid-cols-5 gap-1.5 pt-1 text-[9.5px] font-mono">
+                <div class="space-y-1"><div class="h-1.5 rounded-full bg-emerald-500/80"></div><span class="text-slate-500 dark:text-slate-400">Intro</span></div>
+                <div class="space-y-1"><div class="h-1.5 rounded-full bg-amber-500/85"></div><span class="text-slate-500 dark:text-slate-400">Core</span></div>
+                <div class="space-y-1"><div class="h-1.5 rounded-full bg-sky-500/80"></div><span class="text-slate-500 dark:text-slate-400">Data</span></div>
+                <div class="space-y-1"><div class="h-1.5 rounded-full bg-emerald-500/80"></div><span class="text-slate-500 dark:text-slate-400">Flow</span></div>
+                <div class="space-y-1"><div class="h-1.5 rounded-full bg-purple-500/80"></div><span class="text-slate-500 dark:text-slate-400">Conc</span></div>
+              </div>
             </div>
             <button type="button" onclick="window.scrollToEvaluation()" class="w-full py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition cursor-pointer">
               Evaluate Handwritten Copy →
             </button>
           </div>
 
-          <!-- Card 2: 16-Year Prelims PYQ Vault -->
-          <div class="min-w-[82%] sm:min-w-[46%] md:min-w-0 md:col-span-3 snap-start rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 flex flex-col justify-between gap-4 shadow-sm hover:border-emerald-500/50 transition">
+          <!-- Card 2: 16-Year Prelims PYQ Vault (with OMR dot-matrix & subject counts) -->
+          <div class="min-w-[82%] sm:min-w-[46%] md:min-w-0 md:col-span-3 snap-start rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 flex flex-col justify-between gap-4 cm-card-surface cm-omr-bg">
             <div class="space-y-2.5">
               <div class="flex items-center justify-between">
                 <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-mono text-[10px] font-bold">2011–2026 ARCHIVE</span>
@@ -641,37 +640,60 @@
             </a>
           </div>
 
-          <!-- Card 3: CSAT 66.67 Simulator -->
-          <a href="/prelims/csat" class="min-w-[72%] sm:min-w-[40%] md:min-w-0 md:col-span-2 snap-start rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 flex flex-col justify-between gap-3 shadow-sm hover:border-sky-500/50 transition group">
-            <div class="space-y-1.5">
+          <!-- Card 3: CSAT 66.67 Simulator (with mini safe-zone bar) -->
+          <a href="/prelims/csat" class="min-w-[72%] sm:min-w-[40%] md:min-w-0 md:col-span-2 snap-start rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 flex flex-col justify-between gap-3 cm-card-surface cm-omr-bg group">
+            <div class="space-y-2">
               <span class="text-[10px] font-mono font-bold text-sky-600 dark:text-sky-400 uppercase">CSAT Paper-II</span>
               <h3 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white group-hover:text-sky-500 transition">66.67 Safe-Score Simulator</h3>
-              <p class="text-[11px] text-slate-600 dark:text-slate-400">Target 42–48 attempts at 75% accuracy to beat the -0.833 penalty.</p>
+              <div class="space-y-1">
+                <div class="h-1.5 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full w-[58%] bg-sky-500 rounded-full"></div></div>
+                <div class="flex justify-between text-[10px] font-mono text-slate-500 dark:text-slate-400"><span>42–48 Qs @ 75%</span><span class="text-sky-600 dark:text-sky-400 font-bold">-0.833/err</span></div>
+              </div>
             </div>
             <span class="text-xs font-bold text-sky-600 dark:text-sky-400">Calculate Safe Attempts →</span>
           </a>
 
-          <!-- Card 4: Adaptive Mock Tests -->
-          <a href="/prelims/mock-tests" class="min-w-[72%] sm:min-w-[40%] md:min-w-0 md:col-span-2 snap-start rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 flex flex-col justify-between gap-3 shadow-sm hover:border-purple-500/50 transition group">
-            <div class="space-y-1.5">
+          <!-- Card 4: Adaptive Mock Tests (with mode chips) -->
+          <a href="/prelims/mock-tests" class="min-w-[72%] sm:min-w-[40%] md:min-w-0 md:col-span-2 snap-start rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 flex flex-col justify-between gap-3 cm-card-surface cm-omr-bg group">
+            <div class="space-y-2">
               <span class="text-[10px] font-mono font-bold text-purple-600 dark:text-purple-400 uppercase">Timed Focus Player</span>
               <h3 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white group-hover:text-purple-500 transition">Adaptive Mocks &amp; 2026 CA</h3>
-              <p class="text-[11px] text-slate-600 dark:text-slate-400">100-Q simulations, sectional sprints, and multi-topic CA synthesis.</p>
+              <div class="flex flex-wrap gap-1 text-[10px] font-mono">
+                <span class="px-1.5 py-0.5 rounded bg-purple-500/10 text-purple-700 dark:text-purple-300">100Q Full</span>
+                <span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Sectional</span>
+                <span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">CA Max 30</span>
+              </div>
             </div>
             <span class="text-xs font-bold text-purple-600 dark:text-purple-400">Configure Mock Test →</span>
           </a>
 
-          <!-- Card 5: Cutoff EV Matrix -->
-          <a href="/prelims/cutoff-calculator" class="min-w-[72%] sm:min-w-[40%] md:min-w-0 md:col-span-2 snap-start rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 flex flex-col justify-between gap-3 shadow-sm hover:border-amber-500/50 transition group">
-            <div class="space-y-1.5">
+          <!-- Card 5: Cutoff EV Matrix (with EV math pill) -->
+          <a href="/prelims/cutoff-calculator" class="min-w-[72%] sm:min-w-[40%] md:min-w-0 md:col-span-2 snap-start rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 flex flex-col justify-between gap-3 cm-card-surface cm-omr-bg group">
+            <div class="space-y-2">
               <span class="text-[10px] font-mono font-bold text-amber-600 dark:text-amber-400 uppercase">Negative Marking Math</span>
               <h3 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white group-hover:text-amber-500 transition">Cutoff EV Matrix (-0.66)</h3>
-              <p class="text-[11px] text-slate-600 dark:text-slate-400">See why 50:50 elimination yields +0.67 EV while blind guessing stalls.</p>
+              <div class="flex items-center gap-2 text-[10px] font-mono">
+                <span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 font-bold">50:50 = +0.67 EV</span>
+                <span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500">Blind = 0.00</span>
+              </div>
             </div>
             <span class="text-xs font-bold text-amber-600 dark:text-amber-400">Open EV Simulator →</span>
           </a>
         </div>
       </section>
+
+      <!-- Click-to-Zoom Lightbox for Real Handwritten Answer Sheet -->
+      <div id="baZoomModal" onclick="if(event.target===this) window.closeBaZoom();" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm items-center justify-center p-3 sm:p-6" role="dialog" aria-modal="true" aria-label="Zoomed Handwritten Answer Sheet">
+        <div class="relative max-w-2xl w-full max-h-[90vh] bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 p-2 sm:p-3 shadow-2xl flex flex-col gap-2">
+          <div class="flex items-center justify-between px-2 py-1 text-xs">
+            <span id="baZoomTitle" class="font-mono font-bold text-slate-700 dark:text-slate-200">GS-1 Real Handwritten Copy • Page 1</span>
+            <button type="button" onclick="window.closeBaZoom()" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold cursor-pointer hover:bg-slate-200 dark:hover:bg-slate-700">Close ✕</button>
+          </div>
+          <div class="overflow-auto max-h-[78vh] rounded-xl bg-stone-100 dark:bg-slate-950 flex items-center justify-center">
+            <img id="baZoomImg" src="/static/real_gs1_digital_page1.jpg" alt="Zoomed Candidate Handwritten Sheet" class="w-full h-auto object-contain">
+          </div>
+        </div>
+      </div>
 
       <!-- Mobile Native-Style 4-Tab Bottom App Dock (auto-hidden on desktop & when logged in) -->
       <nav aria-label="Mobile Quick Navigation" class="md:hidden fixed bottom-0 left-0 right-0 z-40 px-2 pt-1.5 cm-mobile-dock bg-white/95 dark:bg-slate-950/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 grid grid-cols-4 gap-1 shadow-2xl">
@@ -739,6 +761,35 @@
               b1.className = active; b2.className = idle;
             }
           };
+
+          window.focusBaFix = function(pg, btn) {
+            window.switchBaPage(pg);
+            document.querySelectorAll('.ba-fix-btn').forEach(el => el.classList.remove('ring-2', 'ring-amber-500/60'));
+            if (btn) btn.classList.add('ring-2', 'ring-amber-500/60');
+          };
+
+          window.openBaZoom = function() {
+            const modal = document.getElementById('baZoomModal');
+            const srcImg = document.getElementById('baSheetImg');
+            const zoomImg = document.getElementById('baZoomImg');
+            const zoomTitle = document.getElementById('baZoomTitle');
+            if (!modal || !srcImg || !zoomImg) return;
+            zoomImg.src = srcImg.src;
+            if (zoomTitle) zoomTitle.textContent = srcImg.src.includes('page2') ? 'GS-1 Real Handwritten Copy • Page 2 (Way Ahead)' : 'GS-1 Real Handwritten Copy • Page 1';
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+          };
+
+          window.closeBaZoom = function() {
+            const modal = document.getElementById('baZoomModal');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+          };
+
+          document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') window.closeBaZoom();
+          });
         })();
       </script>
     </section>
@@ -755,1461 +806,27 @@
       <!-- upsc mains answer writing, upsc mains answer writing copy,                -->
       <!-- daily mains answer writing, mains answer writing upsc                     -->
       <!-- ================================================================= -->
-      <article id="mainsAnswerWritingGuide" class="cm-deferred-section w-full mt-2 pt-4 pb-12 text-left space-y-12 scroll-mt-24">
-        
-        <!-- Section Header -->
-        <div class="space-y-4 max-w-4xl">
-          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-400 text-xs font-semibold">
-            <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
-            <span>UPSC Preparation Reference • 2027/2028 Guide</span>
-          </div>
-          <h2 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 dark:text-white font-serif leading-tight">
-            Mastering Mains Answer Writing: The Definitive Guide to UPSC CSE Practice, Copy Evaluation &amp; Scoring
-          </h2>
-          <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed font-sans">
-            In the competitive landscape of the UPSC Civil Services Examination (CSE), mains answer writing is the decisive factor determining whether an aspirant secures a top rank or misses the final list. While the Prelims stage tests recognition under negative marking, the Mains examination demands articulation, multidimensional synthesis, speed, and analytical rigor. Every year, thousands of serious candidates master the UPSC syllabus from standard references, yet struggle to convert their knowledge into an impressive upsc mains answer writing copy within the strict 7-to-10-minute exam window.
-          </p>
-          <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed font-sans">
-            To bridge this crucial gap, Cooked Mains offers India's most advanced, 100% free AI-powered ecosystem designed exclusively for upsc mains answer writing practice. By combining state-of-the-art multimodal vision with authentic UPSC examiner rubrics, Cooked Mains empowers self-study aspirants across the country to practice daily, upload their handwritten copies, and receive instant, objective, line-by-line feedback.
-          </p>
+      <article id="mainsAnswerWritingGuide" class="cm-deferred-section w-full mt-2 pt-2 pb-8 text-left space-y-8 scroll-mt-24">
 
-          <!-- Quick Navigation Jump Pills -->
-          <div class="pt-2 flex flex-wrap items-center gap-2 text-xs">
-            <span class="text-slate-500 dark:text-slate-400 font-semibold mr-1">Quick Jump:</span>
-            <button type="button" onclick="window.navigateToLandingSection('mainsRubricSection', event);" class="px-3 py-1.5 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-400 font-medium transition cursor-pointer flex items-center gap-1.5">
-              <i data-lucide="award" class="w-3.5 h-3.5"></i>
-              <span>Evaluation Rubric Audit</span>
-            </button>
-            <button type="button" onclick="window.navigateToLandingSection('dailyRoutineSection', event);" class="px-3 py-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 font-medium transition cursor-pointer flex items-center gap-1.5">
-              <i data-lucide="zap" class="w-3.5 h-3.5"></i>
-              <span>Daily Practice Protocol</span>
-            </button>
-            <button type="button" onclick="window.navigateToLandingSection('anatomySection', event);" class="px-3 py-1.5 rounded-lg bg-purple-500/10 hover:bg-purple-500/20 text-purple-700 dark:text-purple-400 font-medium transition cursor-pointer flex items-center gap-1.5">
-              <i data-lucide="compass" class="w-3.5 h-3.5"></i>
-              <span>Anatomy of High-Scoring Answer</span>
-            </button>
-            <button type="button" onclick="window.navigateToLandingSection('faqSection', event);" class="px-3 py-1.5 rounded-lg bg-sky-500/10 hover:bg-sky-500/20 text-sky-700 dark:text-sky-400 font-medium transition cursor-pointer flex items-center gap-1.5">
-              <i data-lucide="help-circle" class="w-3.5 h-3.5"></i>
-              <span>Mains FAQs</span>
-            </button>
-          </div>
-        </div>
-          <div class="pt-1 flex items-center justify-between border-t border-slate-200/60 dark:border-slate-800/80 pt-3">
-            <span class="text-xs text-slate-500 dark:text-slate-400 font-medium">5 Comprehensive Study Modules • Complete Syllabus Coverage</span>
-            <button type="button" onclick="window.toggleAllCompendiumDrawers()" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111622] text-xs font-semibold text-slate-700 dark:text-slate-300 hover:border-amber-500/40 hover:text-amber-600 dark:hover:text-amber-400 transition flex items-center gap-1.5 cursor-pointer shadow-sm">
-              <i data-lucide="layers" class="w-3.5 h-3.5 text-amber-500"></i>
-              <span id="toggleAllDrawersLabel">Expand All Modules</span>
-            </button>
-          </div>
-
-        <!-- Pillar 2: 5-Dimension Rubric Audit Section (Cooked Mains Evaluation Framework - 10-Mark Example) -->
-        <div class="space-y-4 pt-4">
-
-        <!-- Module 01 Drawer -->
-        <details class="editorial-compendium-drawer" id="drawerModule1">
-          <summary>
-            <div class="flex items-center gap-3 text-left">
-              <span class="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center text-xs font-mono font-bold shrink-0">01</span>
-              <div>
-                <h3 class="text-sm sm:text-base font-serif font-bold text-slate-900 dark:text-white">
-                  Cooked Mains Practice Framework • 5-Dimension Diagnostic Rubric
-                </h3>
-                <p class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block">
-                  Calibrated 10-Mark and 15-Mark evaluation rubric for UPSC CSE GS1-GS4.
-                </p>
-              </div>
+        <!-- Compact Mains Guide Link Card (Full 5-Module Compendium moved to /mains-guide) -->
+        <div class="p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 cm-card-surface flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="space-y-1.5 max-w-2xl">
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/25 text-amber-700 dark:text-amber-400 text-[11px] font-mono font-bold uppercase tracking-wider">
+              <i data-lucide="book-open" class="w-3 h-3" aria-hidden="true"></i>
+              <span>2027/2028 Mains Playbook</span>
             </div>
-            <i data-lucide="chevron-down" class="drawer-chevron w-5 h-5 text-slate-400 shrink-0"></i>
-          </summary>
-          <div class="drawer-content pt-4">
-<div id="mainsRubricSection" class="scroll-mt-24 cinematic-rubric-container space-y-8">
-          <div class="space-y-3 max-w-3xl">
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-400 text-xs font-semibold">
-              <i data-lucide="award" class="w-3.5 h-3.5"></i>
-              <span>Cooked Mains Practice Framework • 5-Dimension Diagnostic Rubric (10-Mark Example)</span>
-            </div>
-            <h3 class="text-xl sm:text-2xl lg:text-3xl font-bold text-slate-900 dark:text-slate-100 font-serif">
-              How Cooked Mains Evaluates a 10-Mark UPSC Answer Copy
-            </h3>
-            <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-              Cooked Mains evaluates handwritten copies using a 5-dimension diagnostic framework calibrated to our scoring engine. The breakdown below demonstrates how a standard 10-mark question is evaluated across each scoring category. (Note: maximum marks scale by question type—such as 15 marks with 2.0 Intro, 7.0 Core Demand, 2.5 Value Addition, 1.5 Presentation, and 2.0 Conclusion—while this inspector illustrates the 10-mark model). Select any dimension below to inspect its scoring standard, evaluator perspective, sample annotated copy, and score booster tips:
+            <h2 class="text-lg sm:text-xl font-serif font-extrabold text-slate-900 dark:text-white">
+              Master the 5-Dimension UPSC Rubric &amp; Answer Anatomy
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+              Explore our complete 5-module Mains answer writing guide, daily practice protocol, and 10/15-mark scoring breakdowns.
             </p>
           </div>
-
-          <!-- Interactive 5-Pillar Selector Tabs -->
-          <div class="space-y-3">
-            <div class="cinematic-rubric-nav-wrap" role="tablist" aria-label="Cooked Mains Scoring Rubrics">
-              <div class="cinematic-rubric-tabs">
-                <!-- Tab 1 -->
-                <button type="button" role="tab" class="cinematic-rubric-tab is-active" data-rubric="1" id="rubricTab1" aria-controls="rubricPanel1" aria-selected="true" tabindex="0">
-                  <div class="flex items-center justify-between w-full">
-                    <span class="text-[10px] font-mono font-bold text-amber-600 dark:text-amber-400">01</span>
-                    <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 font-bold">15% Weight</span>
-                  </div>
-                  <div class="text-xs font-bold truncate w-full">Introduction &amp; Context</div>
-                  <div class="text-[10px] opacity-75 font-mono">1.5 / 10 M (Example)</div>
-                </button>
-
-                <!-- Tab 2 -->
-                <button type="button" role="tab" class="cinematic-rubric-tab" data-rubric="2" id="rubricTab2" aria-controls="rubricPanel2" aria-selected="false" tabindex="-1">
-                  <div class="flex items-center justify-between w-full">
-                    <span class="text-[10px] font-mono font-bold text-emerald-600 dark:text-emerald-400">02</span>
-                    <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-bold">45% Weight</span>
-                  </div>
-                  <div class="text-xs font-bold truncate w-full">Core Demand Fulfillment</div>
-                  <div class="text-[10px] opacity-75 font-mono">4.5 / 10 M (Example)</div>
-                </button>
-
-                <!-- Tab 3 -->
-                <button type="button" role="tab" class="cinematic-rubric-tab" data-rubric="3" id="rubricTab3" aria-controls="rubricPanel3" aria-selected="false" tabindex="-1">
-                  <div class="flex items-center justify-between w-full">
-                    <span class="text-[10px] font-mono font-bold text-sky-600 dark:text-sky-400">03</span>
-                    <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-700 dark:text-sky-300 font-bold">15% Weight</span>
-                  </div>
-                  <div class="text-xs font-bold truncate w-full">Value Addition &amp; Evidence</div>
-                  <div class="text-[10px] opacity-75 font-mono">1.5 / 10 M (Example)</div>
-                </button>
-
-                <!-- Tab 4 -->
-                <button type="button" role="tab" class="cinematic-rubric-tab" data-rubric="4" id="rubricTab4" aria-controls="rubricPanel4" aria-selected="false" tabindex="-1">
-                  <div class="flex items-center justify-between w-full">
-                    <span class="text-[10px] font-mono font-bold text-rose-600 dark:text-rose-400">04</span>
-                    <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-700 dark:text-rose-300 font-bold">10% Weight</span>
-                  </div>
-                  <div class="text-xs font-bold truncate w-full">Presentation &amp; Schematics</div>
-                  <div class="text-[10px] opacity-75 font-mono">1.0 / 10 M (Example)</div>
-                </button>
-
-                <!-- Tab 5 -->
-                <button type="button" role="tab" class="cinematic-rubric-tab" data-rubric="5" id="rubricTab5" aria-controls="rubricPanel5" aria-selected="false" tabindex="-1">
-                  <div class="flex items-center justify-between w-full">
-                    <span class="text-[10px] font-mono font-bold text-purple-600 dark:text-purple-400">05</span>
-                    <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-purple-500/15 text-purple-700 dark:text-purple-300 font-bold">15% Weight</span>
-                  </div>
-                  <div class="text-xs font-bold truncate w-full">Conclusion &amp; Outlook</div>
-                  <div class="text-[10px] opacity-75 font-mono">1.5 / 10 M (Example)</div>
-                </button>
-              </div>
-            </div>
-
-            <!-- Weight Distribution Gauge Bar -->
-            <div class="cinematic-rubric-gauge-wrap space-y-1.5">
-              <div class="flex items-center justify-between text-[11px] text-slate-600 dark:text-slate-400 font-mono">
-                <span class="flex items-center gap-1.5">
-                  <i data-lucide="sliders" class="w-3.5 h-3.5 text-amber-500"></i>
-                  <span>Evaluator Engine Scoring Breakdown • Standard 10-Mark Answer (10.0 Max Marks)</span>
-                </span>
-                <span class="font-bold text-slate-900 dark:text-slate-100">10-Mark Question Calibration</span>
-              </div>
-              <div class="cinematic-rubric-gauge-bar" title="Click any segment to switch rubric category">
-                <div class="cinematic-rubric-gauge-segment is-active bg-amber-500" style="width: 15%;" data-rubric="1" title="01. Introduction (1.5 / 10 M Example • 15%)"></div>
-                <div class="cinematic-rubric-gauge-segment bg-emerald-500" style="width: 45%;" data-rubric="2" title="02. Core Demand Fulfillment (4.5 / 10 M Example • 45%)"></div>
-                <div class="cinematic-rubric-gauge-segment bg-sky-500" style="width: 15%;" data-rubric="3" title="03. Value Addition & Evidence (1.5 / 10 M Example • 15%)"></div>
-                <div class="cinematic-rubric-gauge-segment bg-rose-500" style="width: 10%;" data-rubric="4" title="04. Presentation & Schematics (1.0 / 10 M Example • 10%)"></div>
-                <div class="cinematic-rubric-gauge-segment bg-purple-500" style="width: 15%;" data-rubric="5" title="05. Conclusion & Forward Outlook (1.5 / 10 M Example • 15%)"></div>
-              </div>
-              <div class="text-[11px] text-slate-500 dark:text-slate-400 italic pt-0.5">
-                Illustrative breakdown for a standard 10-mark answer. 15-mark, 20-mark, and essay evaluations scale using proportional category maximums as calibrated in the evaluation engine.
-              </div>
-            </div>
-          </div>
-
-          <!-- Dynamic Inspection Panels -->
-          <div class="relative">
-            <!-- Panel 1: Introduction & Context -->
-            <div class="cinematic-rubric-panel is-active space-y-4" data-rubric="1" id="rubricPanel1" role="tabpanel" aria-labelledby="rubricTab1">
-              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
-                <div class="space-y-0.5">
-                  <div class="text-xs font-mono font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider">Dimension 01 • Opening Context</div>
-                  <h4 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white font-serif">Introduction &amp; Conceptual Framing</h4>
-                </div>
-                <div class="flex items-center gap-2 shrink-0">
-                  <span class="text-xs font-mono font-bold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">15% Weight (1.5 / 10 M Example)</span>
-                </div>
-              </div>
-              <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                Evaluates opening economy: framing the core concept, defining key operational terms, or establishing an authoritative data hook within 20–25 words without repeating the question verbatim.
-              </p>
-              <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5 pt-1">
-                <!-- Card 1 -->
-                <div class="p-4 rounded-xl bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700/70 space-y-2">
-                  <div class="flex items-center gap-1.5 text-xs font-bold text-amber-600 dark:text-amber-400">
-                    <i data-lucide="eye" class="w-4 h-4"></i>
-                    <span>Evaluator Perspective</span>
-                  </div>
-                  <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Evaluators check whether the opening sentence defines the core issue or cites a relevant constitutional article/metric rather than merely rephrasing the prompt.
-                  </p>
-                </div>
-                <!-- Card 2: QCAB Excerpt -->
-                <div class="p-4 rounded-xl bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700/70 space-y-2">
-                  <div class="flex items-center gap-1.5 text-xs font-bold text-rose-600 dark:text-rose-400">
-                    <i data-lucide="edit-3" class="w-4 h-4"></i>
-                    <span>Sample Copy Inspection</span>
-                  </div>
-                  <div class="cinematic-rubric-snippet text-xs">
-                    <div class="cinematic-rubric-handwritten">
-                      "Judicial review under Articles 13 &amp; 32 forms an inviolable basic structure feature (Minerva Mills 1980), balancing parliamentary action..."
-                    </div>
-                    <div class="cinematic-rubric-examiner-callout">
-                      ✓ Direct conceptual anchor + landmark precedent.
-                    </div>
-                  </div>
-                </div>
-                <!-- Card 3: Fatal Error vs High-Score Fix -->
-                <div class="p-4 rounded-xl bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700/70 space-y-2">
-                  <div class="flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400">
-                    <i data-lucide="check-circle" class="w-4 h-4"></i>
-                    <span>Common Trap vs Fix</span>
-                  </div>
-                  <div class="text-xs space-y-1.5">
-                    <div class="text-rose-600 dark:text-rose-400">
-                      <strong>Trap:</strong> Writing a 50-word verbose preamble repeating the question prompt.
-                    </div>
-                    <div class="text-emerald-700 dark:text-emerald-400">
-                      <strong>Fix:</strong> Use a concise 25-word hook citing a constitutional article, official definition, or landmark report.
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/25 flex items-center gap-2.5 text-xs text-amber-900 dark:text-amber-200">
-                <i data-lucide="sparkles" class="w-4 h-4 text-amber-500 shrink-0"></i>
-                <span><strong>Score Booster Prescription:</strong> State the primary statutory or constitutional framework in your very first two sentences.</span>
-              </div>
-            </div>
-
-            <!-- Panel 2: Core Demand Fulfillment -->
-            <div class="cinematic-rubric-panel space-y-4" data-rubric="2" id="rubricPanel2" role="tabpanel" aria-labelledby="rubricTab2" style="display: none;">
-              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
-                <div class="space-y-0.5">
-                  <div class="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">Dimension 02 • Core Substantive Engine</div>
-                  <h4 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white font-serif">Core Demand Fulfillment &amp; Directive Adherence</h4>
-                </div>
-                <div class="flex items-center gap-2 shrink-0">
-                  <span class="text-xs font-mono font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">45% Weight (4.5 / 10 M Example)</span>
-                </div>
-              </div>
-              <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                Carries 45% of total marks. Audits whether every implicit sub-part (causes, ramifications, institutional bottlenecks) receives proportionate space and symmetric subheadings matching the prompt's directive verb.
-              </p>
-              <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5 pt-1">
-                <div class="p-4 rounded-xl bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700/70 space-y-2">
-                  <div class="flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400">
-                    <i data-lucide="eye" class="w-4 h-4"></i>
-                    <span>Evaluator Perspective</span>
-                  </div>
-                  <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Evaluators scan for proportionate coverage across all question demands. If an aspirant writes extensively on background but skimps on the main demand, core marks are severely restricted.
-                  </p>
-                </div>
-                <div class="p-4 rounded-xl bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700/70 space-y-2">
-                  <div class="flex items-center gap-1.5 text-xs font-bold text-rose-600 dark:text-rose-400">
-                    <i data-lucide="edit-3" class="w-4 h-4"></i>
-                    <span>Sample Copy Inspection</span>
-                  </div>
-                  <div class="cinematic-rubric-snippet text-xs">
-                    <div class="cinematic-rubric-handwritten">
-                      "I. Systemic Bottlenecks: Discom AT&amp;C losses (21.5%)<br/>II. Structural Solutions: UDAY &amp; RDSS smart-metering"
-                    </div>
-                    <div class="cinematic-rubric-examiner-callout">
-                      ✓ Dedicated sub-parts mirror question directives cleanly.
-                    </div>
-                  </div>
-                </div>
-                <div class="p-4 rounded-xl bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700/70 space-y-2">
-                  <div class="flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400">
-                    <i data-lucide="check-circle" class="w-4 h-4"></i>
-                    <span>Common Trap vs Fix</span>
-                  </div>
-                  <div class="text-xs space-y-1.5">
-                    <div class="text-rose-600 dark:text-rose-400">
-                      <strong>Trap:</strong> Spending 80% of page space on part one and rushing part two into 2 rushed bullets.
-                    </div>
-                    <div class="text-emerald-700 dark:text-emerald-400">
-                      <strong>Fix:</strong> Create symmetric subheadings for every sub-part and distribute points evenly.
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex items-center gap-2.5 text-xs text-emerald-900 dark:text-emerald-200">
-                <i data-lucide="sparkles" class="w-4 h-4 text-emerald-500 shrink-0"></i>
-                <span><strong>Score Booster Prescription:</strong> Never write more than 4 lines without a bullet point or mini-subheading mirroring the directive verb.</span>
-              </div>
-            </div>
-
-            <!-- Panel 3: Value Addition & Evidence -->
-            <div class="cinematic-rubric-panel space-y-4" data-rubric="3" id="rubricPanel3" role="tabpanel" aria-labelledby="rubricTab3" style="display: none;">
-              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
-                <div class="space-y-0.5">
-                  <div class="text-xs font-mono font-bold text-sky-600 dark:text-sky-400 uppercase tracking-wider">Dimension 03 • Evidentiary Rigor</div>
-                  <h4 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white font-serif">Value Addition, Evidence &amp; Committees</h4>
-                </div>
-                <div class="flex items-center gap-2 shrink-0">
-                  <span class="text-xs font-mono font-bold px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30">15% Weight (1.5 / 10 M Example)</span>
-                </div>
-              </div>
-              <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                Distinguishes a superficial answer from an authoritative administrative copy through committees, Law Commission reports, Supreme Court precedents, NITI Aayog action agendas, and empirical metrics.
-              </p>
-              <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5 pt-1">
-                <div class="p-4 rounded-xl bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700/70 space-y-2">
-                  <div class="flex items-center gap-1.5 text-xs font-bold text-sky-600 dark:text-sky-400">
-                    <i data-lucide="eye" class="w-4 h-4"></i>
-                    <span>Evaluator Perspective</span>
-                  </div>
-                  <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Evaluators look for institutional substantiation. Statements without committees or statutory backing read like personal opinions and struggle to secure top marks.
-                  </p>
-                </div>
-                <div class="p-4 rounded-xl bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700/70 space-y-2">
-                  <div class="flex items-center gap-1.5 text-xs font-bold text-rose-600 dark:text-rose-400">
-                    <i data-lucide="edit-3" class="w-4 h-4"></i>
-                    <span>Sample Copy Inspection</span>
-                  </div>
-                  <div class="cinematic-rubric-snippet text-xs">
-                    <div class="cinematic-rubric-handwritten">
-                      "As per NITI Aayog CWMI Index, urban water stress affects 21 cities; cite Mihir Shah Committee on river basin governance."
-                    </div>
-                    <div class="cinematic-rubric-examiner-callout">
-                      ✓ Authoritative committee reference + official index.
-                    </div>
-                  </div>
-                </div>
-                <div class="p-4 rounded-xl bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700/70 space-y-2">
-                  <div class="flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400">
-                    <i data-lucide="check-circle" class="w-4 h-4"></i>
-                    <span>Common Trap vs Fix</span>
-                  </div>
-                  <div class="text-xs space-y-1.5">
-                    <div class="text-rose-600 dark:text-rose-400">
-                      <strong>Trap:</strong> Using vague claims like "studies show" or "many experts argue".
-                    </div>
-                    <div class="text-emerald-700 dark:text-emerald-400">
-                      <strong>Fix:</strong> Cite 1 Committee, 1 Article/Case, and 1 official dataset per answer.
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div class="p-3 rounded-xl bg-sky-500/10 border border-sky-500/25 flex items-center gap-2.5 text-xs text-sky-900 dark:text-sky-200">
-                <i data-lucide="sparkles" class="w-4 h-4 text-sky-500 shrink-0"></i>
-                <span><strong>Score Booster Prescription:</strong> Anchor recommendations to 2nd ARC, Law Commission reports, or NITI Aayog strategy documents.</span>
-              </div>
-            </div>
-
-            <!-- Panel 4: Presentation & Schematics -->
-            <div class="cinematic-rubric-panel space-y-4" data-rubric="4" id="rubricPanel4" role="tabpanel" aria-labelledby="rubricTab4" style="display: none;">
-              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
-                <div class="space-y-0.5">
-                  <div class="text-xs font-mono font-bold text-rose-600 dark:text-rose-400 uppercase tracking-wider">Dimension 04 • Presentation &amp; Layout</div>
-                  <h4 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white font-serif">Presentation, QCAB Discipline &amp; Schematics</h4>
-                </div>
-                <div class="flex items-center gap-2 shrink-0">
-                  <span class="text-xs font-mono font-bold px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30">10% Weight (1.0 / 10 M Example)</span>
-                </div>
-              </div>
-              <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                Evaluates page layout economy (strictly respecting 2.5cm ruled margins), selective keyword underlines, legibility, and high-value micro-diagrams that explain concepts in under 30 seconds.
-              </p>
-              <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5 pt-1">
-                <div class="p-4 rounded-xl bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700/70 space-y-2">
-                  <div class="flex items-center gap-1.5 text-xs font-bold text-rose-600 dark:text-rose-400">
-                    <i data-lucide="eye" class="w-4 h-4"></i>
-                    <span>Evaluator Perspective</span>
-                  </div>
-                  <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Evaluators reward concise visual summaries that synthesize multi-step relations fast. Large decorative drawings that consume page space without data invite mark penalties.
-                  </p>
-                </div>
-                <div class="p-4 rounded-xl bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700/70 space-y-2">
-                  <div class="flex items-center gap-1.5 text-xs font-bold text-rose-600 dark:text-rose-400">
-                    <i data-lucide="edit-3" class="w-4 h-4"></i>
-                    <span>Sample Copy Inspection</span>
-                  </div>
-                  <div class="cinematic-rubric-snippet text-xs">
-                    <div class="cinematic-rubric-handwritten">
-                      [Feedstock (Biomass) ➔ Gasification (H2) ➔ CCUS ➔ Heavy Transport]
-                    </div>
-                    <div class="cinematic-rubric-examiner-callout">
-                      ✓ Compact value-chain schematic replaces 40 words of text.
-                    </div>
-                  </div>
-                </div>
-                <div class="p-4 rounded-xl bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700/70 space-y-2">
-                  <div class="flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400">
-                    <i data-lucide="check-circle" class="w-4 h-4"></i>
-                    <span>Common Trap vs Fix</span>
-                  </div>
-                  <div class="text-xs space-y-1.5">
-                    <div class="text-rose-600 dark:text-rose-400">
-                      <strong>Trap:</strong> Oversized ornamental drawings taking >60 seconds that eat space.
-                    </div>
-                    <div class="text-emerald-700 dark:text-emerald-400">
-                      <strong>Fix:</strong> Use compact micro-schematics (hub-and-spoke or 2x2 matrix) drawn in under 35 seconds.
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div class="p-3 rounded-xl bg-rose-500/10 border border-rose-500/25 flex items-center gap-2.5 text-xs text-rose-900 dark:text-rose-200">
-                <i data-lucide="sparkles" class="w-4 h-4 text-rose-500 shrink-0"></i>
-                <span><strong>Score Booster Prescription:</strong> Respect the 2.5cm red margins strictly and label every schematic node clearly.</span>
-              </div>
-            </div>
-
-            <!-- Panel 5: Conclusion & Outlook -->
-            <div class="cinematic-rubric-panel space-y-4" data-rubric="5" id="rubricPanel5" role="tabpanel" aria-labelledby="rubricTab5" style="display: none;">
-              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
-                <div class="space-y-0.5">
-                  <div class="text-xs font-mono font-bold text-purple-600 dark:text-purple-400 uppercase tracking-wider">Dimension 05 • Forward Outlook</div>
-                  <h4 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white font-serif">Conclusion &amp; Way Forward</h4>
-                </div>
-                <div class="flex items-center gap-2 shrink-0">
-                  <span class="text-xs font-mono font-bold px-2.5 py-1 rounded-full bg-purple-500/15 text-purple-700 dark:text-purple-300 border border-purple-500/30">15% Weight (1.5 / 10 M Example)</span>
-                </div>
-              </div>
-              <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                Synthesizes a constructive administrative closure linking the issue to constitutional values, national development visions, and international frameworks (SDGs, Viksit Bharat @ 2047).
-              </p>
-              <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5 pt-1">
-                <div class="p-4 rounded-xl bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700/70 space-y-2">
-                  <div class="flex items-center gap-1.5 text-xs font-bold text-purple-600 dark:text-purple-400">
-                    <i data-lucide="eye" class="w-4 h-4"></i>
-                    <span>Evaluator Perspective</span>
-                  </div>
-                  <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                    An abrupt ending ("government must solve this soon") leaves a weak impression. Evaluators award marks when candidates offer balanced, constructive policy outlooks.
-                  </p>
-                </div>
-                <div class="p-4 rounded-xl bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700/70 space-y-2">
-                  <div class="flex items-center gap-1.5 text-xs font-bold text-rose-600 dark:text-rose-400">
-                    <i data-lucide="edit-3" class="w-4 h-4"></i>
-                    <span>Sample Copy Inspection</span>
-                  </div>
-                  <div class="cinematic-rubric-snippet text-xs">
-                    <div class="cinematic-rubric-handwritten">
-                      "Aligning green transition with Panchamrit goals and Viksit Bharat 2047 secures sustainable industrial resilience."
-                    </div>
-                    <div class="cinematic-rubric-examiner-callout">
-                      ✓ Forward-looking closure linked to national milestones.
-                    </div>
-                  </div>
-                </div>
-                <div class="p-4 rounded-xl bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700/70 space-y-2">
-                  <div class="flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400">
-                    <i data-lucide="check-circle" class="w-4 h-4"></i>
-                    <span>Common Trap vs Fix</span>
-                  </div>
-                  <div class="text-xs space-y-1.5">
-                    <div class="text-rose-600 dark:text-rose-400">
-                      <strong>Trap:</strong> Abrupt one-line generic platitudes that add no administrative value.
-                    </div>
-                    <div class="text-emerald-700 dark:text-emerald-400">
-                      <strong>Fix:</strong> Close with a 2-line visionary synthesis connecting to national policy milestones.
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div class="p-3 rounded-xl bg-purple-500/10 border border-purple-500/25 flex items-center gap-2.5 text-xs text-purple-900 dark:text-purple-200">
-                <i data-lucide="sparkles" class="w-4 h-4 text-purple-500 shrink-0"></i>
-                <span><strong>Score Booster Prescription:</strong> Anchor your final sentence to a recognized national target (e.g. Net Zero 2070, SDG 2030, Viksit Bharat @ 2047).</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Phase 4: Before / After Interactive Answer Copy Comparison System -->
-          </div>
-        </details>
-
-
-        <!-- Module 02 Drawer -->
-        <details class="editorial-compendium-drawer" id="drawerModule2">
-          <summary>
-            <div class="flex items-center gap-3 text-left">
-              <span class="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center text-xs font-mono font-bold shrink-0">02</span>
-              <div>
-                <h3 class="text-sm sm:text-base font-serif font-bold text-slate-900 dark:text-white">
-                  Interactive Answer Comparison • Candidate Copy vs. IAS Topper Model
-                </h3>
-                <p class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block">
-                  Side-by-side diagnostic slider highlighting presentation, PESTLE balance, and micro-diagrams.
-                </p>
-              </div>
-            </div>
-            <i data-lucide="chevron-down" class="drawer-chevron w-5 h-5 text-slate-400 shrink-0"></i>
-          </summary>
-          <div class="drawer-content pt-4">
-<div id="interactiveAnswerComparisonSection" class="p-5 sm:p-7 lg:p-8 rounded-3xl bg-white dark:bg-slate-900/95 border border-slate-200 dark:border-slate-800 shadow-xl space-y-6">
-            <!-- Section Header & Context -->
-            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-              <div class="space-y-2 max-w-2xl">
-                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-400 text-xs font-semibold">
-                  <i data-lucide="layers" class="w-3.5 h-3.5"></i>
-                  <span>Hypothetical Practice Illustration • 10-Mark Answer Copy Comparison</span>
-                </div>
-                <h4 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100 font-serif">
-                  Before &amp; After: Anatomy of an Unstructured Draft vs. a Model Revision
-                </h4>
-                <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                  Illustrative comparison demonstrating common structural errors versus a high-scoring model revision on the same 10-mark prompt. Drag the divider handle or use the mode buttons to inspect sample examiner margin feedback and structural enhancements.
-                </p>
-              </div>
-
-              <!-- Mode Switcher Pill Controls -->
-              <div class="flex items-center shrink-0">
-                <div class="cinematic-compare-pill-group" role="group" aria-label="Answer Comparison Mode Controls">
-                  <button type="button" id="compareModeSplit" class="cinematic-compare-pill-btn is-active" aria-pressed="true">
-                    <i data-lucide="split" class="w-3.5 h-3.5"></i>
-                    <span>Interactive Split</span>
-                  </button>
-                  <button type="button" id="compareModeBefore" class="cinematic-compare-pill-btn" aria-pressed="false">
-                    <i data-lucide="file-x" class="w-3.5 h-3.5 text-rose-500"></i>
-                    <span>Baseline (3.5 M)</span>
-                  </button>
-                  <button type="button" id="compareModeAfter" class="cinematic-compare-pill-btn" aria-pressed="false">
-                    <i data-lucide="file-check" class="w-3.5 h-3.5 text-emerald-500"></i>
-                    <span>Model Revision (7.0 M)</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <!-- Authentic Question-cum-Answer Booklet (QCAB) Header Box -->
-            <div class="p-3.5 sm:p-4 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 space-y-1.5">
-              <div class="flex items-center justify-between text-[11px] font-mono font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                <span>UPSC CSE (Main) Exam • GS Paper II (Polity &amp; Governance)</span>
-                <span class="text-amber-600 dark:text-amber-400 font-semibold">10 Marks • 150-Word Model Excerpt</span>
-              </div>
-              <p class="text-xs sm:text-sm font-serif font-bold text-slate-900 dark:text-slate-100 leading-snug">
-                "Discuss the significance of the 73rd Constitutional Amendment Act in empowering Panchayati Raj Institutions. What are the persistent institutional bottlenecks that hinder effective local self-governance?"
-              </p>
-            </div>
-
-            <!-- Interactive Comparison Stage (Curtain / Split Slider) -->
-            <div id="cinematicCompareStage" class="cinematic-compare-stage" style="--compare-pos: 50%;">
-              <!-- Floating Corner Badges -->
-              <div class="cinematic-compare-badge cinematic-badge-draft">
-                <i data-lucide="alert-circle" class="w-3 h-3"></i>
-                <span>Sample Baseline Draft (3.5 / 10 M Example)</span>
-              </div>
-              <div class="cinematic-compare-badge cinematic-badge-model">
-                <i data-lucide="check-circle" class="w-3 h-3"></i>
-                <span>Model Revision (7.0 / 10 M Example)</span>
-              </div>
-
-              <!-- Underlying Layer: Structured Model Revision (After / 7.0 M) -->
-              <div class="cinematic-compare-layer-after cinematic-compare-sheet">
-                <!-- Ruled Margins & Watermarks -->
-                <div class="cinematic-sheet-margin-left"></div>
-                <div class="cinematic-sheet-margin-right"></div>
-                <div class="cinematic-sheet-margin-tag left">DO NOT WRITE IN THIS MARGIN</div>
-                <div class="cinematic-sheet-margin-tag right">इस हाशिए में न लिखें</div>
-
-                <!-- Structured Model Content -->
-                <div class="cinematic-sheet-inner space-y-3">
-                  <!-- Context & Constitutional Anchor -->
-                  <div>
-                    <div class="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
-                      <span>1. Constitutional Foundation &amp; Significance:</span>
-                      <span class="cinematic-green-remark">✓ Direct Constitutional Anchor</span>
-                    </div>
-                    <p class="text-xs sm:text-sm text-slate-700 dark:text-slate-300">
-                      The 73rd CAA (1992) institutionalized a 3-tier structure by inserting <strong class="underline decoration-emerald-500">Part IX (Articles 243-243O)</strong> and the <strong class="underline decoration-emerald-500">11th Schedule (29 subjects)</strong>, transforming representative democracy into participatory self-rule.
-                    </p>
-                    <ul class="text-xs sm:text-sm text-slate-700 dark:text-slate-300 list-disc list-inside space-y-0.5 mt-1">
-                      <li><strong>Grassroots Deliberation:</strong> Empowered Gram Sabhas (<span class="font-mono text-emerald-600 dark:text-emerald-400">Art 243A</span>) as the deliberative foundation.</li>
-                      <li><strong>Inclusive Mandate:</strong> Mandatory 33% reservation for women (<span class="font-mono text-emerald-600 dark:text-emerald-400">Art 243D</span>) and proportionate SC/ST representation.</li>
-                    </ul>
-                  </div>
-
-                  <!-- Visual Schematic Diagram: 3F Deficit -->
-                  <div class="cinematic-compare-diagram-box">
-                    <div class="flex items-center justify-between text-[11px] font-mono font-bold text-emerald-700 dark:text-emerald-400 mb-1">
-                      <span>2nd ARC DIAGNOSTIC MATRIX: THE 3F DEFICIT</span>
-                      <span class="cinematic-green-remark">✓ Schematic Clarity</span>
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs text-slate-800 dark:text-slate-200 font-mono">
-                      <div class="p-1.5 rounded bg-emerald-500/10 border border-emerald-500/20">
-                        <strong>[FUNDS]</strong> Constrained own-source tax base; heavy dependence on tied grants (RBI Panchayat Finances Study).
-                      </div>
-                      <div class="p-1.5 rounded bg-emerald-500/10 border border-emerald-500/20">
-                        <strong>[FUNCTIONS]</strong> Incomplete activity mapping; line departments withhold key subjects.
-                      </div>
-                      <div class="p-1.5 rounded bg-emerald-500/10 border border-emerald-500/20">
-                        <strong>[FUNCTIONARIES]</strong> Bureaucratic paternalism, lack of dedicated staff, proxy posts.
-                      </div>
-                    </div>
-                  </div>
-
-                  <!-- Bottlenecks & Analysis -->
-                  <div>
-                    <div class="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
-                      <span>2. Persistent Institutional Bottlenecks:</span>
-                    </div>
-                    <ul class="text-xs sm:text-sm text-slate-700 dark:text-slate-300 list-disc list-inside space-y-1 mt-1">
-                      <li><strong>Fiscal Squeeze:</strong> Irregular constitution and ignored recommendations of <strong class="underline decoration-emerald-500">State Finance Commissions (Art 243-I)</strong>.</li>
-                      <li><strong>Administrative Bypassing:</strong> Parallel parastatals (e.g. DRDAs) dilute panchayat executive authority.</li>
-                      <li><strong>Societal Impediments:</strong> <em>Sarpanch-Pati syndrome</em> undermines substantive decision-making by women leaders.</li>
-                    </ul>
-                  </div>
-
-                  <!-- Forward-Looking Synthesis -->
-                  <div class="pt-1 border-t border-slate-200 dark:border-slate-800">
-                    <div class="text-xs sm:text-sm text-slate-700 dark:text-slate-300">
-                      <strong>Synthesis &amp; Way Forward:</strong> Operationalize <strong class="underline decoration-emerald-500">Sumit Bose Committee</strong> recommendations on PRI administrative capacity, benchmark against the MoPR Devolution Index, and strengthen Gram Sabha Social Audits for <em>Viksit Bharat @ 2047</em>.
-                      <span class="cinematic-green-remark ml-1">✓ Balanced Conclusion</span>
-                    </div>
-                  </div>
-
-                  <!-- Model Score Pill -->
-                  <div class="flex items-center justify-between pt-1">
-                    <span class="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400">
-                      Illustrative Score: 7.0 / 10 M (Hypothetical Target Example)
-                    </span>
-                    <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-bold">
-                      Multi-Dimensional • 3Fs Matrix • Committee Backed
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Overlay Layer: Clipped Baseline Draft (Before / 3.5 M) -->
-              <div class="cinematic-compare-layer-before cinematic-compare-sheet">
-                <!-- Ruled Margins & Watermarks -->
-                <div class="cinematic-sheet-margin-left"></div>
-                <div class="cinematic-sheet-margin-right"></div>
-                <div class="cinematic-sheet-margin-tag left">DO NOT WRITE IN THIS MARGIN</div>
-                <div class="cinematic-sheet-margin-tag right">इस हाशिए में न लिखें</div>
-
-                <!-- Baseline Handwritten Content -->
-                <div class="cinematic-sheet-inner space-y-3">
-                  <!-- Weak Intro -->
-                  <div>
-                    <div class="cinematic-handwritten-text">
-                      The 73rd amendment is very important for Indian democracy. It was passed by parliament in 1992 to give power to village people. Panchayats help poor villagers get justice and rural development.
-                    </div>
-                    <div class="cinematic-red-remark">
-                      ❌ Generic Intro: Missing Part IX, Article 243, and 11th Schedule citations.
-                    </div>
-                  </div>
-
-                  <!-- Monolithic Middle Paragraph -->
-                  <div>
-                    <div class="cinematic-handwritten-text">
-                      Local governance faces many problems today. Government officials do not listen to village heads. Village people do not have enough education to manage finances. Corruption is very high in village roads and schemes. Women also do not get real power because their husbands do the work for them.
-                    </div>
-                    <div class="cinematic-red-remark">
-                      ⚠️ Monolithic Block: Dissect into structured headings (Funds, Functions, Functionaries).
-                    </div>
-                  </div>
-
-                  <!-- Weak Conclusion -->
-                  <div>
-                    <div class="cinematic-handwritten-text">
-                      Government should provide more funds to panchayats and punish corrupt leaders. If democracy works at bottom level, India will develop very fast.
-                    </div>
-                    <div class="cinematic-red-remark">
-                      ❌ Vague Platitude: Cite State Finance Commission (Art 243-I) or 2nd ARC recommendations.
-                    </div>
-                  </div>
-
-                  <!-- Baseline Score Pill -->
-                  <div class="flex items-center justify-between pt-4">
-                    <span class="text-xs font-mono font-bold text-rose-600 dark:text-rose-400">
-                      Illustrative Score: 3.5 / 10 M (Hypothetical Draft Example)
-                    </span>
-                    <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-rose-500/15 text-rose-700 dark:text-rose-300 font-bold">
-                      Needs Restructuring • Zero Citations • Missing 3Fs
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Draggable Divider Line -->
-              <div class="cinematic-compare-divider"></div>
-
-              <!-- Interactive Draggable Grip Handle -->
-              <button type="button" id="cinematicCompareHandle" class="cinematic-compare-handle" role="slider" aria-label="Drag to compare baseline draft with structured revision answer copy" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" tabindex="0">
-                <i data-lucide="chevrons-left-right" class="w-5 h-5"></i>
-              </button>
-            </div>
-
-            <!-- Comparison Summary Metric Delta Bar -->
-            <div class="cinematic-compare-delta-grid">
-              <!-- Metric 1: Marks Delta -->
-              <div class="cinematic-compare-delta-card">
-                <div class="flex items-center justify-between">
-                  <span class="text-[10px] font-mono font-bold text-amber-600 dark:text-amber-400">HYPOTHETICAL SPREAD</span>
-                  <span class="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400">Illustrative</span>
-                </div>
-                <div class="text-xs font-bold text-slate-900 dark:text-slate-100 font-serif">
-                  3.5 / 10 ➔ 7.0 / 10 M
-                </div>
-                <p class="text-[11px] text-slate-500 dark:text-slate-400">
-                  Hypothetical scores illustrating the quality contrast between unstructured and structured practice drafts.
-                </p>
-              </div>
-
-              <!-- Metric 2: Structure -->
-              <div class="cinematic-compare-delta-card">
-                <div class="flex items-center justify-between">
-                  <span class="text-[10px] font-mono font-bold text-blue-600 dark:text-blue-400">STRUCTURAL FLOW</span>
-                  <span class="text-xs font-mono font-bold text-blue-600 dark:text-blue-400">3 Subheads</span>
-                </div>
-                <div class="text-xs font-bold text-slate-900 dark:text-slate-100 font-serif">
-                  Monolith ➔ 3F Matrix
-                </div>
-                <p class="text-[11px] text-slate-500 dark:text-slate-400">
-                  Separated into constitutional basis, 3F deficit, and roadmap.
-                </p>
-              </div>
-
-              <!-- Metric 3: Citations -->
-              <div class="cinematic-compare-delta-card">
-                <div class="flex items-center justify-between">
-                  <span class="text-[10px] font-mono font-bold text-purple-600 dark:text-purple-400">AUTHORITATIVE RIGOR</span>
-                  <span class="text-xs font-mono font-bold text-purple-600 dark:text-purple-400">2 References</span>
-                </div>
-                <div class="text-xs font-bold text-slate-900 dark:text-slate-100 font-serif">
-                  Art 243 + 2nd ARC
-                </div>
-                <p class="text-[11px] text-slate-500 dark:text-slate-400">
-                  Citing 2nd ARC (6th Report) on 3Fs &amp; Sumit Bose Committee on PRI administrative capacity.
-                </p>
-              </div>
-
-              <!-- Metric 4: Visual Schema -->
-              <div class="cinematic-compare-delta-card">
-                <div class="flex items-center justify-between">
-                  <span class="text-[10px] font-mono font-bold text-emerald-600 dark:text-emerald-400">EXAMINER SCAN</span>
-                  <span class="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400">1 Diagram</span>
-                </div>
-                <div class="text-xs font-bold text-slate-900 dark:text-slate-100 font-serif">
-                  Text Only ➔ Schematic
-                </div>
-                <p class="text-[11px] text-slate-500 dark:text-slate-400">
-                  Structured schematic box enables clear, efficient evaluative scanning.
-                </p>
-              </div>
-            </div>
-
-            <!-- Truthful Disclaimer Footnote -->
-            <div class="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-100 dark:border-slate-800">
-              <i data-lucide="info" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
-              <span>
-                Hypothetical practice illustration demonstrating common answer deficiencies versus a structured revision. Fictional example scores shown for illustrative purposes only. Not a guarantee of score outcomes, and not based on real user rank percentiles or official UPSC cohorts.
-              </span>
-            </div>
-          </div>
+          <a href="/mains-guide" class="px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-amber-500 hover:bg-slate-800 dark:hover:bg-amber-400 text-white dark:text-slate-950 font-bold text-xs shrink-0 text-center transition">
+            Open Full Mains Guide →
+          </a>
         </div>
 
-        <!-- Pillar 3: Daily Routine Protocol Section (Phase 5: 6-Stage Forensic Practice Loop) -->
-          </div>
-        </details>
-
-
-        <!-- Module 03 Drawer -->
-        <details class="editorial-compendium-drawer" id="drawerModule3">
-          <summary>
-            <div class="flex items-center gap-3 text-left">
-              <span class="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center text-xs font-mono font-bold shrink-0">03</span>
-              <div>
-                <h3 class="text-sm sm:text-base font-serif font-bold text-slate-900 dark:text-white">
-                  Daily Practice Protocol • The 3-Hour Simulation Guide
-                </h3>
-                <p class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block">
-                  Timed writing workflow: 7-min 10-markers, 11-min 15-markers, and full mock simulations.
-                </p>
-              </div>
-            </div>
-            <i data-lucide="chevron-down" class="drawer-chevron w-5 h-5 text-slate-400 shrink-0"></i>
-          </summary>
-          <div class="drawer-content pt-4">
-<div id="dailyRoutineSection" class="scroll-mt-24 space-y-8">
-          <!-- Section Header -->
-          <div class="space-y-3 max-w-3xl">
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-400 text-xs font-semibold">
-              <i data-lucide="compass" class="w-3.5 h-3.5"></i>
-              <span>Suggested 6-Stage Daily Habit Loop • Practice Routine Framework</span>
-            </div>
-            <h3 class="text-xl sm:text-2xl lg:text-3xl font-bold text-slate-900 dark:text-slate-100 font-serif">
-              Building a Disciplined Routine: The 6-Stage Practice Loop
-            </h3>
-            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-              Writing 20 questions in 3 hours under UPSC exam hall pressure requires conditioned time management and consistent recall. Relying solely on occasional mock tests often leaves pacing unpracticed. This suggested 6-stage daily workflow offers a structured framework to make timed answer practice a regular habit:
-            </p>
-          </div>
-
-          <!-- Interactive 6-Stage Stepper Navigation Bar -->
-          <div class="space-y-4">
-            <div class="cinematic-routine-stepper-wrap" role="tablist" aria-label="Daily Routine Practice Stages">
-              <div class="cinematic-routine-stepper">
-                <!-- Step 1 -->
-                <button type="button" role="tab" class="cinematic-routine-step-btn is-active" id="routineStepBtn0" aria-controls="routineStagePanel0" aria-selected="true" tabindex="0">
-                  <div class="flex items-center justify-between w-full">
-                    <span class="text-[10px] font-mono font-bold text-amber-600 dark:text-amber-400">STAGE 01</span>
-                    <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 font-bold">~3 Mins</span>
-                  </div>
-                  <div class="text-xs font-bold text-slate-900 dark:text-slate-100 truncate w-full flex items-center gap-1.5">
-                    <i data-lucide="crosshair" class="w-3.5 h-3.5 text-amber-500 shrink-0"></i>
-                    <span>Intake &amp; Directives</span>
-                  </div>
-                  <div class="text-[10px] text-slate-500 dark:text-slate-400 truncate w-full">Demand deconstruction</div>
-                </button>
-
-                <!-- Step 2 -->
-                <button type="button" role="tab" class="cinematic-routine-step-btn" id="routineStepBtn1" aria-controls="routineStagePanel1" aria-selected="false" tabindex="-1">
-                  <div class="flex items-center justify-between w-full">
-                    <span class="text-[10px] font-mono font-bold text-emerald-600 dark:text-emerald-400">STAGE 02</span>
-                    <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-bold">~7-10 Mins</span>
-                  </div>
-                  <div class="text-xs font-bold text-slate-900 dark:text-slate-100 truncate w-full flex items-center gap-1.5">
-                    <i data-lucide="timer" class="w-3.5 h-3.5 text-emerald-500 shrink-0"></i>
-                    <span>Exam Simulation</span>
-                  </div>
-                  <div class="text-[10px] text-slate-500 dark:text-slate-400 truncate w-full">Strict closed-book timer</div>
-                </button>
-
-                <!-- Step 3 -->
-                <button type="button" role="tab" class="cinematic-routine-step-btn" id="routineStepBtn2" aria-controls="routineStagePanel2" aria-selected="false" tabindex="-1">
-                  <div class="flex items-center justify-between w-full">
-                    <span class="text-[10px] font-mono font-bold text-sky-600 dark:text-sky-400">STAGE 03</span>
-                    <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-700 dark:text-sky-300 font-bold">~1 Min</span>
-                  </div>
-                  <div class="text-xs font-bold text-slate-900 dark:text-slate-100 truncate w-full flex items-center gap-1.5">
-                    <i data-lucide="scan" class="w-3.5 h-3.5 text-sky-500 shrink-0"></i>
-                    <span>Vision Ingestion</span>
-                  </div>
-                  <div class="text-[10px] text-slate-500 dark:text-slate-400 truncate w-full">Margin &amp; OCR parsing</div>
-                </button>
-
-                <!-- Step 4 -->
-                <button type="button" role="tab" class="cinematic-routine-step-btn" id="routineStepBtn3" aria-controls="routineStagePanel3" aria-selected="false" tabindex="-1">
-                  <div class="flex items-center justify-between w-full">
-                    <span class="text-[10px] font-mono font-bold text-purple-600 dark:text-purple-400">STAGE 04</span>
-                    <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-purple-500/15 text-purple-700 dark:text-purple-300 font-bold">~30 Secs</span>
-                  </div>
-                  <div class="text-xs font-bold text-slate-900 dark:text-slate-100 truncate w-full flex items-center gap-1.5">
-                    <i data-lucide="file-search" class="w-3.5 h-3.5 text-purple-500 shrink-0"></i>
-                    <span>Rubric Audit</span>
-                  </div>
-                  <div class="text-[10px] text-slate-500 dark:text-slate-400 truncate w-full">5-Dimension scoring</div>
-                </button>
-
-                <!-- Step 5 -->
-                <button type="button" role="tab" class="cinematic-routine-step-btn" id="routineStepBtn4" aria-controls="routineStagePanel4" aria-selected="false" tabindex="-1">
-                  <div class="flex items-center justify-between w-full">
-                    <span class="text-[10px] font-mono font-bold text-rose-600 dark:text-rose-400">STAGE 05</span>
-                    <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-700 dark:text-rose-300 font-bold">~3-5 Mins</span>
-                  </div>
-                  <div class="text-xs font-bold text-slate-900 dark:text-slate-100 truncate w-full flex items-center gap-1.5">
-                    <i data-lucide="pen-tool" class="w-3.5 h-3.5 text-rose-500 shrink-0"></i>
-                    <span>Margin Remarks</span>
-                  </div>
-                  <div class="text-[10px] text-slate-500 dark:text-slate-400 truncate w-full">Line-by-line red pen</div>
-                </button>
-
-                <!-- Step 6 -->
-                <button type="button" role="tab" class="cinematic-routine-step-btn" id="routineStepBtn5" aria-controls="routineStagePanel5" aria-selected="false" tabindex="-1">
-                  <div class="flex items-center justify-between w-full">
-                    <span class="text-[10px] font-mono font-bold text-teal-600 dark:text-teal-400">STAGE 06</span>
-                    <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-teal-500/15 text-teal-700 dark:text-teal-300 font-bold">~5 Mins</span>
-                  </div>
-                  <div class="text-xs font-bold text-slate-900 dark:text-slate-100 truncate w-full flex items-center gap-1.5">
-                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-teal-500 shrink-0"></i>
-                    <span>Delta &amp; Rewrite</span>
-                  </div>
-                  <div class="text-[10px] text-slate-500 dark:text-slate-400 truncate w-full">Targeted retention</div>
-                </button>
-              </div>
-            </div>
-
-            <!-- Stage Detail Panels -->
-            <div class="p-5 sm:p-7 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl space-y-6">
-              <!-- Panel 1: Intake & Deconstruction -->
-              <div class="cinematic-routine-panel is-active space-y-5" id="routineStagePanel0" role="tabpanel" aria-labelledby="routineStepBtn0">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-4">
-                  <div class="flex items-center gap-3">
-                    <span class="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center font-mono font-bold text-sm">
-                      01
-                    </span>
-                    <div>
-                      <h4 class="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100 font-serif">
-                        Question Intake &amp; Directive Verb Deconstruction
-                      </h4>
-                      <p class="text-xs text-slate-500 dark:text-slate-400">
-                        Dissecting the prompt before putting pen to paper.
-                      </p>
-                    </div>
-                  </div>
-                  <span class="text-xs font-mono font-bold px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 w-fit">
-                    Suggested Duration • ~3 Minutes
-                  </span>
-                </div>
-
-                <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                  Select 1 question from our Daily Target practice challenge (curated from The Hindu, Indian Express, PIB, and standard UPSC themes). Spend the first 180 seconds actively dissecting the prompt: circle the directive verb (e.g. <em>Discuss vs. Critically Analyze vs. Evaluate</em>), count the implicit sub-demands, and jot down 3 core keywords in the margin.
-                </p>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
-                  <div class="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/25 space-y-1.5">
-                    <div class="flex items-center gap-2 text-xs font-bold text-amber-800 dark:text-amber-300">
-                      <i data-lucide="check-circle" class="w-4 h-4 text-amber-500"></i>
-                      <span>Operational Practice Rule</span>
-                    </div>
-                    <p class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
-                      Strictly closed-book. Do not consult notes or search the web before writing. Test active cognitive retrieval to simulate real exam-hall mental conditions.
-                    </p>
-                  </div>
-
-                  <div class="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/25 space-y-1.5">
-                    <div class="flex items-center gap-2 text-xs font-bold text-rose-800 dark:text-rose-300">
-                      <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-500"></i>
-                      <span>Common Exam Hall Pitfall</span>
-                    </div>
-                    <p class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
-                      Writing about the general topic rather than the specific directive. A prompt asking to "Critically Analyze" requires structural balance and counter-arguments, not a one-sided descriptive essay.
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Panel 2: Timed Simulation -->
-              <div class="cinematic-routine-panel space-y-5" id="routineStagePanel1" role="tabpanel" aria-labelledby="routineStepBtn1">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-4">
-                  <div class="flex items-center gap-3">
-                    <span class="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-mono font-bold text-sm">
-                      02
-                    </span>
-                    <div>
-                      <h4 class="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100 font-serif">
-                        Timed Closed-Book Exam Simulation &amp; Margin Discipline
-                      </h4>
-                      <p class="text-xs text-slate-500 dark:text-slate-400">
-                        Conditioning motor reflexes and speed under strict clock pressure.
-                      </p>
-                    </div>
-                  </div>
-                  <span class="text-xs font-mono font-bold px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 w-fit">
-                    Suggested Duration • ~7-10 Minutes
-                  </span>
-                </div>
-
-                <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                  Start an uninterrupted timer: exactly 7 minutes for 10-markers (150 words) or 10 minutes for 15-markers (250 words). Draft your response on standard UPSC-style ruled Question-cum-Answer Booklet (QCAB) paper with 2.5cm red left/right margins. Stop writing the exact moment the timer expires.
-                </p>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
-                  <div class="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 space-y-1.5">
-                    <div class="flex items-center gap-2 text-xs font-bold text-emerald-800 dark:text-emerald-300">
-                      <i data-lucide="check-circle" class="w-4 h-4 text-emerald-500"></i>
-                      <span>Operational Practice Rule</span>
-                    </div>
-                    <p class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
-                      Respect the 2.5cm ruled margins strictly. Writing across margins disrupts visual scanning and invites negative penalty marks in UPSC evaluation.
-                    </p>
-                  </div>
-
-                  <div class="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/25 space-y-1.5">
-                    <div class="flex items-center gap-2 text-xs font-bold text-rose-800 dark:text-rose-300">
-                      <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-500"></i>
-                      <span>Common Exam Hall Pitfall</span>
-                    </div>
-                    <p class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
-                      Continuing to write past 7 minutes to finish a paragraph. In the actual examination, spending 9 minutes on question 1 guarantees leaving 2 to 3 full questions unwritten at the end.
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Panel 3: Vision OCR Ingestion -->
-              <div class="cinematic-routine-panel space-y-5" id="routineStagePanel2" role="tabpanel" aria-labelledby="routineStepBtn2">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-4">
-                  <div class="flex items-center gap-3">
-                    <span class="w-10 h-10 rounded-xl bg-sky-500/15 text-sky-600 dark:text-sky-400 flex items-center justify-center font-mono font-bold text-sm">
-                      03
-                    </span>
-                    <div>
-                      <h4 class="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100 font-serif">
-                        Multimodal Vision OCR Ingestion &amp; Boundary Detection
-                      </h4>
-                      <p class="text-xs text-slate-500 dark:text-slate-400">
-                        Zero-friction digitization of handwritten scripts and margin contours.
-                      </p>
-                    </div>
-                  </div>
-                  <span class="text-xs font-mono font-bold px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 w-fit">
-                    Suggested Duration • ~1 Minute
-                  </span>
-                </div>
-
-                <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                  Snap a clean photograph of your handwritten QCAB answer page or upload a multi-page PDF. Cooked Mains' multimodal vision pipeline detects margin boundaries, transcribes cursive handwriting line-by-line, and verifies question-prompt alignment before diagnostic processing begins.
-                </p>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
-                  <div class="p-4 rounded-2xl bg-sky-500/10 border border-sky-500/25 space-y-1.5">
-                    <div class="flex items-center gap-2 text-xs font-bold text-sky-800 dark:text-sky-300">
-                      <i data-lucide="check-circle" class="w-4 h-4 text-sky-500"></i>
-                      <span>Operational Practice Rule</span>
-                    </div>
-                    <p class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
-                      Upload immediately upon completion. Zero delay between writing and diagnostic inspection locks feedback while thoughts and framing are fresh in memory.
-                    </p>
-                  </div>
-
-                  <div class="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/25 space-y-1.5">
-                    <div class="flex items-center gap-2 text-xs font-bold text-rose-800 dark:text-rose-300">
-                      <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-500"></i>
-                      <span>Common Exam Hall Pitfall</span>
-                    </div>
-                    <p class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
-                      Faint pencil or low-contrast light. Use dark blue or black ink pens and photograph flat under good ambient lighting to ensure optimal OCR transcription.
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Panel 4: 5-Dimension Rubric Audit -->
-              <div class="cinematic-routine-panel space-y-5" id="routineStagePanel3" role="tabpanel" aria-labelledby="routineStepBtn3">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-4">
-                  <div class="flex items-center gap-3">
-                    <span class="w-10 h-10 rounded-xl bg-purple-500/15 text-purple-600 dark:text-purple-400 flex items-center justify-center font-mono font-bold text-sm">
-                      04
-                    </span>
-                    <div>
-                      <h4 class="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100 font-serif">
-                        Diagnostic 5-Dimension Rubric Scoring Audit
-                      </h4>
-                      <p class="text-xs text-slate-500 dark:text-slate-400">
-                        Objective criteria evaluation across Intro, Core Demand, Enrichment, Format, and Conclusion.
-                      </p>
-                    </div>
-                  </div>
-                  <span class="text-xs font-mono font-bold px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 w-fit">
-                    Suggested Duration • ~30-60 Seconds
-                  </span>
-                </div>
-
-                <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                  The evaluation engine conducts a comprehensive structural audit across 5 calibrated dimensions: (1) Introduction Context, (2) Core Demand Fulfillment, (3) Value Addition &amp; Citations, (4) Presentation &amp; Formatting, and (5) Conclusion &amp; Synthesis. Each criteria receives an explicit diagnostic mark breakdown.
-                </p>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
-                  <div class="p-4 rounded-2xl bg-purple-500/10 border border-purple-500/25 space-y-1.5">
-                    <div class="flex items-center gap-2 text-xs font-bold text-purple-800 dark:text-purple-300">
-                      <i data-lucide="check-circle" class="w-4 h-4 text-purple-500"></i>
-                      <span>Operational Practice Rule</span>
-                    </div>
-                    <p class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
-                      Evaluate individual dimensions rather than only the total mark. Pinpoint whether marks were lost due to weak factual backing, unstructured body paragraphs, or an abrupt conclusion.
-                    </p>
-                  </div>
-
-                  <div class="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/25 space-y-1.5">
-                    <div class="flex items-center gap-2 text-xs font-bold text-rose-800 dark:text-rose-300">
-                      <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-500"></i>
-                      <span>Common Exam Hall Pitfall</span>
-                    </div>
-                    <p class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
-                      Relying on subjective impressions like "needs improvement" without quantitative category breakdown. Criteria scoring identifies the exact structural deficiency.
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Panel 5: Margin Remarks -->
-              <div class="cinematic-routine-panel space-y-5" id="routineStagePanel4" role="tabpanel" aria-labelledby="routineStepBtn4">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-4">
-                  <div class="flex items-center gap-3">
-                    <span class="w-10 h-10 rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center font-mono font-bold text-sm">
-                      05
-                    </span>
-                    <div>
-                      <h4 class="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100 font-serif">
-                        Line-by-Line Examiner Red-Pen Margin Remark Synthesis
-                      </h4>
-                      <p class="text-xs text-slate-500 dark:text-slate-400">
-                        Concrete marginal prescriptions mapped to specific lines of your handwritten answer.
-                      </p>
-                    </div>
-                  </div>
-                  <span class="text-xs font-mono font-bold px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 w-fit">
-                    Suggested Duration • ~3-5 Minutes
-                  </span>
-                </div>
-
-                <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                  Review digital red-pen margin comments placed directly beside your handwriting. The feedback pinpoints monolithic text blocks that should have been separated, flags vague platitudes, and suggests specific constitutional articles, committee names, and schematic boxes.
-                </p>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
-                  <div class="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/25 space-y-1.5">
-                    <div class="flex items-center gap-2 text-xs font-bold text-rose-800 dark:text-rose-300">
-                      <i data-lucide="check-circle" class="w-4 h-4 text-rose-500"></i>
-                      <span>Operational Practice Rule</span>
-                    </div>
-                    <p class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
-                      Cross-examine each red margin remark against your actual sentence. Ask: "How could this 30-word sentence be converted into a concise point with an authoritative keyword?"
-                    </p>
-                  </div>
-
-                  <div class="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/25 space-y-1.5">
-                    <div class="flex items-center gap-2 text-xs font-bold text-amber-800 dark:text-amber-300">
-                      <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-500"></i>
-                      <span>Common Exam Hall Pitfall</span>
-                    </div>
-                    <p class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
-                      Reading feedback passively without noting mistakes. Keep an active log of recurring marginal warnings to prevent repeating the same structural habit in tomorrow's draft.
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Panel 6: Model Delta & Rewrite -->
-              <div class="cinematic-routine-panel space-y-5" id="routineStagePanel5" role="tabpanel" aria-labelledby="routineStepBtn5">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-4">
-                  <div class="flex items-center gap-3">
-                    <span class="w-10 h-10 rounded-xl bg-teal-500/15 text-teal-600 dark:text-teal-400 flex items-center justify-center font-mono font-bold text-sm">
-                      06
-                    </span>
-                    <div>
-                      <h4 class="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100 font-serif">
-                        Model Answer Delta Comparison &amp; Targeted 5-Minute Rewrite
-                      </h4>
-                      <p class="text-xs text-slate-500 dark:text-slate-400">
-                        Closing the gap between your draft and an exemplary model answer.
-                      </p>
-                    </div>
-                  </div>
-                  <span class="text-xs font-mono font-bold px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 w-fit">
-                    Suggested Duration • ~5 Minutes
-                  </span>
-                </div>
-
-                <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                  Compare your answer side-by-side with our structured Model Answer Blueprint. Record missed dimensions, committee names, and statistics in your personal error ledger. Spend 5 minutes rewriting the weakest paragraph or conclusion to solidify lasting retention.
-                </p>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
-                  <div class="p-4 rounded-2xl bg-teal-500/10 border border-teal-500/25 space-y-1.5">
-                    <div class="flex items-center gap-2 text-xs font-bold text-teal-800 dark:text-teal-300">
-                      <i data-lucide="check-circle" class="w-4 h-4 text-teal-500"></i>
-                      <span>Operational Practice Rule</span>
-                    </div>
-                    <p class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
-                      Rewrite immediately. Studies on motor and cognitive learning demonstrate that redrafting within 10 minutes of diagnostic feedback produces significantly higher retention than passive reading.
-                    </p>
-                  </div>
-
-                  <div class="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/25 space-y-1.5">
-                    <div class="flex items-center gap-2 text-xs font-bold text-rose-800 dark:text-rose-300">
-                      <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-500"></i>
-                      <span>Common Exam Hall Pitfall</span>
-                    </div>
-                    <p class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
-                      Moving on to the next subject without rewriting. Evaluation without iterative revision repeats the exact same presentation errors on test day.
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Interactive Stepper Footer Controls (Previous / Next) -->
-              <div class="flex items-center justify-between pt-4 border-t border-slate-100 dark:border-slate-800">
-                <button type="button" id="routinePrevStageBtn" class="px-3.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition flex items-center gap-1.5 cursor-pointer">
-                  <i data-lucide="chevron-left" class="w-4 h-4"></i>
-                  <span>Previous Stage</span>
-                </button>
-                <div class="text-[11px] font-mono text-slate-400 hidden sm:inline">
-                  Use Arrow Keys or Click Stages to Navigate
-                </div>
-                <button type="button" id="routineNextStageBtn" class="px-3.5 py-1.5 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-semibold hover:bg-slate-800 dark:hover:bg-white transition flex items-center gap-1.5 cursor-pointer">
-                  <span>Next Stage</span>
-                  <i data-lucide="chevron-right" class="w-4 h-4"></i>
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Bottom Unified Examination Chamber Launch CTA Banner -->
-          <div class="p-6 sm:p-8 rounded-3xl bg-amber-600 text-white flex flex-col lg:flex-row items-center justify-between gap-6 shadow-lg border border-amber-400/40">
-            <div class="space-y-2 text-center lg:text-left max-w-2xl">
-              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-950/10 text-slate-950 text-xs font-extrabold uppercase tracking-wider">
-                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-                <span>Practice Habit Accelerator • 15 Daily Free Copies</span>
-              </div>
-              <h4 class="text-lg sm:text-2xl font-extrabold text-slate-950 font-serif">
-                Ready to Start Today's Timed Answer Writing Session?
-              </h4>
-              <p class="text-xs sm:text-sm text-slate-900/90 font-medium leading-relaxed">
-                Upload your handwritten answer copy for instant line-by-line red-pen annotations, 5-dimension rubric scoring, and structured model answer feedback. Zero card required.
-              </p>
-            </div>
-            <div class="flex flex-col sm:flex-row items-center gap-3 shrink-0 w-full sm:w-auto">
-              <button type="button" onclick="if(window.scrollToEvaluation){window.scrollToEvaluation();}else if(window.switchStudioState){window.switchStudioState('intake');} window.scrollTo({top:0, behavior:'smooth'});" class="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-slate-950 text-white font-bold text-xs sm:text-sm hover:bg-slate-900 transition shrink-0 cursor-pointer shadow-lg flex items-center justify-center gap-2">
-                <i data-lucide="upload" class="w-4 h-4 text-amber-400"></i>
-                <span>Evaluate My Answer Copy Now</span>
-              </button>
-              <button type="button" onclick="if(window.trySampleEvaluationDemo){window.trySampleEvaluationDemo();}" class="w-full sm:w-auto px-5 py-3.5 rounded-xl bg-white/25 hover:bg-white/35 text-slate-950 font-bold text-xs sm:text-sm transition shrink-0 cursor-pointer border border-slate-950/20 flex items-center justify-center gap-2">
-                <i data-lucide="play" class="w-4 h-4"></i>
-                <span>Try Live Demo</span>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Pillar 1: Anatomy of High-Scoring Answer -->
-          </div>
-        </details>
-
-
-        <!-- Module 04 Drawer -->
-        <details class="editorial-compendium-drawer" id="drawerModule4">
-          <summary>
-            <div class="flex items-center gap-3 text-left">
-              <span class="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center text-xs font-mono font-bold shrink-0">04</span>
-              <div>
-                <h3 class="text-sm sm:text-base font-serif font-bold text-slate-900 dark:text-white">
-                  The Anatomy of a High-Scoring UPSC Mains Answer
-                </h3>
-                <p class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block">
-                  Hooks, structural arguments, value-addition anchors, and administrative conclusions.
-                </p>
-              </div>
-            </div>
-            <i data-lucide="chevron-down" class="drawer-chevron w-5 h-5 text-slate-400 shrink-0"></i>
-          </summary>
-          <div class="drawer-content pt-4">
-<div id="anatomySection" class="scroll-mt-24 space-y-6 pt-4">
-          <div class="space-y-2">
-            <h3 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100 font-serif flex items-center gap-2">
-              <span class="w-7 h-7 rounded-lg bg-amber-500/10 text-amber-500 flex items-center justify-center text-xs font-bold">1</span>
-              <span>The Anatomy of a High-Scoring UPSC Mains Answer</span>
-            </h3>
-            <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-              Writing high-scoring answers in General Studies Papers (GS 1, GS 2, GS 3, GS 4) and the Essay paper requires a balance of substance, structure, and presentation. Evaluators examine hundreds of scripts daily; an answer that looks dense, unstructured, or generic receives average marks. To consistently score above the 50th percentile in mains answer writing upsc, every candidate must master three foundational structural pillars:
-            </p>
-          </div>
-
-          <!-- 3-Tier Structural Architecture Cards -->
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-            <!-- Tier 1 -->
-            <div class="cinematic-atlas-card space-y-3 flex flex-col justify-between">
-              <div class="space-y-3">
-                <div class="flex items-center justify-between">
-                  <div class="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center font-bold">
-                    <i data-lucide="compass" class="w-4 h-4"></i>
-                  </div>
-                  <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400">15-20% Words</span>
-                </div>
-                <h4 class="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 font-serif">1. Contextual Introduction</h4>
-                <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                  Open with an immediate hook rather than generic preambles. High-scoring introductions deploy one of three proven formats:
-                </p>
-                <ul class="text-xs text-slate-600 dark:text-slate-400 space-y-1.5 list-disc list-inside">
-                  <li><strong class="text-slate-800 dark:text-slate-200">Constitutional Hook:</strong> Cite Articles (e.g., Art 21, 39A, 280), Landmark Judgments (Kesavananda, Puttaswamy).</li>
-                  <li><strong class="text-slate-800 dark:text-slate-200">Data &amp; Report Anchor:</strong> Quote official indices (NITI Aayog, NFHS-5, RBI, Economic Survey, IPCC AR6).</li>
-                  <li><strong class="text-slate-800 dark:text-slate-200">Precise Definitional Hook:</strong> Define technical terms concisely with institutional clarity.</li>
-                </ul>
-              </div>
-              <div class="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/20 border border-amber-200/60 dark:border-amber-800/40 text-[11px] text-amber-800 dark:text-amber-300">
-                💡 <strong>Topper Tip:</strong> Restrict the introduction to 25–35 words in 10-markers and 35–45 words in 15-markers.
-              </div>
-            </div>
-
-            <!-- Tier 2 -->
-            <div class="cinematic-atlas-card space-y-3 flex flex-col justify-between">
-              <div class="space-y-3">
-                <div class="flex items-center justify-between">
-                  <div class="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold">
-                    <i data-lucide="layers" class="w-4 h-4"></i>
-                  </div>
-                  <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">70-75% Words</span>
-                </div>
-                <h4 class="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 font-serif">2. Multidimensional Body</h4>
-                <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                  Break down your core thesis into structured, symmetrical subheadings addressing all explicit and implicit demands of the question:
-                </p>
-                <ul class="text-xs text-slate-600 dark:text-slate-400 space-y-1.5 list-disc list-inside">
-                  <li><strong class="text-slate-800 dark:text-slate-200">PESTLE Framework:</strong> Cover Political, Economic, Social, Technological, Legal, and Environmental dimensions.</li>
-                  <li><strong class="text-slate-800 dark:text-slate-200">Stakeholder Mapping:</strong> Delineate citizen, state, judicial, market, and marginalized community angles.</li>
-                  <li><strong class="text-slate-800 dark:text-slate-200">Bullet &amp; Underline Rhythm:</strong> Write crisp 1.5-line bullet points with bold keywords to facilitate rapid visual parsing.</li>
-                </ul>
-              </div>
-              <div class="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200/60 dark:border-emerald-800/40 text-[11px] text-emerald-800 dark:text-emerald-300">
-                🎯 <strong>Subheading Symmetry:</strong> Mirror the exact wording of the question's sub-parts in your section headings.
-              </div>
-            </div>
-
-            <!-- Tier 3 -->
-            <div class="cinematic-atlas-card space-y-3 flex flex-col justify-between">
-              <div class="space-y-3">
-                <div class="flex items-center justify-between">
-                  <div class="w-9 h-9 rounded-xl bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center font-bold">
-                    <i data-lucide="target" class="w-4 h-4"></i>
-                  </div>
-                  <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-sky-500/10 text-sky-600 dark:text-sky-400">10-15% Words</span>
-                </div>
-                <h4 class="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 font-serif">3. Futuristic Conclusion</h4>
-                <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                  Never conclude with mere repetition of arguments. A civil servant's conclusion must project administrative vision, balance, and constitutional optimism:
-                </p>
-                <ul class="text-xs text-slate-600 dark:text-slate-400 space-y-1.5 list-disc list-inside">
-                  <li><strong class="text-slate-800 dark:text-slate-200">The 3W Formula:</strong> Way Forward + World/National Frameworks (Viksit Bharat @ 2047, SDG 2030, Net-Zero 2070).</li>
-                  <li><strong class="text-slate-800 dark:text-slate-200">Committee Roadmaps:</strong> Cite Punchhi Commission, 2nd ARC, or parliamentary panel blueprints.</li>
-                  <li><strong class="text-slate-800 dark:text-slate-200">Constitutional Morality:</strong> Reaffirm fundamental rights, fraternity, and equitable inclusive growth.</li>
-                </ul>
-              </div>
-              <div class="p-2.5 rounded-xl bg-sky-50 dark:bg-sky-950/20 border border-sky-200/60 dark:border-sky-800/40 text-[11px] text-sky-800 dark:text-sky-300">
-                🚀 <strong>Execution Rule:</strong> Always provide 2 actionable policy suggestions before the final visionary line.
-              </div>
-            </div>
-          </div>
-
-          <!-- Directive Decoder Matrix -->
-          <div class="cinematic-atlas-card space-y-4">
-            <div class="space-y-1">
-              <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400 text-xs font-bold uppercase tracking-wider">
-                <i data-lucide="compass" class="w-3.5 h-3.5"></i>
-                <span>Examiner Directive Decoder</span>
-              </div>
-              <h4 class="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100 font-serif">
-                How to Deconstruct UPSC Question Directives Without Losing Marks
-              </h4>
-              <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
-                Misinterpreting the directive verb is the #1 reason candidates with solid knowledge end up scoring 3/10 instead of 6.5/10. Here is how examiners evaluate each key directive:
-              </p>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 pt-2">
-              <!-- Discuss -->
-              <div class="directive-card-3d space-y-1.5">
-                <div class="flex items-center justify-between">
-                  <span class="font-bold text-xs text-amber-600 dark:text-amber-400 font-mono">"DISCUSS"</span>
-                  <span class="text-[10px] px-2 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-300 font-semibold">360° Perspective</span>
-                </div>
-                <p class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed font-medium">Explore all angles, pros and cons, context, and underlying causes. Conclude with a balanced summary.</p>
-                <p class="text-[11px] text-slate-500 dark:text-slate-400"><strong class="text-slate-600 dark:text-slate-300">Common Pitfall:</strong> Writing a one-sided essay without counter-arguments.</p>
-              </div>
-
-              <!-- Critically Analyze -->
-              <div class="directive-card-3d space-y-1.5">
-                <div class="flex items-center justify-between">
-                  <span class="font-bold text-xs text-rose-600 dark:text-rose-400 font-mono">"CRITICALLY ANALYZE"</span>
-                  <span class="text-[10px] px-2 py-0.5 rounded bg-rose-500/15 text-rose-600 dark:text-rose-300 font-semibold">Deconstruct &amp; Judge</span>
-                </div>
-                <p class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed font-medium">Break into components; assess strengths and fatal limitations with empirical data before giving a justified verdict.</p>
-                <p class="text-[11px] text-slate-500 dark:text-slate-400"><strong class="text-slate-600 dark:text-slate-300">Common Pitfall:</strong> Pure criticism without recognizing progressive achievements.</p>
-              </div>
-
-              <!-- Elucidate -->
-              <div class="directive-card-3d space-y-1.5">
-                <div class="flex items-center justify-between">
-                  <span class="font-bold text-xs text-sky-600 dark:text-sky-400 font-mono">"ELUCIDATE / CLARIFY"</span>
-                  <span class="text-[10px] px-2 py-0.5 rounded bg-sky-500/15 text-sky-600 dark:text-sky-300 font-semibold">Illustrate with Clarity</span>
-                </div>
-                <p class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed font-medium">Make a complex idea crystal clear using facts, cause-and-effect reasoning, and contemporary Indian examples.</p>
-                <p class="text-[11px] text-slate-500 dark:text-slate-400"><strong class="text-slate-600 dark:text-slate-300">Common Pitfall:</strong> Abstract theoretical philosophical rambling without concrete illustrations.</p>
-              </div>
-
-              <!-- Examine -->
-              <div class="directive-card-3d space-y-1.5">
-                <div class="flex items-center justify-between">
-                  <span class="font-bold text-xs text-emerald-600 dark:text-emerald-400 font-mono">"EXAMINE / PROBE"</span>
-                  <span class="text-[10px] px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 font-semibold">Forensic Inquiry</span>
-                </div>
-                <p class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed font-medium">Investigate facts with forensic rigor; dissect institutional bottlenecks, implementation gaps, and root causes.</p>
-                <p class="text-[11px] text-slate-500 dark:text-slate-400"><strong class="text-slate-600 dark:text-slate-300">Common Pitfall:</strong> Superficial narrative without institutional or statutory depth.</p>
-              </div>
-
-              <!-- Evaluate -->
-              <div class="directive-card-3d space-y-1.5">
-                <div class="flex items-center justify-between">
-                  <span class="font-bold text-xs text-purple-600 dark:text-purple-400 font-mono">"EVALUATE / ASSESS"</span>
-                  <span class="text-[10px] px-2 py-0.5 rounded bg-purple-500/15 text-purple-600 dark:text-purple-300 font-semibold">Measure Outcomes</span>
-                </div>
-                <p class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed font-medium">Measure real-world outcomes against intended statutory or policy objectives using quantitative KPI benchmarks.</p>
-                <p class="text-[11px] text-slate-500 dark:text-slate-400"><strong class="text-slate-600 dark:text-slate-300">Common Pitfall:</strong> Describing the scheme features instead of assessing its impact.</p>
-              </div>
-
-              <!-- Comment -->
-              <div class="directive-card-3d space-y-1.5">
-                <div class="flex items-center justify-between">
-                  <span class="font-bold text-xs text-amber-600 dark:text-amber-400 font-mono">"COMMENT"</span>
-                  <span class="text-[10px] px-2 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-300 font-semibold">Informed Stance</span>
-                </div>
-                <p class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed font-medium">State your informed viewpoint on the proposition, backing every stance with statutory provisions and administrative facts.</p>
-                <p class="text-[11px] text-slate-500 dark:text-slate-400"><strong class="text-slate-600 dark:text-slate-300">Common Pitfall:</strong> Emotional or biased editorializing without policy grounding.</p>
-              </div>
-            </div>
-          </div>
-
-          <!-- Value Addition through Visual Schematics -->
-          <div class="cinematic-atlas-card space-y-4">
-            <div class="flex items-center gap-2">
-              <div class="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center font-bold">
-                <i data-lucide="pen-tool" class="w-4 h-4"></i>
-              </div>
-              <h4 class="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100 font-serif">
-                Visual Schematics &amp; Space Economy: The 1.5-Mark Advantage
-              </h4>
-            </div>
-            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-              In a paper where 15,000 aspirants write similar textbook points, visual aids communicate mastery in seconds and relieve examiner fatigue. Integrating 1 to 2 micro-schematics per answer consistently yields an extra 1 to 1.5 marks:
-            </p>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              <div class="directive-card-3d space-y-1">
-                <div class="flex items-center gap-1.5 text-xs font-bold text-slate-900 dark:text-slate-100">
-                  <i data-lucide="compass" class="w-3.5 h-3.5 text-amber-500"></i>
-                  <span>India Micro-Maps</span>
-                </div>
-                <p class="text-[11px] text-slate-600 dark:text-slate-400">Essential for Geography (Monsoon winds, resource belts), Internal Security (Red Corridor, border chokepoints), and Infrastructure corridors.</p>
-              </div>
-              <div class="directive-card-3d space-y-1">
-                <div class="flex items-center gap-1.5 text-xs font-bold text-slate-900 dark:text-slate-100">
-                  <i data-lucide="layers" class="w-3.5 h-3.5 text-emerald-500"></i>
-                  <span>Hub-and-Spoke Cycles</span>
-                </div>
-                <p class="text-[11px] text-slate-600 dark:text-slate-400">Perfect for multi-factor issues (Vicious cycle of poverty, climate vulnerability feedback loops, MSME bottlenecks).</p>
-              </div>
-              <div class="directive-card-3d space-y-1">
-                <div class="flex items-center gap-1.5 text-xs font-bold text-slate-900 dark:text-slate-100">
-                  <i data-lucide="bar-chart-2" class="w-3.5 h-3.5 text-sky-500"></i>
-                  <span>Comparative Matrices</span>
-                </div>
-                <p class="text-[11px] text-slate-600 dark:text-slate-400">Use 2-column or 3-column tables for Parliamentary vs Presidential systems, Direct vs Indirect taxes, or ethical options in Case Studies.</p>
-              </div>
-              <div class="directive-card-3d space-y-1">
-                <div class="flex items-center gap-1.5 text-xs font-bold text-slate-900 dark:text-slate-100">
-                  <i data-lucide="shield-check" class="w-3.5 h-3.5 text-purple-500"></i>
-                  <span>QCAB Margin Discipline</span>
-                </div>
-                <p class="text-[11px] text-slate-600 dark:text-slate-400">Respect the 2.5cm ruled margins strictly. Writing across margins invites negative penalty marks and disrupts scanner readability.</p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Pillar 4: FAQs -->
-          </div>
-        </details>
-
-
-        <!-- Module 05 Drawer -->
-        <details class="editorial-compendium-drawer" id="drawerModule5">
-          <summary>
-            <div class="flex items-center gap-3 text-left">
-              <span class="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center text-xs font-mono font-bold shrink-0">05</span>
-              <div>
-                <h3 class="text-sm sm:text-base font-serif font-bold text-slate-900 dark:text-white">
-                  Frequently Asked Questions • Mains Answer Writing & Copy Diagnostics
-                </h3>
-                <p class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block">
-                  Official FAQ structured schema for syllabus coverage, evaluation security, and scoring.
-                </p>
-              </div>
-            </div>
-            <i data-lucide="chevron-down" class="drawer-chevron w-5 h-5 text-slate-400 shrink-0"></i>
-          </summary>
-          <div class="drawer-content pt-4">
 <div id="faqSection" class="scroll-mt-24 space-y-6 pt-4">
           <div class="space-y-2 max-w-3xl">
             <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 text-xs font-bold uppercase tracking-wider">
@@ -2392,176 +1009,56 @@
 
       </article>
 
-      <!-- ================================================================= -->
-      <!-- 🛡️ TRANSPARENCY, COMMUNITY & TRUST HUB (Landing Page Quick Cards) -->
-      <!-- ================================================================= -->
-          </div>
-        </details>
-
-</div>
-
-<section id="trustAndLegalSection" class="cm-deferred-section w-full pt-4 pb-4 text-left space-y-6">
-        <div class="space-y-1.5">
-          <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-xs font-semibold">
-            <i data-lucide="shield" class="w-3.5 h-3.5 text-amber-500"></i>
-            <span>Platform Transparency &amp; Community</span>
-          </div>
-          <h3 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100 font-serif">
-            Built for Aspirants, Backed by Transparency
-          </h3>
-          <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
-            Dedicated resources, policies, and channels designed to keep your UPSC preparation secure, authentic, and supported.
-          </p>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <!-- Card 1: About Us -->
-          <a href="/about-us" class="group p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-amber-500/50 hover:shadow-md transition space-y-2.5 flex flex-col justify-between">
-            <div class="space-y-2">
-              <div class="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center font-bold group-hover:scale-105 transition-transform">
-                <i data-lucide="info" class="w-4 h-4"></i>
-              </div>
-              <h4 class="text-sm font-bold text-slate-900 dark:text-white group-hover:text-amber-500 transition-colors">About Us</h4>
-              <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                Learn about our mission to democratize UPSC answer evaluation with 15 free daily copies and instant multimodal AI.
-              </p>
+<section id="trustAndLegalSection" class="cm-deferred-section w-full pt-2 pb-16 md:pb-6 text-left space-y-4">
+        <!-- Unified 4-Column Editorial Footer Directory -->
+        <div class="p-5 sm:p-7 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 cm-card-surface space-y-6">
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-6 text-xs">
+            <div class="space-y-2.5">
+              <div class="font-mono font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400 text-[11px]">Mains Studio</div>
+              <ul class="space-y-1.5 text-slate-600 dark:text-slate-400">
+                <li><button type="button" onclick="window.scrollToEvaluation()" class="hover:text-amber-500 transition cursor-pointer">Evaluate Copy (15 Free/Day)</button></li>
+                <li><button type="button" onclick="window.trySampleEvaluationDemo()" class="hover:text-amber-500 transition cursor-pointer">GS-1 Live Sample Copy</button></li>
+                <li><a href="/mains-guide" class="hover:text-amber-500 transition">5-Dimension Rubric Guide</a></li>
+              </ul>
             </div>
-            <div class="flex items-center text-xs font-semibold text-amber-600 dark:text-amber-400 pt-2">
-              <span>Read Our Mission</span>
-              <i data-lucide="arrow-right" class="w-3.5 h-3.5 ml-1 group-hover:translate-x-1 transition-transform"></i>
+            <div class="space-y-2.5">
+              <div class="font-mono font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 text-[11px]">Prelims Tools</div>
+              <ul class="space-y-1.5 text-slate-600 dark:text-slate-400">
+                <li><a href="/prelims/pyqs" class="hover:text-emerald-500 transition">16-Year PYQ Vault (2011–2026)</a></li>
+                <li><a href="/prelims/csat" class="hover:text-emerald-500 transition">CSAT 66.67 Cutoff Calculator</a></li>
+                <li><a href="/prelims/mock-tests" class="hover:text-emerald-500 transition">Adaptive Mock Generator</a></li>
+                <li><a href="/prelims/cutoff-calculator" class="hover:text-emerald-500 transition">Negative Marking EV Matrix</a></li>
+              </ul>
             </div>
-          </a>
-
-          <!-- Card 2: Contact Us -->
-          <a href="/contact-us" class="group p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-amber-500/50 hover:shadow-md transition space-y-2.5 flex flex-col justify-between">
-            <div class="space-y-2">
-              <div class="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold group-hover:scale-105 transition-transform">
-                <i data-lucide="mail" class="w-4 h-4"></i>
-              </div>
-              <h4 class="text-sm font-bold text-slate-900 dark:text-white group-hover:text-amber-500 transition-colors">Contact Us</h4>
-              <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                Submit questions, feedback, or bug reports. Our team reviews every message and responds within 24 hours.
-              </p>
+            <div class="space-y-2.5">
+              <div class="font-mono font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400 text-[11px]">PYQ Subject Hubs</div>
+              <ul class="space-y-1.5 text-slate-600 dark:text-slate-400">
+                <li><a href="/prelims/polity" class="hover:text-sky-500 transition">Indian Polity PYQs</a></li>
+                <li><a href="/prelims/economy" class="hover:text-sky-500 transition">Indian Economy PYQs</a></li>
+                <li><a href="/prelims/environment" class="hover:text-sky-500 transition">Environment &amp; Ecology PYQs</a></li>
+                <li><a href="/prelims/history" class="hover:text-sky-500 transition">History &amp; Culture PYQs</a></li>
+                <li><a href="/prelims/geography" class="hover:text-sky-500 transition">Geography PYQs</a></li>
+                <li><a href="/prelims/science-and-tech" class="hover:text-sky-500 transition">Science &amp; Tech PYQs</a></li>
+              </ul>
             </div>
-            <div class="flex items-center text-xs font-semibold text-emerald-600 dark:text-emerald-400 pt-2">
-              <span>Get in Touch</span>
-              <i data-lucide="arrow-right" class="w-3.5 h-3.5 ml-1 group-hover:translate-x-1 transition-transform"></i>
-            </div>
-          </a>
-
-          <!-- Card 3: Privacy Policy -->
-          <a href="/privacy-policy" class="group p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-amber-500/50 hover:shadow-md transition space-y-2.5 flex flex-col justify-between">
-            <div class="space-y-2">
-              <div class="w-9 h-9 rounded-xl bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center font-bold group-hover:scale-105 transition-transform">
-                <i data-lucide="shield-check" class="w-4 h-4"></i>
-              </div>
-              <h4 class="text-sm font-bold text-slate-900 dark:text-white group-hover:text-amber-500 transition-colors">Privacy Policy</h4>
-              <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                How we protect your answer copies, locker history, and account data with zero third-party commercial selling.
-              </p>
-            </div>
-            <div class="flex items-center text-xs font-semibold text-sky-600 dark:text-sky-400 pt-2">
-              <span>View Privacy Policy</span>
-              <i data-lucide="arrow-right" class="w-3.5 h-3.5 ml-1 group-hover:translate-x-1 transition-transform"></i>
-            </div>
-          </a>
-
-          <!-- Card 4: Terms and Conditions -->
-          <a href="/terms-and-conditions" class="group p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-amber-500/50 hover:shadow-md transition space-y-2.5 flex flex-col justify-between">
-            <div class="space-y-2">
-              <div class="w-9 h-9 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center font-bold group-hover:scale-105 transition-transform">
-                <i data-lucide="file-text" class="w-4 h-4"></i>
-              </div>
-              <h4 class="text-sm font-bold text-slate-900 dark:text-white group-hover:text-amber-500 transition-colors">Terms &amp; Conditions</h4>
-              <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                User guidelines, educational AI estimation disclaimers, and 15 free daily copies fair-use rules.
-              </p>
-            </div>
-            <div class="flex items-center text-xs font-semibold text-purple-600 dark:text-purple-400 pt-2">
-              <span>Read Terms</span>
-              <i data-lucide="arrow-right" class="w-3.5 h-3.5 ml-1 group-hover:translate-x-1 transition-transform"></i>
-            </div>
-          </a>
-        </div>
-
-        <!-- Trust, Integrity & Independent Examination Disclaimer Notice -->
-        <div class="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4 shadow-xs">
-          <div class="flex items-center gap-2">
-            <span class="w-7 h-7 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 flex items-center justify-center shrink-0">
-              <i data-lucide="shield-alert" class="w-4 h-4"></i>
-            </span>
-            <h4 class="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-slate-100 font-mono">
-              Independent Practice Disclaimer &amp; Evaluator Integrity Notice
-            </h4>
-          </div>
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-            <div class="space-y-1">
-              <h5 class="font-bold text-slate-900 dark:text-slate-200 flex items-center gap-1.5">
-                <i data-lucide="building" class="w-3.5 h-3.5 text-amber-500 shrink-0"></i>
-                <span>No Official UPSC Affiliation</span>
-              </h5>
-              <p>
-                Cooked Mains is an independent self-study platform. It is <strong>not affiliated with, endorsed, authorized, or sponsored by the Union Public Service Commission (UPSC)</strong> or any government ministry. Official examination standards and notifications are published solely by the UPSC at <a href="https://upsc.gov.in" target="_blank" rel="noopener noreferrer" class="text-amber-600 dark:text-amber-400 underline hover:no-underline font-mono">upsc.gov.in</a>.
-              </p>
-            </div>
-            <div class="space-y-1">
-              <h5 class="font-bold text-slate-900 dark:text-slate-200 flex items-center gap-1.5">
-                <i data-lucide="scale" class="w-3.5 h-3.5 text-emerald-500 shrink-0"></i>
-                <span>Simulated Practice Benchmarks</span>
-              </h5>
-              <p>
-                All rubric scores, marks deltas, and margin remarks are illustrative educational estimates for self-study feedback. They do not constitute official marks, percentile predictions, or guarantees of selection in the Civil Services Examination.
-              </p>
-            </div>
-            <div class="space-y-1">
-              <h5 class="font-bold text-slate-900 dark:text-slate-200 flex items-center gap-1.5">
-                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-sky-500 shrink-0"></i>
-                <span>Calibrated AI Feedback</span>
-              </h5>
-              <p>
-                Evaluations use vision and language models calibrated against a 5-dimension academic rubric. Automated evaluations are designed to support self-guided practice and should be used alongside personal syllabus study and answer revision.
-              </p>
+            <div class="space-y-2.5">
+              <div class="font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 text-[11px]">Platform &amp; Legal</div>
+              <ul class="space-y-1.5 text-slate-600 dark:text-slate-400">
+                <li><a href="/prelims" class="hover:text-amber-500 transition">Prelims Command Center</a></li>
+                <li><a href="/about-us" class="hover:text-amber-500 transition">About CookedMains</a></li>
+                <li><a href="/contact-us" class="hover:text-amber-500 transition">Contact &amp; Support</a></li>
+                <li><button type="button" onclick="window.openQuickFeedbackModal()" class="hover:text-amber-500 transition cursor-pointer">Send Feedback</button></li>
+                <li><a href="/privacy-policy" class="hover:text-amber-500 transition">Privacy</a> · <a href="/terms-and-conditions" class="hover:text-amber-500 transition">Terms</a></li>
+              </ul>
             </div>
           </div>
-        </div>
-        <!-- Prelims & Mains Quick Directory (SEO Internal Link Equity) -->
-        <div class="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 grid grid-cols-2 md:grid-cols-4 gap-5 text-xs">
-          <div class="space-y-2">
-            <div class="font-mono font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400 text-[11px]">Mains Studio</div>
-            <ul class="space-y-1.5 text-slate-600 dark:text-slate-400">
-              <li><button type="button" onclick="window.scrollToEvaluation()" class="hover:text-amber-500 transition cursor-pointer">Evaluate Copy (15 Free/Day)</button></li>
-              <li><button type="button" onclick="window.trySampleEvaluationDemo()" class="hover:text-amber-500 transition cursor-pointer">GS-2 Live Sample Copy</button></li>
-              <li><a href="#mainsAnswerWritingGuide" onclick="window.navigateToLandingSection('mainsAnswerWritingGuide', event); return false;" class="hover:text-amber-500 transition">5-Dimension Rubric Guide</a></li>
-            </ul>
-          </div>
-          <div class="space-y-2">
-            <div class="font-mono font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 text-[11px]">Prelims Tools</div>
-            <ul class="space-y-1.5 text-slate-600 dark:text-slate-400">
-              <li><a href="/prelims/pyqs" class="hover:text-emerald-500 transition">16-Year PYQ Vault (2011–2026)</a></li>
-              <li><a href="/prelims/csat" class="hover:text-emerald-500 transition">CSAT 66.67 Cutoff Calculator</a></li>
-              <li><a href="/prelims/mock-tests" class="hover:text-emerald-500 transition">Adaptive Mock Generator</a></li>
-              <li><a href="/prelims/cutoff-calculator" class="hover:text-emerald-500 transition">Negative Marking EV Matrix</a></li>
-            </ul>
-          </div>
-          <div class="space-y-2">
-            <div class="font-mono font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400 text-[11px]">PYQ Subject Hubs</div>
-            <ul class="space-y-1.5 text-slate-600 dark:text-slate-400">
-              <li><a href="/prelims/polity" class="hover:text-sky-500 transition">Indian Polity PYQs</a></li>
-              <li><a href="/prelims/economy" class="hover:text-sky-500 transition">Indian Economy PYQs</a></li>
-              <li><a href="/prelims/environment" class="hover:text-sky-500 transition">Environment &amp; Ecology PYQs</a></li>
-              <li><a href="/prelims/history" class="hover:text-sky-500 transition">History &amp; Culture PYQs</a></li>
-              <li><a href="/prelims/geography" class="hover:text-sky-500 transition">Geography PYQs</a></li>
-              <li><a href="/prelims/science-and-tech" class="hover:text-sky-500 transition">Science &amp; Tech PYQs</a></li>
-            </ul>
-          </div>
-          <div class="space-y-2">
-            <div class="font-mono font-bold uppercase tracking-wider text-purple-600 dark:text-purple-400 text-[11px]">Platform</div>
-            <ul class="space-y-1.5 text-slate-600 dark:text-slate-400">
-              <li><a href="/prelims" class="hover:text-purple-500 transition">Prelims Command Center</a></li>
-              <li><a href="/about-us" class="hover:text-purple-500 transition">About CookedMains</a></li>
-              <li><a href="/contact-us" class="hover:text-purple-500 transition">Contact &amp; Support</a></li>
-              <li><a href="/privacy-policy" class="hover:text-purple-500 transition">Privacy Policy</a></li>
-            </ul>
+
+          <!-- Concise Independent Practice Notice -->
+          <div class="pt-4 border-t border-slate-200/80 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+            <p>
+              Independent self-study platform — <strong>not affiliated with UPSC</strong> (<a href="https://upsc.gov.in" target="_blank" rel="noopener noreferrer" class="text-amber-600 dark:text-amber-400 hover:underline font-mono">upsc.gov.in</a>). Scores are AI-calibrated practice benchmarks.
+            </p>
+            <span class="font-mono shrink-0">© 2026 CookedMains</span>
           </div>
         </div>
       </section>
