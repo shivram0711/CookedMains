@@ -543,7 +543,10 @@ async def about_us_page():
 @app.api_route("/mains-guide", methods=["GET", "HEAD"])
 @app.api_route("/mains-guide.html", methods=["GET", "HEAD"])
 async def mains_guide_page():
-    return FileResponse(os.path.join(os.path.dirname(__file__), "static", "mains-guide.html"))
+    return FileResponse(
+        os.path.join(os.path.dirname(__file__), "static", "mains-guide.html"),
+        headers={"Cache-Control": "no-cache, no-store, must-revalidate"}
+    )
 
 @app.api_route("/privacy-policy", methods=["GET", "HEAD"])
 @app.api_route("/privacy-policy.html", methods=["GET", "HEAD"])

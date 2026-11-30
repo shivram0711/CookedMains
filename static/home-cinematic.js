@@ -8,12 +8,12 @@
 
   const stageWrap = document.getElementById('cinematicStageWrap');
   const viewport = document.getElementById('cinematicDeskViewport');
-  if (!stageWrap || !viewport) return;
 
   // Media Queries for Capabilities and Preferences
   const finePointerQuery = window.matchMedia('(pointer: fine)');
   const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 
+  if (stageWrap && viewport) {
   function isTiltEligible() {
     // 1. Must NOT request reduced motion
     if (reducedMotionQuery.matches) return false;
@@ -123,6 +123,7 @@
   // Bind to hero viewport
   viewport.addEventListener('pointermove', handlePointerMove, { passive: true });
   viewport.addEventListener('pointerleave', handlePointerLeave, { passive: true });
+  }
 
   // Phase 2: Scroll Storytelling Intersection Observer
   function initScrollStory() {
