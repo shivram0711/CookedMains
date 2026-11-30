@@ -5166,131 +5166,158 @@
     </div>
   </div>
 
-  <!-- 1. Aspirant Authentication / Sign-In Modal (Oxford Imperial Cadet Portal Pass) -->
-  <div id="authModal" class="fixed inset-0 z-[60] bg-slate-950/85 backdrop-blur-md hidden items-center justify-center p-3 sm:p-4 overflow-y-auto animate-fade-in" role="dialog" aria-modal="true">
-    <div class="bg-slate-900/95 border border-amber-500/35 rounded-3xl max-w-lg w-full max-h-[92vh] overflow-y-auto p-5 sm:p-7 shadow-2xl shadow-amber-500/10 space-y-4 relative my-auto">
-      <!-- Top Bar: Go Back & Close Buttons -->
-      <div class="flex items-center justify-between">
-        <button id="authGoBackBtn" type="button" onclick="window.closeAuthModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white text-xs font-bold border border-slate-700 transition cursor-pointer shadow-xs">
-          <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
-          <span>Go Back</span>
-        </button>
-        <button id="closeAuthModalBtn" type="button" onclick="window.closeAuthModal()" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-rose-500/20 text-slate-300 hover:text-rose-300 text-xs font-bold border border-slate-700 hover:border-rose-500/40 transition cursor-pointer shadow-xs" title="Cancel & Close">
-          <i data-lucide="x" class="w-4 h-4"></i>
-          <span>Cancel</span>
-        </button>
-      </div>
+  <!-- 1. Aspirant Authentication / Sign-In Modal (Executive Split-Pane Cadet Pass) -->
+  <div id="authModal" class="fixed inset-0 z-[60] bg-slate-950/80 backdrop-blur-md hidden items-center justify-center p-3 sm:p-5 overflow-y-auto animate-fade-in" role="dialog" aria-modal="true">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-3xl w-full overflow-hidden shadow-2xl shadow-slate-950/50 relative my-auto grid grid-cols-1 md:grid-cols-12">
+      <!-- Left Editorial Brand Column -->
+      <div class="md:col-span-5 bg-slate-950 text-white p-6 sm:p-7 flex flex-col justify-between relative overflow-hidden border-b md:border-b-0 md:border-r border-slate-800">
+        <div class="absolute -top-20 -left-20 w-56 h-56 rounded-full bg-amber-500/15 blur-3xl pointer-events-none"></div>
+        <div class="absolute -bottom-24 -right-16 w-56 h-56 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none"></div>
 
-      <!-- Header & Cadet Accreditation Badge -->
-      <div class="text-center space-y-2 pt-0.5">
-        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 text-[10px] font-bold font-mono tracking-wider uppercase">
-          <i data-lucide="shield-check" class="w-3 h-3 text-amber-400"></i>
-          <span>Cadet Portal • Instant 1-Click Access</span>
-        </div>
-
-        <div class="flex items-center justify-center pt-1">
-          <div class="h-12 sm:h-14 w-auto flex items-center justify-center">
-            <img src="/static/brand_logo_light.png" alt="Cooked Mains" class="brand-logo-light h-full w-auto object-contain">
-            <img src="/static/brand_logo_dark.png" alt="Cooked Mains" class="brand-logo-dark h-full w-auto object-contain">
-          </div>
-        </div>
-
-        <h3 class="text-xl sm:text-2xl font-bold text-white font-serif tracking-tight">Welcome to Cooked Mains</h3>
-        <p class="text-xs text-slate-300 leading-relaxed max-w-sm mx-auto">
-          Practice daily with specialized UPSC Mains AI copy evaluation, including <strong class="text-amber-400">15 Free Evaluations &amp; 5 Rewrites</strong> every single day.
-        </p>
-
-        <!-- Trust Checklist Strip -->
-        <div class="grid grid-cols-3 gap-1.5 pt-2 text-[10.5px] font-semibold text-slate-300">
-          <div class="p-1.5 rounded-lg bg-slate-950/80 border border-slate-800 flex items-center justify-center gap-1 text-emerald-400">
-            <i data-lucide="check-circle-2" class="w-3 h-3 shrink-0"></i>
-            <span class="text-slate-300">15 Free Daily</span>
-          </div>
-          <div class="p-1.5 rounded-lg bg-slate-950/80 border border-slate-800 flex items-center justify-center gap-1 text-emerald-400">
-            <i data-lucide="check-circle-2" class="w-3 h-3 shrink-0"></i>
-            <span class="text-slate-300">Red-Pen Margin</span>
-          </div>
-          <div class="p-1.5 rounded-lg bg-slate-950/80 border border-slate-800 flex items-center justify-center gap-1 text-emerald-400">
-            <i data-lucide="check-circle-2" class="w-3 h-3 shrink-0"></i>
-            <span class="text-slate-300">Cloud Locker</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Contextual Intent Banner -->
-      <div id="authIntentAlert" class="hidden p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-300 flex items-center gap-2">
-        <i data-lucide="info" class="w-4 h-4 text-amber-400 shrink-0"></i>
-        <span id="authIntentAlertText">Sign in or create an account to access free daily answer evaluations.</span>
-      </div>
-
-      <!-- Quick 1-Click Google Sign In (Primary Action) -->
-      <button id="googleSignInBtn" type="button" class="w-full py-3 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-950 font-extrabold text-xs sm:text-sm shadow-xl transition flex items-center justify-center space-x-3 active:scale-95 cursor-pointer border border-slate-200">
-        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24">
-          <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-          <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-          <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
-          <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
-        </svg>
-        <span>Continue with Google (1-Click Login)</span>
-      </button>
-
-      <div class="flex items-center space-x-2 text-[10px] font-mono text-slate-500 uppercase tracking-wider">
-        <div class="flex-1 h-px bg-slate-800"></div>
-        <span>Or Continue With Email ID</span>
-        <div class="flex-1 h-px bg-slate-800"></div>
-      </div>
-
-      <!-- Email / Name / Password Sign-In & Register Form -->
-      <form id="authForm" class="space-y-3">
-        <!-- Mode Switcher: Sign In vs Create New Account -->
-        <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-950 border border-slate-800">
-          <button type="button" id="authTabLoginBtn" onclick="window.setAuthFormMode('login')" class="py-1.5 rounded-lg text-xs font-extrabold bg-amber-500 text-slate-950 shadow transition cursor-pointer">
-            Sign In (Existing ID)
-          </button>
-          <button type="button" id="authTabRegisterBtn" onclick="window.setAuthFormMode('register')" class="py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition cursor-pointer">
-            Create New Account
-          </button>
-        </div>
-
-        <input type="hidden" id="authModeInput" value="login">
-
-        <div id="authFormError" class="hidden p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/40 text-[11px] text-rose-300 font-medium flex items-center gap-2">
-          <i data-lucide="alert-circle" class="w-4 h-4 text-rose-400 shrink-0"></i>
-          <span id="authFormErrorText">Incorrect password. Please try again.</span>
-        </div>
-
-        <div id="authNameFieldWrap" class="hidden">
-          <label class="block text-[11px] font-semibold text-slate-300 mb-1">Aspirant Full Name</label>
-          <input type="text" id="authNameInput" placeholder="e.g. Priya Sharma" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500">
-        </div>
-
-        <div>
-          <label class="block text-[11px] font-semibold text-slate-300 mb-1">Gmail / Email Address</label>
-          <input type="email" id="authEmailInput" required placeholder="aspirant@gmail.com" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500">
-        </div>
-
-        <div>
-          <div class="flex items-center justify-between mb-1">
-            <label id="authPasswordLabel" class="block text-[11px] font-semibold text-slate-300">Account Password</label>
-            <span class="text-[10px] text-amber-400/90 font-mono">Protects your Answer Locker</span>
-          </div>
-          <div class="relative">
-            <input type="password" id="authPasswordInput" required minlength="4" placeholder="Enter password (min 4 chars)" class="w-full bg-slate-950 border border-slate-800 rounded-xl pl-3.5 pr-16 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500">
-            <button type="button" onclick="const p=document.getElementById('authPasswordInput');if(p){p.type=p.type==='password'?'text':'password';this.textContent=p.type==='password'?'Show':'Hide';}" class="absolute right-2.5 top-1/2 -translate-y-1/2 px-2 py-1 rounded-md bg-slate-900 hover:bg-slate-800 text-[10px] font-semibold text-slate-400 hover:text-amber-400 transition cursor-pointer">
-              Show
+        <div class="relative z-10 space-y-5">
+          <div class="flex items-center justify-between">
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[10px] font-bold font-mono tracking-wider uppercase">
+              <i data-lucide="shield-check" class="w-3 h-3 text-amber-400"></i>
+              <span>Cadet Pass</span>
+            </div>
+            <button id="authGoBackBtn" type="button" onclick="window.closeAuthModal()" class="md:hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 text-[11px] font-semibold">
+              <i data-lucide="arrow-left" class="w-3 h-3"></i>
+              <span>Back</span>
             </button>
           </div>
+
+          <div class="flex items-center gap-3">
+            <img src="/static/brand_logo_dark.png" alt="Cooked Mains" class="h-11 w-auto object-contain shrink-0">
+            <div>
+              <h3 class="text-lg font-extrabold tracking-tight text-white leading-tight">Cooked <span class="text-amber-400">Mains</span></h3>
+              <p class="text-[10px] font-mono uppercase tracking-widest text-amber-400/90">UPSC Examiner Desk</p>
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <h4 class="text-xl font-bold font-serif text-white leading-snug">Your Daily Mains &amp; Prelims Command Center.</h4>
+            <p class="text-xs text-slate-400 leading-relaxed">
+              Instant line-by-line answer copy grading calibrated to the real UPSC bell curve.
+            </p>
+          </div>
+
+          <div class="space-y-2.5 pt-1 text-xs">
+            <div class="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-900/90 border border-slate-800/90">
+              <div class="w-7 h-7 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+              </div>
+              <div>
+                <div class="font-bold text-slate-100 text-[11.5px]">15 Free Daily Evaluations</div>
+                <div class="text-[10px] text-slate-400">+ 5 Rewrites every single day</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-900/90 border border-slate-800/90">
+              <div class="w-7 h-7 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center shrink-0">
+                <i data-lucide="pen-tool" class="w-3.5 h-3.5"></i>
+              </div>
+              <div>
+                <div class="font-bold text-slate-100 text-[11.5px]">Red-Pen Margin Critique</div>
+                <div class="text-[10px] text-slate-400">5-dimension UPSC rubric &amp; topper model</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-900/90 border border-slate-800/90">
+              <div class="w-7 h-7 rounded-lg bg-sky-500/15 text-sky-400 flex items-center justify-center shrink-0">
+                <i data-lucide="cloud" class="w-3.5 h-3.5"></i>
+              </div>
+              <div>
+                <div class="font-bold text-slate-100 text-[11.5px]">Permanent Cloud Locker</div>
+                <div class="text-[10px] text-slate-400">Syncs Mains copies &amp; Prelims PYQs</div>
+              </div>
+            </div>
+          </div>
         </div>
 
-        <div class="grid grid-cols-3 gap-2 pt-1">
-          <button type="button" onclick="window.closeAuthModal()" class="col-span-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs border border-slate-700 transition cursor-pointer">
-            Cancel
-          </button>
-          <button type="submit" id="authSubmitBtn" class="col-span-2 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs shadow-sm border border-amber-400/40 transition active:scale-95 cursor-pointer">
-            Sign In to My Account
+        <div class="relative z-10 hidden md:flex items-center justify-between pt-5 mt-5 border-t border-slate-800/80 text-[10px] text-slate-400 font-mono">
+          <span>🔒 Encrypted Vault</span>
+          <span class="text-emerald-400">100% Free Access</span>
+        </div>
+      </div>
+
+      <!-- Right Authentication Form Column -->
+      <div class="md:col-span-7 p-5 sm:p-7 flex flex-col justify-center space-y-4 bg-white dark:bg-slate-900">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white tracking-tight">Welcome Back, Aspirant</h3>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Sign in to unlock your Answer Locker &amp; daily evaluations</p>
+          </div>
+          <button id="closeAuthModalBtn" type="button" onclick="window.closeAuthModal()" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-rose-500/15 text-slate-500 hover:text-rose-500 transition cursor-pointer" title="Close">
+            <i data-lucide="x" class="w-4 h-4"></i>
           </button>
         </div>
-      </form>
+
+        <!-- Contextual Intent Banner -->
+        <div id="authIntentAlert" class="hidden p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-700 dark:text-amber-300 flex items-center gap-2">
+          <i data-lucide="info" class="w-4 h-4 text-amber-500 shrink-0"></i>
+          <span id="authIntentAlertText">Sign in or create an account to access free daily answer evaluations.</span>
+        </div>
+
+        <!-- Quick 1-Click Google Sign In -->
+        <button id="googleSignInBtn" type="button" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 dark:bg-white hover:bg-slate-800 dark:hover:bg-slate-100 text-white dark:text-slate-950 font-bold text-xs sm:text-sm shadow-lg transition flex items-center justify-center space-x-2.5 active:scale-[0.98] cursor-pointer border border-slate-800 dark:border-slate-200">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24">
+            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+          </svg>
+          <span>Continue with Google (1-Click)</span>
+        </button>
+
+        <div class="flex items-center space-x-2 text-[10px] font-mono text-slate-400 uppercase tracking-wider">
+          <div class="flex-1 h-px bg-slate-200 dark:bg-slate-800"></div>
+          <span>Or With Email</span>
+          <div class="flex-1 h-px bg-slate-200 dark:bg-slate-800"></div>
+        </div>
+
+        <!-- Email / Name / Password Form -->
+        <form id="authForm" class="space-y-3">
+          <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+            <button type="button" id="authTabLoginBtn" onclick="window.setAuthFormMode('login')" class="py-1.5 rounded-lg text-xs font-extrabold bg-amber-500 text-slate-950 shadow-xs transition cursor-pointer">
+              Sign In
+            </button>
+            <button type="button" id="authTabRegisterBtn" onclick="window.setAuthFormMode('register')" class="py-1.5 rounded-lg text-xs font-bold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer">
+              Create Account
+            </button>
+          </div>
+
+          <input type="hidden" id="authModeInput" value="login">
+
+          <div id="authFormError" class="hidden p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-[11px] text-rose-600 dark:text-rose-300 font-medium flex items-center gap-2">
+            <i data-lucide="alert-circle" class="w-4 h-4 text-rose-500 shrink-0"></i>
+            <span id="authFormErrorText">Incorrect password. Please try again.</span>
+          </div>
+
+          <div id="authNameFieldWrap" class="hidden">
+            <label class="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">Full Name</label>
+            <input type="text" id="authNameInput" placeholder="e.g. Priya Sharma" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3.5 py-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 transition">
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">Email Address</label>
+            <input type="email" id="authEmailInput" required placeholder="aspirant@gmail.com" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3.5 py-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 transition">
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label id="authPasswordLabel" class="block text-[11px] font-semibold text-slate-700 dark:text-slate-300">Password</label>
+              <span class="text-[10px] text-amber-600 dark:text-amber-400 font-mono">Protects your Locker</span>
+            </div>
+            <div class="relative">
+              <input type="password" id="authPasswordInput" required minlength="4" placeholder="Enter password (min 4 chars)" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl pl-3.5 pr-16 py-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 transition">
+              <button type="button" onclick="const p=document.getElementById('authPasswordInput');if(p){p.type=p.type==='password'?'text':'password';this.textContent=p.type==='password'?'Show':'Hide';}" class="absolute right-2 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg bg-slate-200/70 dark:bg-slate-800 text-[10px] font-bold text-slate-600 dark:text-slate-300 hover:text-amber-500 transition cursor-pointer">
+                Show
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" id="authSubmitBtn" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg shadow-amber-500/20 transition active:scale-[0.98] cursor-pointer">
+            Sign In to My Account
+          </button>
+        </form>
 
       <p class="text-[10px] text-slate-400 text-center leading-relaxed">
         🔒 <strong class="text-amber-400/90 font-mono">1 Account per Gmail ID:</strong> Secure cloud storage for your handwritten evaluations.
@@ -5604,46 +5631,46 @@
         <!-- Navigation Tabs Strip (Horizontal scroll on mobile, vertical stack on desktop) -->
         <div class="flex md:flex-col gap-1 sm:gap-1.5 overflow-x-auto md:overflow-y-auto py-2 md:py-4 flex-1 no-scrollbar">
           <!-- Tab 1: My Profile -->
-          <button onclick="window.switchAccountTab('profile')" id="accountNavBtn_profile" class="account-nav-btn active flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition text-left cursor-pointer">
+          <button onclick="window.switchAccountTab('profile')" id="accountNavBtn_profile" class="account-nav-btn active flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap transition text-left cursor-pointer">
             <i data-lucide="user" class="w-4 h-4 text-amber-500 shrink-0"></i>
-            <span>1. My Profile</span>
+            <span>My Profile</span>
           </button>
 
           <!-- Tab 2: Subscription (Hidden - 100% Free Platform) -->
-          <button onclick="window.switchAccountTab('subscription')" id="accountNavBtn_subscription" class="hidden account-nav-btn flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition text-left cursor-pointer">
-            <div class="flex items-center gap-2">
+          <button onclick="window.switchAccountTab('subscription')" id="accountNavBtn_subscription" class="hidden account-nav-btn flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap transition text-left cursor-pointer">
+            <div class="flex items-center gap-2.5">
               <i data-lucide="zap" class="w-4 h-4 text-emerald-500 shrink-0"></i>
-              <span>2. Free Allowance</span>
+              <span>Free Allowance</span>
             </div>
             <span id="accountNavCreditsPill" class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-600 dark:text-amber-400">15 Daily</span>
           </button>
 
           <!-- Tab 2: Locker -->
-          <button onclick="window.switchAccountTab('locker')" id="accountNavBtn_locker" class="account-nav-btn flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition text-left cursor-pointer">
-            <div class="flex items-center gap-2">
+          <button onclick="window.switchAccountTab('locker')" id="accountNavBtn_locker" class="account-nav-btn flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap transition text-left cursor-pointer">
+            <div class="flex items-center gap-2.5">
               <i data-lucide="folder-clock" class="w-4 h-4 text-blue-500 shrink-0"></i>
-              <span>2. Locker</span>
+              <span>Answer Locker</span>
             </div>
             <span id="accountNavLockerCount" class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">0</span>
           </button>
 
           <!-- Tab 3: Tracker -->
-          <button onclick="window.switchAccountTab('tracker')" id="accountNavBtn_tracker" class="account-nav-btn flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition text-left cursor-pointer">
+          <button onclick="window.switchAccountTab('tracker')" id="accountNavBtn_tracker" class="account-nav-btn flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap transition text-left cursor-pointer">
             <i data-lucide="line-chart" class="w-4 h-4 text-purple-500 shrink-0"></i>
-            <span>3. Tracker</span>
+            <span>Marks Tracker</span>
           </button>
 
           <!-- Tab 4: Feedback -->
-          <button onclick="window.switchAccountTab('feedback')" id="accountNavBtn_feedback" class="account-nav-btn flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition text-left cursor-pointer">
+          <button onclick="window.switchAccountTab('feedback')" id="accountNavBtn_feedback" class="account-nav-btn flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap transition text-left cursor-pointer">
             <i data-lucide="message-square-heart" class="w-4 h-4 text-rose-500 shrink-0"></i>
-            <span>4. Feedback &amp; Glitches</span>
+            <span>Feedback &amp; Bugs</span>
           </button>
 
-          <!-- Tab 5: Sign Out / Logout Option -->
-          <button onclick="window.logoutAspirant()" id="accountNavBtn_logout" class="account-nav-btn flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap transition text-left cursor-pointer text-rose-600 dark:text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 hover:text-rose-700 dark:hover:text-rose-300 mt-2 border border-rose-500/30">
+          <!-- Sign Out Option -->
+          <button onclick="window.logoutAspirant()" id="accountNavBtn_logout" class="account-nav-btn flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap transition text-left cursor-pointer text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 mt-auto border border-rose-500/20">
             <div class="flex items-center gap-2">
               <i data-lucide="log-out" class="w-4 h-4 text-rose-500 shrink-0"></i>
-              <span class="font-bold">5. Sign Out / Switch</span>
+              <span class="font-bold">Sign Out</span>
             </div>
             <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-rose-400 hidden md:inline"></i>
           </button>
@@ -5675,33 +5702,70 @@
           <!-- ============================================== -->
           <!-- TAB 1: MY PROFILE                             -->
           <!-- ============================================== -->
-          <div id="accountPane_profile" class="space-y-6">
+          <div id="accountPane_profile" class="space-y-5">
+            <!-- Executive KPI Banner -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="p-4 rounded-2xl bg-gradient-to-br from-amber-500/15 via-amber-500/5 to-transparent border border-amber-500/25 flex items-center justify-between">
+                <div>
+                  <span class="text-[10px] font-bold text-amber-700 dark:text-amber-400 uppercase tracking-wider">Daily AI Allowance</span>
+                  <div class="flex items-baseline gap-1.5 mt-0.5">
+                    <span id="profileFreeChecksCount" class="text-2xl font-extrabold font-mono text-slate-900 dark:text-white">15</span>
+                    <span class="text-[11px] text-slate-500 dark:text-slate-400">checks left today</span>
+                  </div>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-500 flex items-center justify-center shrink-0">
+                  <i data-lucide="zap" class="w-5 h-5"></i>
+                </div>
+              </div>
+
+              <div style="display: none !important;" class="hidden">
+                <span id="profileFreeRewritesCount">5</span>
+              </div>
+
+              <div onclick="window.switchAccountTab('locker')" class="p-4 rounded-2xl bg-gradient-to-br from-emerald-500/15 via-emerald-500/5 to-transparent border border-emerald-500/25 flex items-center justify-between cursor-pointer hover:border-emerald-500/45 transition group">
+                <div>
+                  <span class="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">Answer Locker Vault</span>
+                  <div class="flex items-baseline gap-1.5 mt-0.5">
+                    <span id="profileEvaluatedCount" class="text-2xl font-extrabold font-mono text-slate-900 dark:text-white">0</span>
+                    <span class="text-[11px] text-slate-500 dark:text-slate-400 group-hover:text-emerald-500 transition">saved copies →</span>
+                  </div>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-500 flex items-center justify-center shrink-0">
+                  <i data-lucide="folder-check" class="w-5 h-5"></i>
+                </div>
+              </div>
+            </div>
+
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <!-- Cadet Identity Info -->
-              <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-4">
-                <div class="flex items-center space-x-2 text-xs font-bold text-slate-900 dark:text-slate-100">
-                  <i data-lucide="badge-check" class="w-4 h-4 text-amber-500"></i>
+              <div class="p-4 sm:p-5 rounded-2xl bg-slate-50/80 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 space-y-3.5">
+                <div class="flex items-center gap-2 text-xs font-bold text-slate-900 dark:text-slate-100">
+                  <span class="w-6 h-6 rounded-lg bg-amber-500/15 text-amber-500 flex items-center justify-center">
+                    <i data-lucide="badge-check" class="w-3.5 h-3.5"></i>
+                  </span>
                   <span>Cadet Identity</span>
                 </div>
                 <div>
                   <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">Aspirant Full Name</label>
-                  <input type="text" id="profileInputName" class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-amber-500" placeholder="e.g. Priya Sharma">
+                  <input type="text" id="profileInputName" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 transition" placeholder="e.g. Priya Sharma">
                 </div>
                 <div>
                   <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">Email Address</label>
-                  <input type="email" id="profileInputEmail" class="w-full bg-slate-100 dark:bg-slate-900/60 border border-slate-300 dark:border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-500 dark:text-slate-400 cursor-not-allowed" readonly>
+                  <input type="email" id="profileInputEmail" class="w-full bg-slate-100 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-slate-500 dark:text-slate-400 cursor-not-allowed font-mono" readonly>
                 </div>
               </div>
 
               <!-- Exam Target & Optional Selection -->
-              <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-4">
-                <div class="flex items-center space-x-2 text-xs font-bold text-slate-900 dark:text-slate-100">
-                  <i data-lucide="compass" class="w-4 h-4 text-emerald-500"></i>
+              <div class="p-4 sm:p-5 rounded-2xl bg-slate-50/80 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 space-y-3.5">
+                <div class="flex items-center gap-2 text-xs font-bold text-slate-900 dark:text-slate-100">
+                  <span class="w-6 h-6 rounded-lg bg-emerald-500/15 text-emerald-500 flex items-center justify-center">
+                    <i data-lucide="compass" class="w-3.5 h-3.5"></i>
+                  </span>
                   <span>Target Exam Details</span>
                 </div>
                 <div>
                   <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">Target Mains Examination Year</label>
-                  <select id="profileSelectYear" class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-amber-500">
+                  <select id="profileSelectYear" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 transition">
                     <option value="2025">UPSC CSE 2025</option>
                     <option value="2026" selected>UPSC CSE 2026</option>
                     <option value="2027">UPSC CSE 2027</option>
@@ -5710,7 +5774,7 @@
                 </div>
                 <div>
                   <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">Optional Subject</label>
-                  <select id="profileSelectOptional" class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-amber-500">
+                  <select id="profileSelectOptional" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 transition">
                     <option value="PSIR" selected>Political Science &amp; IR (PSIR)</option>
                     <option value="Geography">Geography</option>
                     <option value="Sociology">Sociology</option>
@@ -5728,34 +5792,14 @@
               </div>
             </div>
 
-            <!-- Profile Summary Metrics -->
-            <div class="grid grid-cols-2 gap-3">
-              <div class="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-center">
-                <span class="text-[10px] font-semibold text-amber-700 dark:text-amber-400 block uppercase tracking-wider">Daily Copies</span>
-                <span id="profileFreeChecksCount" class="text-base sm:text-xl font-bold font-mono text-slate-900 dark:text-white">15</span>
-                <span class="text-[10px] text-slate-500 block">Remaining Today</span>
-              </div>
-              <div style="display: none !important;" class="hidden p-3.5 rounded-xl bg-blue-500/10 border border-blue-500/20 text-center">
-                <span class="text-[10px] font-semibold text-blue-700 dark:text-blue-400 block uppercase tracking-wider">Daily Rewrites</span>
-                <span id="profileFreeRewritesCount" class="text-base sm:text-xl font-bold font-mono text-slate-900 dark:text-white">5</span>
-                <span class="text-[10px] text-slate-500 block">Remaining Today</span>
-              </div>
-              <div class="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-center">
-                <span class="text-[10px] font-semibold text-emerald-700 dark:text-emerald-400 block uppercase tracking-wider">Answer Locker</span>
-                <span id="profileEvaluatedCount" class="text-base sm:text-xl font-bold font-mono text-slate-900 dark:text-white">0</span>
-                <span class="text-[10px] text-slate-500 block">Saved Copies</span>
-              </div>
-            </div>
-
-            <div class="flex items-center justify-between pt-2">
-              <button onclick="window.saveAspirantProfile()" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs shadow-md transition flex items-center gap-1.5 cursor-pointer">
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <button onclick="window.saveAspirantProfile()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-extrabold text-xs shadow-lg shadow-amber-500/20 transition active:scale-[0.98] flex items-center gap-1.5 cursor-pointer">
                 <i data-lucide="save" class="w-4 h-4"></i>
                 <span>Save Profile Changes</span>
               </button>
-              <button onclick="window.logoutAspirant()" class="text-xs text-rose-600 dark:text-rose-400 font-semibold px-3.5 py-2 rounded-xl border border-rose-500/20 hover:bg-rose-500/10 flex items-center gap-1.5 transition cursor-pointer" title="Sign Out of Cadet Account">
-                <i data-lucide="log-out" class="w-3.5 h-3.5 text-rose-500"></i>
-                <span>Sign Out / Switch Cadet</span>
-              </button>
+              <a href="/prelims" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs border border-slate-200 dark:border-slate-700 transition flex items-center gap-1.5">
+                <span>🎯 Open Prelims Radar</span>
+              </a>
             </div>
 
             <!-- Collapsible Developer / Master Key Settings (Discreet, hidden from standard students) -->
