@@ -147,18 +147,19 @@
       }
     } catch(e) {}
   </script>
-  <!-- Lucide Icons via CDN (0 byte server bandwidth) -->
-  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
-  <!-- Chart.js via CDN (0 byte server bandwidth) -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <!-- PDF.js CDN for instant, zero-latency in-browser PDF rendering -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <!-- Lucide Icons via CDN -->
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer fetchpriority="high"></script>
+  <!-- Chart.js & PDF.js Deferred with Low Priority (not needed for initial above-the-fold paint) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js" defer fetchpriority="low"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer fetchpriority="low"></script>
   <script>
-    try {
-      if (typeof window !== 'undefined' && window.pdfjsLib) {
-        window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-      }
-    } catch(e) {}
+    window.addEventListener('DOMContentLoaded', function() {
+      try {
+        if (typeof window !== 'undefined' && window.pdfjsLib) {
+          window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        }
+      } catch(e) {}
+    });
   </script>
   <!-- Unified Typography & Editorial Paper/Ink Design Tokens -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -168,8 +169,8 @@
   <link rel="stylesheet" href="/static/style.css?v=20261012_v3">
   <link rel="stylesheet" href="/static/home-cinematic.css?v=20261009_v1">
   <link rel="stylesheet" href="/static/essay-evaluation.css?v=20261016_v1">
-  <!-- Google Identity Services for 1-Click Native Browser Google Account Chooser -->
-  <script src="https://accounts.google.com/gsi/client"></script>
+  <!-- Google Identity Services (async defer so it never blocks initial paint) -->
+  <script src="https://accounts.google.com/gsi/client" async defer fetchpriority="low"></script>
   <!-- Enforce Immediate Top-of-Page Landing on Fresh Navigation -->
   <script>
     try {
@@ -370,7 +371,7 @@
               <div class="examiner-desk-stage" id="cinematicStageWrap" data-active-step="1">
                 <div class="desk-lamp-glow"></div>
                 <div class="examiner-scanline" aria-hidden="true"></div>
-                <img src="/static/examiner_desk_scene.jpg" alt="UPSC Examiner's Desk with Handwritten Answer Copy" class="desk-artwork" id="deskArtImg">
+                <img src="/static/examiner_desk_scene.jpg" alt="UPSC Examiner's Desk with Handwritten Answer Copy" class="desk-artwork" id="deskArtImg" fetchpriority="high" decoding="async">
 
                 <div class="desk-annotations-layer" id="annotationsLayer">
                   <svg class="examiner-pen-underline" viewBox="0 0 220 12" preserveAspectRatio="none">
@@ -520,7 +521,7 @@
               </div>
 
               <div class="rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-white h-72 sm:h-80">
-                <img id="baSheetImg" src="/static/real_gs1_digital_page1.jpg" alt="Real Candidate Handwritten Answer Sheet Page 1" class="w-full h-full object-contain bg-slate-100 dark:bg-slate-900">
+                <img id="baSheetImg" src="/static/real_gs1_digital_page1.jpg" alt="Real Candidate Handwritten Answer Sheet Page 1" class="w-full h-full object-contain bg-slate-100 dark:bg-slate-900" loading="lazy" decoding="async">
               </div>
             </div>
 
@@ -752,7 +753,7 @@
       <!-- upsc mains answer writing, upsc mains answer writing copy,                -->
       <!-- daily mains answer writing, mains answer writing upsc                     -->
       <!-- ================================================================= -->
-      <article id="mainsAnswerWritingGuide" class="w-full mt-2 pt-4 pb-12 text-left space-y-12 scroll-mt-24">
+      <article id="mainsAnswerWritingGuide" class="cm-deferred-section w-full mt-2 pt-4 pb-12 text-left space-y-12 scroll-mt-24">
         
         <!-- Section Header -->
         <div class="space-y-4 max-w-4xl">
@@ -2397,7 +2398,7 @@
 
 </div>
 
-<section id="trustAndLegalSection" class="w-full pt-4 pb-4 text-left space-y-6">
+<section id="trustAndLegalSection" class="cm-deferred-section w-full pt-4 pb-4 text-left space-y-6">
         <div class="space-y-1.5">
           <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-xs font-semibold">
             <i data-lucide="shield" class="w-3.5 h-3.5 text-amber-500"></i>
@@ -6370,10 +6371,10 @@
     </div>
   </div>
 
-  <script src="/static/app.js?v=20261129_v4"></script>
+  <script src="/static/app.js?v=20261129_v4" fetchpriority="high"></script>
   <script src="/static/home-cinematic.js?v=20261009_v1"></script>
-  <script src="/static/essay-evaluation.js?v=20261016_v4"></script>
-  <script src="/static/home_ev_simulator.js?v=20261116"></script>
+  <script src="/static/essay-evaluation.js?v=20261016_v4" defer fetchpriority="low"></script>
+  <script src="/static/home_ev_simulator.js?v=20261116" defer fetchpriority="low"></script>
   <script>
     if (window.lucide) {
       try { lucide.createIcons(); } catch(e) {}

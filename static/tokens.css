@@ -96,3 +96,9 @@ html.dark body {
 .cm-mobile-dock {
   padding-bottom: max(0.375rem, env(safe-area-inset-bottom));
 }
+
+/* Below-the-Fold Offscreen Rendering Deferral (Phase 3 Performance) */
+.cm-deferred-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 600px;
+}
