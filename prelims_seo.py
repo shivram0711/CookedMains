@@ -26,13 +26,42 @@ SUBJECT_META = {
     },
     "economy": {
         "name": "Economy & Banking",
-        "title": "UPSC Economy PYQs Topic-Wise with Official Explanations (2011–2026) | CookedMains",
-        "description": "Master 310+ authentic UPSC Prelims Economy & Banking questions. Monetary policy, balance of payments, fiscal deficit, and budget concepts solved with official keys.",
+        "title": "UPSC Prelims Economy PYQs Topic-Wise PDF & Answers (2011–2026) | CookedMains",
+        "description": "Practice & download topic-wise UPSC Prelims Economy PYQs (16 years & last 10 years, 2011–2026) with official UPSC answers, explanations & free PDF export. 312 solved questions.",
+        "keywords": "upsc prelims economy pyqs pdf, upsc prelims economy pyqs pdf download, upsc prelims economy pyqs with answers, economy pyq upsc prelims 2026, economy pyq upsc prelims topic wise, topic wise economy upsc prelims questions pdf, economy pyq upsc prelims 10 years, upsc prelims economy pyqs pdf free download",
         "icon": "📈",
-        "badge": "High Yield Core",
+        "badge": "15–22 Qs / Year",
         "color": "emerald",
         "slug": "economy",
-        "match_keys": ["Economy", "Economy & Banking"]
+        "match_keys": ["Economy", "Economy & Banking"],
+        "syllabus_pillars": [
+            {"name": "Monetary Policy, RBI & Inflation", "share": "~25–30%", "focus": "Repo/Reverse Repo, CRR, SLR, MPC, CPI vs WPI, CBDC, liquidity tools, and inflation targeting"},
+            {"name": "Banking, NBFCs & Capital Markets", "share": "~20–25%", "focus": "NPAs, Basel norms, G-Secs, T-Bills, SEBI, bond yields, digital payments, and financial inclusion"},
+            {"name": "Fiscal Policy, Budget & Taxation", "share": "~20%", "focus": "FRBM Act, fiscal/primary/revenue deficit, GST, Finance Commission, disinvestment, and subsidies"},
+            {"name": "External Sector, BoP & Global Bodies", "share": "~15–20%", "focus": "Current & Capital Account, NEER/REER, FDI vs FPI, Forex reserves, IMF SDRs, WTO & trade"}
+        ],
+        "faqs": [
+            {
+                "q": "In which paper is Economics in UPSC?",
+                "a": "In UPSC Prelims, Indian Economy and Banking are tested in General Studies Paper-I (GS-1). In UPSC Mains, Indian Economy, agriculture, budgeting, and infrastructure are covered under General Studies Paper-III (GS-3)."
+            },
+            {
+                "q": "How many questions from economy are in UPSC prelims?",
+                "a": "On average, 15 to 22 questions (30 to 44 marks) are asked from Economy & Banking every year in UPSC Prelims GS-1. Our 16-year archive (2011–2026) contains 312 authentic Economy PYQs—including 20 questions in 2026 and 17 in 2025."
+            },
+            {
+                "q": "How to prepare economy for UPSC prelims?",
+                "a": "Focus on conceptual clarity over rote data: 1. Master NCERT Class 11–12 Macroeconomics (Monetary Policy, Repo/CRR, Fiscal Deficit, BoP). 2. Read Economic Survey and Union Budget highlights. 3. Solve the last 10–16 years of UPSC Economy PYQs topic-wise to recognize RBI and capital market traps."
+            },
+            {
+                "q": "Can you provide me with a topic-wise PYQ for the UPSC economy section?",
+                "a": "Yes. This page organizes all 312 UPSC Prelims Economy PYQs (2011–2026) topic-wise into Monetary Policy & RBI, Banking & Capital Markets, Fiscal Policy & Budget, External Sector & BoP, and Growth & Schemes—complete with official UPSC answer keys and explanations."
+            },
+            {
+                "q": "Can I download UPSC Prelims Economy PYQs PDF with answers for free?",
+                "a": "Yes. Filter any Economy topic above and click 'Save Topic-Wise PDF (With Answers)' to download or print a clean, ad-free PDF with verified official UPSC answers and explanations."
+            }
+        ]
     },
     "environment": {
         "name": "Environment & Ecology",
@@ -309,6 +338,18 @@ SLUG_ALIASES = {
 
 _QUESTIONS_CACHE: Optional[List[Dict[str, Any]]] = None
 
+def _classify_economy_topic(q: Dict[str, Any]) -> str:
+    txt = (str(q.get("sub_topic", "")) + " " + str(q.get("question_text", ""))).lower()
+    if any(k in txt for k in ["rbi", "monetary", "repo", "inflation", "cpi", "wpi", "cbdc", "liquidity", "slr", "crr", "interest rate"]):
+        return "Monetary Policy & RBI"
+    if any(k in txt for k in ["bank", "npa", "nbfc", "bond", "sebi", "stock", "equity", "capital market", "share", "treasury", "g-sec", "debenture", "financial market", "tokenization"]):
+        return "Banking & Capital Markets"
+    if any(k in txt for k in ["budget", "fiscal", "tax", "gst", "deficit", "finance commission", "frbm", "subsidy", "disinvestment", "revenue", "expenditure"]):
+        return "Fiscal Policy & Budget"
+    if any(k in txt for k in ["bop", "balance of payment", "export", "import", "fdi", "fii", "imf", "world bank", "wto", "exchange rate", "rupee", "forex", "tariff", "trade"]):
+        return "External Sector & BoP"
+    return "Growth, Schemes & Agri"
+
 def load_pyqs() -> List[Dict[str, Any]]:
     global _QUESTIONS_CACHE
     if _QUESTIONS_CACHE is not None:
@@ -483,7 +524,7 @@ def render_subject_page(meta: Dict[str, Any], questions: List[Dict[str, Any]]) -
     # Sub-topic filter pills
     subtopic_counts: Dict[str, int] = {}
     for q in questions:
-        st = str(q.get("sub_topic") or subject_name).strip()
+        st = _classify_economy_topic(q) if meta["slug"] == "economy" else str(q.get("sub_topic") or subject_name).strip()
         subtopic_counts[st] = subtopic_counts.get(st, 0) + 1
     subtopic_pills = [
         f'<button type="button" onclick="filterSubjectSubtopic(\'all\', this)" class="subtopic-pill px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition cursor-pointer">All Topics ({count})</button>'
@@ -524,7 +565,7 @@ def render_subject_page(meta: Dict[str, Any], questions: List[Dict[str, Any]]) -
     for idx, q in enumerate(questions, 1):
         q_id = q.get("id", f"q{idx}")
         year = q.get("year", "PYQ")
-        sub_topic = html.escape(q.get("sub_topic", subject_name))
+        sub_topic = html.escape(_classify_economy_topic(q) if meta["slug"] == "economy" else q.get("sub_topic", subject_name))
         difficulty = html.escape(q.get("difficulty", "Moderate"))
         diff_color = "text-amber-400 bg-amber-950/60 border-amber-800/60" if difficulty == "Tough" else "text-emerald-400 bg-emerald-950/60 border-emerald-800/60"
         
