@@ -46,13 +46,200 @@ SUBJECT_META = {
     },
     "history": {
         "name": "History & Art-Culture",
-        "title": "UPSC History & Art-Culture PYQs Topic-Wise with Official Keys (2011–2026) | CookedMains",
-        "description": "Practice 270+ authentic UPSC History & Art-Culture PYQs (2011–2026). Decoded elimination techniques and standard references.",
+        "title": "UPSC History Prelims PYQs Topic-Wise (Ancient, Medieval, Modern & Art-Culture PDF) | CookedMains",
+        "description": "Practice 270+ authentic UPSC Prelims History & Art-Culture PYQs (2011–2026) divided into Ancient, Medieval, Modern History & Art and Culture with official answer keys & PDF export.",
+        "keywords": "upsc prelims history pyqs, ancient history pyq upsc prelims, medieval history pyq upsc prelims, modern history pyq upsc prelims, art and culture pyq upsc prelims topic wise, upsc prelims 2026 history questions",
         "icon": "📜",
-        "badge": "Core Foundation",
+        "badge": "15–22 Qs / Year",
         "color": "amber",
         "slug": "history",
-        "match_keys": ["History & Culture", "History"]
+        "match_keys": ["History & Culture", "History"],
+        "sub_hubs": [
+            {"slug": "ancient-history", "label": "🏺 Ancient History PYQs"},
+            {"slug": "medieval-history", "label": "⚔️ Medieval History PYQs"},
+            {"slug": "modern-history", "label": "🇮🇳 Modern History PYQs"},
+            {"slug": "art-and-culture", "label": "🎨 Art & Culture PYQs"}
+        ],
+        "syllabus_pillars": [
+            {"name": "Modern Indian History (1757–1947)", "share": "~35–40%", "focus": "Gandhian era, National Movement, Acts (1909/1919/1935), peasant/tribal uprisings, socio-religious reforms"},
+            {"name": "Ancient Indian History", "share": "~25–30%", "focus": "Indus Valley, Vedic age, Mahajanapadas, Mauryas, Guptas, Sangam age, Buddhism & Jainism"},
+            {"name": "Art, Architecture & Culture", "share": "~20–25%", "focus": "Temple architecture (Nagara/Dravida/Vesara), stupas, mural paintings, classical music/dance, UNESCO sites"},
+            {"name": "Medieval Indian History", "share": "~15–20%", "focus": "Cholas, Delhi Sultanate, Vijayanagara, Mughals, Bhakti & Sufi movements, administrative terms"}
+        ],
+        "faqs": [
+            {
+                "q": "How many History questions are asked in UPSC Prelims?",
+                "a": "History (Ancient, Medieval, Modern, and Art & Culture combined) accounts for 15 to 22 questions per year in UPSC Prelims GS Paper 1—roughly 30 to 44 marks."
+            },
+            {
+                "q": "Which section of History has the highest weightage in UPSC Prelims?",
+                "a": "Modern History and Ancient + Art & Culture together make up over 75% of History questions, with Medieval History (especially Vijayanagara, Cholas, Bhakti/Sufi, and administrative terms) contributing 3–5 high-value questions annually."
+            },
+            {
+                "q": "Where can I practice Ancient, Medieval, Modern & Art-Culture PYQs separately?",
+                "a": "Use the dedicated topic hubs right above: Ancient History PYQs, Medieval History PYQs, Modern History PYQs, and Art & Culture PYQs—each with official UPSC keys and printable PDF export."
+            }
+        ]
+    },
+    "modern-history": {
+        "name": "Modern History",
+        "title": "Modern History PYQ UPSC Prelims Topic-Wise (Last 10–16 Years PDF) | CookedMains",
+        "description": "Practice UPSC Prelims Modern History PYQs topic-wise for the last 10–16 years (2011–2026) with official answer keys, explanations & PDF download. Covers 1857, Gandhian Era, Acts & Movements.",
+        "keywords": "modern history pyq upsc prelims 2026, modern history pyq upsc prelims last 10 years, topic wise modern history questions upsc prelims, modern history pyq upsc prelims pdf, important topics in modern history for upsc prelims",
+        "icon": "🇮🇳",
+        "badge": "Highest ROI History",
+        "color": "amber",
+        "slug": "modern-history",
+        "match_keys": ["History & Culture", "History"],
+        "subtopic_keywords": ["modern", "national movement", "gandhi", "british", "congress", "1857", "1905", "1919", "1935", "1942", "governor", "viceroy", "reform", "peasant", "swadeshi", "constitutional", "freedom", "act ", "company", "revenue", "quit india", "non-cooperation", "civil disobedience"],
+        "sub_hubs": [
+            {"slug": "history", "label": "📜 All History PYQs"},
+            {"slug": "ancient-history", "label": "🏺 Ancient History"},
+            {"slug": "medieval-history", "label": "⚔️ Medieval History"},
+            {"slug": "art-and-culture", "label": "🎨 Art & Culture"}
+        ],
+        "syllabus_pillars": [
+            {"name": "Gandhian Era & Mass Movements", "share": "~40%", "focus": "Non-Cooperation, Civil Disobedience, Quit India, Round Table Conferences & Poona Pact"},
+            {"name": "Constitutional Acts & British Policies", "share": "~25%", "focus": "Regulating Act 1773, Charter Acts, GOI Acts 1909, 1919, 1935, Cabinet Mission & Cripps"},
+            {"name": "Socio-Religious & Peasant/Tribal Revolts", "share": "~20%", "focus": "1857 Revolt, Brahmo/Arya Samaj, Indigo, Santhal, Eka, Bardoli & Tebhaga movements"},
+            {"name": "Personalities, Press & Organizations", "share": "~15%", "focus": "Newspapers, revolutionary societies, INC sessions & labour/trade union organizations"}
+        ],
+        "faqs": [
+            {
+                "q": "Does Modern History come in UPSC Prelims?",
+                "a": "Yes—Modern Indian History is one of the highest-weightage core sections of UPSC Prelims GS Paper 1, typically contributing 6 to 10 questions every year."
+            },
+            {
+                "q": "What are some important topics in Modern History for the UPSC Prelims exam?",
+                "a": "High-yield topics include: Constitutional Acts (1909, 1919, 1935), Gandhian mass movements (1919–1942), Socio-Religious Reform Movements, Peasant & Tribal Uprisings, British land revenue systems, and freedom fighters/newspapers."
+            },
+            {
+                "q": "What are some topic-wise PYQs for Modern History?",
+                "a": "All 2011–2026 Modern History PYQs on this page are organized topic-wise (National Movement, Constitutional Development, British Annexations, Peasant Movements, Socio-Religious Reforms) with official UPSC keys and printable PDF export."
+            },
+            {
+                "q": "Which books are best for Modern History UPSC Prelims?",
+                "a": "Spectrum's 'A Brief History of Modern India' paired with Class 12 NCERT (Themes in Indian History Part III) and the last 10–16 years of topic-wise PYQs."
+            }
+        ]
+    },
+    "ancient-history": {
+        "name": "Ancient History",
+        "title": "Ancient History PYQ UPSC Prelims Topic-Wise PDF (Last 10–16 Years) | CookedMains",
+        "description": "Solve UPSC Prelims Ancient History PYQs topic-wise (Indus Valley, Vedic, Mauryan, Gupta, Sangam, Buddhism & Jainism) for the last 10–16 years with official keys & PDF download.",
+        "keywords": "ancient history pyq upsc prelims topic wise pdf, ancient history pyq upsc prelims last 10 years, ancient history pyq upsc prelims 2026, ancient history pyq upsc prelims pdf, ancient history syllabus upsc prelims",
+        "icon": "🏺",
+        "badge": "Core Terminology & Dynasties",
+        "color": "amber",
+        "slug": "ancient-history",
+        "match_keys": ["History & Culture", "History"],
+        "subtopic_keywords": ["ancient", "indus", "harappa", "vedic", "rigvedic", "maurya", "gupta", "sangam", "buddh", "jain", "mahajanapada", "ashoka", "satavahana", "pallava", "chalukya", "kushana", "numismatics", "epigraphy", "tamilakam"],
+        "sub_hubs": [
+            {"slug": "history", "label": "📜 All History PYQs"},
+            {"slug": "medieval-history", "label": "⚔️ Medieval History"},
+            {"slug": "modern-history", "label": "🇮🇳 Modern History"},
+            {"slug": "art-and-culture", "label": "🎨 Art & Culture"}
+        ],
+        "syllabus_pillars": [
+            {"name": "Indus Valley & Vedic Age", "share": "~25%", "focus": "Harappan sites, town planning, Rigvedic vs Later Vedic economy, rivers & terminology"},
+            {"name": "Buddhism, Jainism & Philosophy", "share": "~30%", "focus": "Sects, councils, Bodhisattvas, Tirthankaras, texts & philosophical schools"},
+            {"name": "Mauryan, Gupta & Post-Mauryan", "share": "~25%", "focus": "Ashokan edicts, administrative officers, foreign travellers, numismatics & epigraphy"},
+            {"name": "Sangam Age & South Indian Kingdoms", "share": "~20%", "focus": "Cheras, Cholas, Pandyas, Satavahanas, Pallavas, ports & Tamil literature"}
+        ],
+        "faqs": [
+            {
+                "q": "Is Ancient History asked in UPSC Prelims?",
+                "a": "Yes—UPSC regularly asks 4 to 7 questions directly from Ancient Indian History (plus overlapping Art & Culture questions) in GS Paper 1 every year."
+            },
+            {
+                "q": "What is the syllabus for Ancient History for the UPSC Prelims exam?",
+                "a": "It covers Prehistoric cultures, Indus Valley Civilization, Vedic Period, Mahajanapadas, Buddhism & Jainism, Mauryan Empire, Post-Mauryan dynasties, Gupta Age, Sangam Age, and Ancient administrative/economic terminology."
+            },
+            {
+                "q": "What are some good books for Ancient History for the UPSC Prelims exam?",
+                "a": "R.S. Sharma's Old NCERT (India's Ancient Past), Class 12 New NCERT (Themes in Indian History Part I), and Tamil Nadu Class 11 History textbook—paired with last 10–16 years of PYQs."
+            },
+            {
+                "q": "What are some important topics in Ancient History for the UPSC Prelims exam?",
+                "a": "Buddhism & Jainism terminology, Harappan sites & discoveries, Ashokan inscriptions, Sangam ports & literature, and Gupta/Mauryan administrative designations."
+            }
+        ]
+    },
+    "medieval-history": {
+        "name": "Medieval History",
+        "title": "Medieval History PYQ UPSC Prelims Topic-Wise PDF with Answers (2011–2026) | CookedMains",
+        "description": "Practice UPSC Prelims Medieval History PYQs topic-wise (Cholas, Delhi Sultanate, Vijayanagara, Mughals, Bhakti & Sufi Movements) with official UPSC answer keys & PDF export.",
+        "keywords": "upsc prelims medieval history pyqs pdf, medieval history pyq upsc prelims topic wise, medieval history questions in upsc prelims 2026, upsc prelims medieval history pyqs questions and answers",
+        "icon": "⚔️",
+        "badge": "Terminology & Kingdoms",
+        "color": "amber",
+        "slug": "medieval-history",
+        "match_keys": ["History & Culture", "History"],
+        "subtopic_keywords": ["medieval", "chola", "delhi sultanate", "mughal", "bhakti", "sufi", "vijayanagara", "bahmani", "maratha", "akbar", "shivaji", "alvars", "nayanars", "mansabdar", "iqta", "tughlaq", "khilji", "lodi", "sultan"],
+        "sub_hubs": [
+            {"slug": "history", "label": "📜 All History PYQs"},
+            {"slug": "ancient-history", "label": "🏺 Ancient History"},
+            {"slug": "modern-history", "label": "🇮🇳 Modern History"},
+            {"slug": "art-and-culture", "label": "🎨 Art & Culture"}
+        ],
+        "syllabus_pillars": [
+            {"name": "Early Medieval & Cholas / Rajputs", "share": "~25%", "focus": "Imperial Cholas, local self-government, Rashtrakutas, Palas, Pratiharas & agrarian terms"},
+            {"name": "Delhi Sultanate & Vijayanagara", "share": "~35%", "focus": "Iqta system, market reforms, Vijayanagara kings, foreign travellers (Paes, Nuniz, Conti)"},
+            {"name": "Mughal Empire & Marathas", "share": "~20%", "focus": "Mansabdari/Jagirdari, revenue terms, Akbar's policies & Maratha Ashtapradhan"},
+            {"name": "Bhakti & Sufi Movements", "share": "~20%", "focus": "Alvars, Nayanars, Kabir, Nanak, Chaitanya, Chishti & Suhrawardi orders"}
+        ],
+        "faqs": [
+            {
+                "q": "How many Medieval History questions come in UPSC Prelims?",
+                "a": "Medieval History typically contributes 3 to 6 questions in UPSC Prelims GS Paper 1, heavily focused on administrative/revenue terminology, Vijayanagara, Cholas, and Bhakti-Sufi saints."
+            },
+            {
+                "q": "Which books are best for Medieval History UPSC Prelims?",
+                "a": "Satish Chandra's Old NCERT (History of Medieval India), Class 12 New NCERT (Themes Part II), and solving all 2011–2026 Medieval History PYQs topic-wise."
+            },
+            {
+                "q": "Where can I download UPSC Prelims Medieval History PYQs topic-wise PDF?",
+                "a": "All Medieval History PYQs from 2011 to 2026 are solved on this page—click 'Save Topic-Wise PDF (With Answers)' above to download a clean PDF."
+            }
+        ]
+    },
+    "art-and-culture": {
+        "name": "Art & Culture",
+        "title": "Art and Culture PYQ UPSC Prelims Topic-Wise & Analysis (2011–2026 PDF) | CookedMains",
+        "description": "Master UPSC Prelims Art and Culture PYQs topic-wise (Temple Architecture, Stupas, Sculptures, Paintings, Classical Music, Dance & UNESCO Heritage) with official keys & PDF.",
+        "keywords": "upsc prelims art and culture pyqs, art and culture pyq upsc prelims topic wise, art and culture pyq upsc prelims 2026, art and culture pyq upsc prelims pdf, ancient history art and culture pyq upsc prelims, art and culture pyq upsc prelims analysis",
+        "icon": "🎨",
+        "badge": "Architecture & Heritage",
+        "color": "amber",
+        "slug": "art-and-culture",
+        "match_keys": ["History & Culture", "History"],
+        "subtopic_keywords": ["art", "culture", "architecture", "temple", "sculpture", "stupa", "painting", "mural", "music", "dance", "gharana", "heritage", "unesco", "buddhism", "jainism", "literature", "cinema", "festival", "theatre", "martial", "cave"],
+        "sub_hubs": [
+            {"slug": "history", "label": "📜 All History PYQs"},
+            {"slug": "ancient-history", "label": "🏺 Ancient History"},
+            {"slug": "medieval-history", "label": "⚔️ Medieval History"},
+            {"slug": "modern-history", "label": "🇮🇳 Modern History"}
+        ],
+        "syllabus_pillars": [
+            {"name": "Architecture & Sculptures", "share": "~35%", "focus": "Nagara, Dravida & Vesara temples, Buddhist stupas/chaityas/viharas, rock-cut caves"},
+            {"name": "Paintings, Music & Dances", "share": "~25%", "focus": "Ajanta/Ellora/Mughal/Pahari paintings, Hindustani & Carnatic gharanas, 8 classical dances"},
+            {"name": "Religions, Literature & Philosophy", "share": "~25%", "focus": "Buddhist/Jain texts, Sangam literature, Sanskrit dramas & philosophical schools"},
+            {"name": "UNESCO Heritage & GI Tags", "share": "~15%", "focus": "World Heritage Sites, Intangible Cultural Heritage, folk theatres & festivals"}
+        ],
+        "faqs": [
+            {
+                "q": "How many Art and Culture questions are asked in UPSC Prelims?",
+                "a": "Art and Culture contributes 4 to 7 questions annually in UPSC Prelims GS Paper 1, often overlapping with Ancient and Medieval Indian History."
+            },
+            {
+                "q": "What are the best sources for UPSC Prelims Art and Culture?",
+                "a": "Class 11 NCERT 'An Introduction to Indian Art', CCRT website notes, Nitin Singhania (selective), and 16-year topic-wise Art & Culture PYQs."
+            },
+            {
+                "q": "Can I get Art and Culture PYQ UPSC Prelims topic-wise PDF with analysis?",
+                "a": "Yes—every Art & Culture PYQ on this page includes the official UPSC answer key, standard reference, elimination trap analysis, and 1-click PDF export."
+            }
+        ]
     },
     "geography": {
         "name": "Geography & Mapping",
@@ -111,6 +298,10 @@ SLUG_ALIASES = {
     "economy-banking": "economy",
     "environment-ecology": "environment",
     "history-culture": "history",
+    "modern": "modern-history",
+    "ancient": "ancient-history",
+    "medieval": "medieval-history",
+    "art-culture": "art-and-culture",
     "geography-mapping": "geography",
     "science-tech": "science-and-tech",
     "sci-tech": "science-and-tech"
@@ -150,6 +341,12 @@ def get_prelims_seo_page(slug: str) -> Optional[str]:
         meta = SUBJECT_META[norm_slug]
         match_keys = meta["match_keys"]
         filtered = [q for q in all_questions if q.get("subject") in match_keys]
+        sub_kws = meta.get("subtopic_keywords")
+        if sub_kws:
+            filtered = [
+                q for q in filtered
+                if any(kw in f"{q.get('sub_topic', '')} {q.get('question_text', '')}".lower() for kw in sub_kws)
+            ]
         return render_subject_page(meta, filtered)
 
     # Check if 4-digit year between 2011 and 2026
@@ -304,6 +501,23 @@ def render_subject_page(meta: Dict[str, Any], questions: List[Dict[str, Any]]) -
       </div>
     </section>
     '''
+
+    # Sub-hubs navigation (e.g. Ancient, Medieval, Modern, Art & Culture)
+    sub_hubs = meta.get("sub_hubs") or []
+    sub_hubs_html = ""
+    if sub_hubs:
+        hub_links = "".join([
+            f'<a href="/prelims/{h["slug"]}" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 transition">{html.escape(h["label"])} →</a>'
+            for h in sub_hubs
+        ])
+        sub_hubs_html = f'''
+        <section class="mb-8 space-y-2.5" aria-label="Dedicated topic hubs">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-amber-400">Dedicated Topic Hubs</h2>
+          <div class="flex flex-wrap items-center gap-2">
+            {hub_links}
+          </div>
+        </section>
+        '''
 
     # Render questions HTML
     cards_html = []
@@ -542,6 +756,7 @@ def render_subject_page(meta: Dict[str, Any], questions: List[Dict[str, Any]]) -
       </div>
     </div>
 
+    {sub_hubs_html}
     {syllabus_section_html}
     {subtopic_strip_html}
 
