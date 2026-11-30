@@ -16,13 +16,42 @@ DATA_PATH = os.path.join(BASE_DIR, "static", "data", "prelims_pyqs.json")
 SUBJECT_META = {
     "polity": {
         "name": "Polity & Governance",
-        "title": "UPSC Polity PYQs Topic-Wise with Official Answer Keys (2011–2026) | CookedMains",
-        "description": "Practice 300+ authentic UPSC Prelims Polity & Governance PYQs with official answer keys, NCERT/Laxmikanth standard references, and topper elimination traps.",
+        "title": "UPSC Prelims Polity PYQ Topic-Wise & Year-Wise (Last 10–16 Years PDF) | CookedMains",
+        "description": "Practice 300+ UPSC Prelims Polity PYQs topic-wise and year-wise (last 10–16 years: 2011–2026) with official answer keys, PYQ analysis, Laxmikanth references & free PDF download.",
+        "keywords": "upsc prelims polity pyq topic wise pdf, upsc prelims polity pyq pdf free download, polity pyq upsc prelims year wise, polity pyq upsc prelims 2026, polity pyq upsc prelims last 10 years pdf, upsc prelims polity pyq analysis, upsc prelims polity pyqs",
         "icon": "🏛️",
-        "badge": "High Yield Core",
+        "badge": "15–20 Qs / Year",
         "color": "amber",
         "slug": "polity",
-        "match_keys": ["Polity & Governance", "Polity"]
+        "match_keys": ["Polity & Governance", "Polity"],
+        "syllabus_pillars": [
+            {"name": "Fundamental Rights, DPSP & Preamble", "share": "~25–30%", "focus": "Articles 12–51A, Basic Structure doctrine, writs, constitutional morality & amendments"},
+            {"name": "Parliament, Executive & Legislation", "share": "~30–35%", "focus": "Money vs Financial bills, Parliamentary committees, President/Governor powers, Speaker & anti-defection"},
+            {"name": "Judiciary, Federalism & Emergency", "share": "~20–25%", "focus": "Supreme Court & High Court jurisdictions, Centre-State relations, Schedule 7 & Article 356"},
+            {"name": "Constitutional Bodies & Panchayati Raj", "share": "~15–20%", "focus": "ECI, CAG, Finance Commission, UPSC, 73rd/74th Amendments & Fifth/Sixth Schedules"}
+        ],
+        "faqs": [
+            {
+                "q": "How many Polity questions come in UPSC Prelims every year?",
+                "a": "Indian Polity & Governance consistently contributes 15 to 20 questions per year in UPSC Prelims GS Paper 1 (30 to 40 marks), making it the most reliable high-accuracy scoring pillar."
+            },
+            {
+                "q": "What does UPSC Prelims Polity PYQ analysis (last 10–16 years) show?",
+                "a": "Recent Polity PYQs test exact constitutional provisions vs conventions (e.g., whether a rule is mentioned in the Constitution or a Parliamentary statute), Governor/Speaker discretionary powers, writ jurisdictions, and Fundamental Rights exceptions."
+            },
+            {
+                "q": "What are the most important topics in Polity for UPSC Prelims?",
+                "a": "High-yield topics include: Fundamental Rights (Articles 14–32), Parliament procedures & bills, President & Governor powers, Supreme Court jurisdictions, Constitutional Amendments, Anti-Defection (10th Schedule), and Panchayati Raj (73rd Amendment)."
+            },
+            {
+                "q": "How to prepare Indian Polity for UPSC Prelims?",
+                "a": "Pair M. Laxmikanth's Indian Polity and NCERT Class 11 (Indian Constitution at Work) with topic-wise and year-wise UPSC Prelims Polity PYQs from the last 10–16 years to master subtle Constitutional wording traps."
+            },
+            {
+                "q": "Where can I get UPSC Prelims Polity PYQ topic-wise and last 10 years PDF free download?",
+                "a": "All 2011–2026 Polity PYQs are solved topic-wise and year-wise right on this page with official UPSC answer keys—click 'Save Topic-Wise PDF (With Answers)' above for a free printable PDF."
+            }
+        ]
     },
     "economy": {
         "name": "Economy & Banking",
