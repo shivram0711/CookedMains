@@ -160,9 +160,11 @@
       }
     } catch(e) {}
   </script>
-  <!-- Google Fonts: Inter & Merriweather (for authentic UPSC editorial feel) -->
+  <!-- Unified Typography & Editorial Paper/Ink Design Tokens -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Kalam:wght@400;700&family=Cinzel:wght@600;700;800&family=Inter:wght@300;400;500;600;700;800&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,500&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,500&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/tokens.css?v=20261130">
   <link rel="stylesheet" href="/static/style.css?v=20261012_v3">
   <link rel="stylesheet" href="/static/home-cinematic.css?v=20261009_v1">
   <link rel="stylesheet" href="/static/essay-evaluation.css?v=20261016_v1">
@@ -204,11 +206,13 @@
       <!-- Desktop Navigation Links to Prelims Hubs & Resource Pages -->
       <nav class="hidden lg:flex items-center space-x-5 text-xs font-semibold text-slate-600 dark:text-slate-300">
         <a href="/prelims/pyqs" class="text-amber-600 dark:text-amber-400 font-bold hover:text-amber-500 transition flex items-center gap-1.5" title="16 Years UPSC Prelims PYQs (2011–2026)">
-          <span>🎯 16-Yr PYQs</span>
-          <span class="text-[9px] px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-500 font-mono uppercase font-black border border-amber-500/30">2026</span>
+          <i data-lucide="layers" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+          <span>16-Yr PYQs</span>
+          <span class="text-[9px] px-1.5 py-0.2 rounded bg-amber-500/15 text-amber-600 dark:text-amber-400 font-mono uppercase font-bold border border-amber-500/25">2026</span>
         </a>
-        <a href="/prelims/csat" class="text-emerald-600 dark:text-emerald-400 font-bold hover:text-emerald-500 transition flex items-center gap-1.5" title="CSAT 66.67 Qualifying Cutoff Simulator">
-          <span>🧮 CSAT 66.67</span>
+        <a href="/prelims/csat" class="hover:text-amber-500 transition flex items-center gap-1.5" title="CSAT 66.67 Qualifying Cutoff Simulator">
+          <i data-lucide="calculator" class="w-3.5 h-3.5 shrink-0 text-emerald-500" aria-hidden="true"></i>
+          <span>CSAT 66.67</span>
         </a>
         <a href="/prelims/mock-tests" class="hover:text-amber-500 transition">Mock Tests</a>
         <a href="/prelims/cutoff-calculator" class="hover:text-amber-500 transition">Cutoff EV</a>
@@ -218,10 +222,9 @@
 
       <div class="flex items-center space-x-1 sm:space-x-2 shrink-0 py-1">
         <!-- 0. Prelims Radar Quick Switch Pill -->
-        <a href="/prelims" class="bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/30 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-full text-xs font-bold flex items-center gap-1 shrink-0 shadow-xs transition" title="Launch UPSC Prelims Radar & 16-Year PYQ Engine">
-          <span>🎯</span>
-          <span class="whitespace-nowrap text-[10px] sm:text-xs font-bold">Prelims</span>
-          <span class="text-[8px] uppercase tracking-wider px-1 py-0.2 rounded bg-amber-500 text-slate-950 font-black hidden sm:inline">New</span>
+        <a href="/prelims" class="bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-400 border border-amber-500/30 px-2.5 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 shrink-0 transition" title="Launch UPSC Prelims Dashboard & 16-Year PYQ Engine">
+          <i data-lucide="compass" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+          <span class="whitespace-nowrap text-[11px] sm:text-xs font-bold">Prelims</span>
         </a>
         <!-- 1. 100% Free Access Badge (hidden on tiny mobile screens to prevent header overflow; shown in hero & desktop) -->
         <div id="openPricingBtn" class="hidden sm:flex bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30 px-2 sm:px-3 py-1 sm:py-1.5 rounded-full text-xs font-semibold items-center gap-1 sm:gap-1.5 shrink-0 shadow-sm cursor-default" title="100% Free Evaluation for UPSC Aspirants (15 Daily Copies • 5 Rewrites)">
@@ -264,14 +267,6 @@
         </button>
       </div>
     </div>
-    <!-- Mobile Quick-Access Strip (visible on < 1024px) -->
-    <div class="lg:hidden border-t border-slate-200/70 dark:border-slate-800/80 bg-slate-50/90 dark:bg-slate-950/90 px-3 py-1.5 flex items-center gap-2 overflow-x-auto no-scrollbar text-[11px] font-semibold">
-      <button type="button" onclick="window.scrollToEvaluation()" class="shrink-0 px-2.5 py-1 rounded-full bg-amber-500 text-slate-950 font-bold cursor-pointer">📝 Check Copy Free</button>
-      <a href="/prelims/pyqs" class="shrink-0 px-2.5 py-1 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200">🎯 16-Yr PYQs</a>
-      <a href="/prelims/csat" class="shrink-0 px-2.5 py-1 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200">🧮 CSAT 66.67</a>
-      <a href="/prelims/mock-tests" class="shrink-0 px-2.5 py-1 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200">⚡ Mock Tests</a>
-      <a href="/prelims/cutoff-calculator" class="shrink-0 px-2.5 py-1 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200">📊 Cutoff EV</a>
-    </div>
   </header>
 
   <!-- Main Container -->
@@ -309,11 +304,11 @@
 
           <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
             <button onclick="window.scrollToEvaluation()" class="btn-primary-eval justify-center" id="primaryHeroCta">
-              <i data-lucide="sparkles" class="w-4 h-4 shrink-0"></i>
+              <i data-lucide="sparkles" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
               <span>Evaluate Copy Free (15/Day)</span>
             </button>
             <a href="/prelims/pyqs" class="btn-secondary-demo justify-center no-underline" id="secondaryPrelimsCta">
-              <span>🎯</span>
+              <i data-lucide="layers" class="w-4 h-4 text-amber-500 shrink-0" aria-hidden="true"></i>
               <span>Explore 16-Yr Prelims Vault →</span>
             </a>
           </div>
@@ -345,11 +340,11 @@
             <!-- Segmented Tab Switcher -->
             <div class="p-2 bg-slate-100 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 flex items-center gap-1.5" role="tablist" aria-label="Interactive Product Preview">
               <button type="button" id="heroTabMains" onclick="window.switchHeroPlayground('mains')" class="flex-1 py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs cursor-pointer">
-                <span>📝</span>
+                <i data-lucide="file-pen-line" class="w-3.5 h-3.5 text-amber-500 shrink-0" aria-hidden="true"></i>
                 <span>Mains Copy Inspector</span>
               </button>
               <button type="button" id="heroTabPrelims" onclick="window.switchHeroPlayground('prelims')" class="flex-1 py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer">
-                <span>🎯</span>
+                <i data-lucide="target" class="w-3.5 h-3.5 text-emerald-500 shrink-0" aria-hidden="true"></i>
                 <span>2026 PYQ &amp; CSAT Lab</span>
               </button>
             </div>
@@ -675,15 +670,25 @@
         </div>
       </section>
 
-      <!-- Mobile Sticky Bottom Quick-Action Bar (auto-hidden on desktop & when logged in) -->
-      <div class="md:hidden fixed bottom-3 left-3 right-3 z-40 p-1.5 rounded-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200 dark:border-slate-700 shadow-2xl flex items-center gap-2">
-        <button type="button" onclick="window.scrollToEvaluation()" class="flex-1 py-2.5 px-3 rounded-xl bg-amber-500 text-slate-950 font-black text-xs text-center cursor-pointer shadow-xs">
-          📝 Check Copy Free
+      <!-- Mobile Native-Style 4-Tab Bottom App Dock (auto-hidden on desktop & when logged in) -->
+      <nav aria-label="Mobile Quick Navigation" class="md:hidden fixed bottom-0 left-0 right-0 z-40 px-2 pt-1.5 cm-mobile-dock bg-white/95 dark:bg-slate-950/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 grid grid-cols-4 gap-1 shadow-2xl">
+        <button type="button" onclick="window.scrollToEvaluation()" class="min-h-[44px] py-1.5 px-1 rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-400 font-bold text-[10px] flex flex-col items-center justify-center gap-1 cursor-pointer">
+          <i data-lucide="file-pen-line" class="w-4 h-4" aria-hidden="true"></i>
+          <span>Mains</span>
         </button>
-        <a href="/prelims/pyqs" class="flex-1 py-2.5 px-3 rounded-xl bg-slate-900 dark:bg-slate-800 text-white font-bold text-xs text-center border border-slate-700">
-          🎯 Prelims PYQs
+        <a href="/prelims/pyqs" class="min-h-[44px] py-1.5 px-1 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-900 font-semibold text-[10px] flex flex-col items-center justify-center gap-1">
+          <i data-lucide="layers" class="w-4 h-4 text-emerald-500" aria-hidden="true"></i>
+          <span>PYQs</span>
         </a>
-      </div>
+        <a href="/prelims/csat" class="min-h-[44px] py-1.5 px-1 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-900 font-semibold text-[10px] flex flex-col items-center justify-center gap-1">
+          <i data-lucide="calculator" class="w-4 h-4 text-sky-500" aria-hidden="true"></i>
+          <span>CSAT</span>
+        </a>
+        <a href="/prelims/mock-tests" class="min-h-[44px] py-1.5 px-1 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-900 font-semibold text-[10px] flex flex-col items-center justify-center gap-1">
+          <i data-lucide="zap" class="w-4 h-4 text-amber-500" aria-hidden="true"></i>
+          <span>Mocks</span>
+        </a>
+      </nav>
 
       <!-- Interactive Landing Controller Script -->
       <script>
@@ -6245,8 +6250,8 @@
 
   </div>
 
-  <!-- Floating Quick Feedback Button (Fixed at Bottom-Right) -->
-  <div id="floatingFeedbackWidget" class="fixed bottom-20 md:bottom-6 right-4 sm:right-6 z-40 no-print">
+  <!-- Floating Quick Feedback Button (Desktop only; avoids mobile dock overlap) -->
+  <div id="floatingFeedbackWidget" class="hidden md:block fixed bottom-6 right-6 z-40 no-print">
     <button onclick="window.openQuickFeedbackModal()" 
       class="group flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-slate-900/95 dark:bg-slate-900/95 text-amber-400 hover:text-amber-300 border border-amber-500/40 hover:border-amber-400 shadow-xl backdrop-blur-md transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer">
       <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
