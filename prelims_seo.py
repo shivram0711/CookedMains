@@ -56,13 +56,42 @@ SUBJECT_META = {
     },
     "geography": {
         "name": "Geography & Mapping",
-        "title": "UPSC Geography & Mapping PYQs Topic-Wise with Official Keys (2011–2026) | CookedMains",
-        "description": "Practice 200+ authentic UPSC Prelims Geography and Mapping PYQs. River systems, geomorphology, oceanography, and world map locations with official solutions.",
+        "title": "UPSC Geography Prelims PYQs Topic-Wise with Answers (2011–2026 PDF) | CookedMains",
+        "description": "Practice 200+ authentic UPSC Prelims Geography PYQs topic-wise (Geomorphology, Climatology, Oceanography, Indian Geography & Mapping) for the last 10–16 years with official answer keys & PDF export.",
+        "keywords": "upsc prelims geography pyqs, upsc geography prelims questions topic wise, geography pyq upsc prelims last 10 years, geography pyq upsc prelims geomorphology, upsc prelims geography pyqs with answers pdf, upsc geography syllabus prelims",
         "icon": "🌍",
-        "badge": "Map & Concepts",
+        "badge": "12–18 Qs / Year",
         "color": "sky",
         "slug": "geography",
-        "match_keys": ["Geography", "Geography & Mapping"]
+        "match_keys": ["Geography", "Geography & Mapping"],
+        "syllabus_pillars": [
+            {"name": "Geomorphology & Physical", "share": "~15–20%", "focus": "Plate tectonics, earthquakes, volcanoes, landforms, rock cycle, earth's interior"},
+            {"name": "Climatology & Oceanography", "share": "~20–25%", "focus": "Jet streams, El Niño/La Niña, cyclones, ocean currents, salinity, temperature inversions"},
+            {"name": "Indian Geography & Drainage", "share": "~35–40%", "focus": "Himalayan & Peninsular rivers, Indian Monsoon, soils, crops, minerals & biosphere reserves"},
+            {"name": "World Mapping & Places in News", "share": "~25–30%", "focus": "Strategic straits, seas, conflict zones, borders, Ramsar wetlands & national parks"}
+        ],
+        "faqs": [
+            {
+                "q": "How to study geography for UPSC prelims?",
+                "a": "Start with Class 11 & 12 NCERTs (Fundamentals of Physical Geography & India: Physical Environment) alongside an Atlas (Oxford/Orient Blackswan). After each chapter—such as Geomorphology, Climatology, or Indian Drainage—immediately solve the last 10–16 years of topic-wise UPSC Prelims PYQs to master recurring conceptual traps and map-based pairings."
+            },
+            {
+                "q": "How many questions from geography are in UPSC prelims?",
+                "a": "UPSC typically asks 12 to 18 questions from Geography (including Mapping and Agriculture-linked questions) in GS Paper 1 every year, accounting for roughly 24 to 36 marks out of 200."
+            },
+            {
+                "q": "Which geography comes in UPSC prelims?",
+                "a": "UPSC Prelims covers four core pillars: (1) Geomorphology, (2) Climatology & Oceanography, (3) Indian Physical & Economic Geography (rivers, monsoons, soils, crops, minerals), and (4) World Mapping & Places in News."
+            },
+            {
+                "q": "What is the UPSC syllabus for geography?",
+                "a": "The official UPSC CSE Prelims GS Paper 1 syllabus states: 'Indian and World Geography — Physical, Social, Economic Geography of India and the World.' In practice, questions emphasize conceptual clarity in physical processes, Indian drainage/monsoon systems, and current-affairs-linked map locations."
+            },
+            {
+                "q": "Where can I get UPSC Prelims Geography PYQs topic-wise with answers PDF (last 10–16 years)?",
+                "a": "You can practice all 2011–2026 Geography PYQs topic-wise with official UPSC answer keys and explanations right on this page, or click 'Save Topic-Wise PDF' above to export a clean, printable copy with answers."
+            }
+        ]
     },
     "science-and-tech": {
         "name": "Science & Technology",
@@ -186,6 +215,96 @@ def render_subject_page(meta: Dict[str, Any], questions: List[Dict[str, Any]]) -
         "hasPart": schema_questions
     }
 
+    # Build FAQPage Schema.org JSON-LD if FAQs are defined
+    faqs_list = meta.get("faqs") or []
+    faq_schema_script = ""
+    faq_section_html = ""
+    if faqs_list:
+        faq_schema = {
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            "mainEntity": [
+                {
+                    "@type": "Question",
+                    "name": item["q"],
+                    "acceptedAnswer": {"@type": "Answer", "text": item["a"]}
+                }
+                for item in faqs_list
+            ]
+        }
+        faq_schema_script = f'<script type="application/ld+json">{json.dumps(faq_schema, ensure_ascii=False)}</script>'
+        faq_items_html = []
+        for f_idx, item in enumerate(faqs_list):
+            open_attr = " open" if f_idx == 0 else ""
+            faq_items_html.append(f'''
+            <details{open_attr} class="group rounded-xl border border-slate-800 bg-slate-900/80 p-4 light-card">
+              <summary class="flex items-center justify-between cursor-pointer text-sm font-bold text-slate-100 hover:text-amber-400 transition select-none">
+                <span>{html.escape(item["q"])}</span>
+                <span class="text-slate-400 group-open:rotate-180 transition ml-3 shrink-0">▼</span>
+              </summary>
+              <p class="mt-3 pt-3 border-t border-slate-800/80 text-xs sm:text-sm text-slate-300 leading-relaxed">{html.escape(item["a"])}</p>
+            </details>
+            ''')
+        faq_section_html = f'''
+        <section class="mt-12 space-y-4" aria-label="Frequently Asked Questions">
+          <div class="border-b border-slate-800 pb-2">
+            <h2 class="text-lg sm:text-xl font-extrabold text-white">Frequently Asked Questions — UPSC {subject_name} Prelims</h2>
+            <p class="text-xs text-slate-400 mt-0.5">Syllabus, weightage, strategy, and topic-wise PYQ answers</p>
+          </div>
+          <div class="space-y-3">
+            {''.join(faq_items_html)}
+          </div>
+        </section>
+        '''
+
+    # Build Syllabus & Topic-Wise Subtopic Strip
+    pillars = meta.get("syllabus_pillars") or []
+    syllabus_section_html = ""
+    if pillars:
+        pillar_cards = "".join([
+            f'''<div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800 light-card">
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <span class="text-xs font-extrabold text-amber-400">{html.escape(p["name"])}</span>
+                <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">{html.escape(p["share"])}</span>
+              </div>
+              <p class="text-xs text-slate-300 leading-relaxed">{html.escape(p["focus"])}</p>
+            </div>'''
+            for p in pillars
+        ])
+        syllabus_section_html = f'''
+        <section class="mb-8 space-y-3" aria-label="UPSC Syllabus and Topic Weightage">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-300">UPSC {subject_name} Prelims Syllabus &amp; 10-Year Weightage</h2>
+            <span class="text-[11px] font-mono text-amber-400">Topic-Wise Breakdown</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {pillar_cards}
+          </div>
+        </section>
+        '''
+
+    # Sub-topic filter pills
+    subtopic_counts: Dict[str, int] = {}
+    for q in questions:
+        st = str(q.get("sub_topic") or subject_name).strip()
+        subtopic_counts[st] = subtopic_counts.get(st, 0) + 1
+    subtopic_pills = [
+        f'<button type="button" onclick="filterSubjectSubtopic(\'all\', this)" class="subtopic-pill px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition cursor-pointer">All Topics ({count})</button>'
+    ]
+    for st_name, st_cnt in sorted(subtopic_counts.items(), key=lambda x: -x[1])[:10]:
+        safe_st = html.escape(st_name)
+        subtopic_pills.append(
+            f'<button type="button" onclick="filterSubjectSubtopic(\'{safe_st}\', this)" class="subtopic-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800 transition cursor-pointer">{safe_st} ({st_cnt})</button>'
+        )
+    subtopic_strip_html = f'''
+    <section class="mb-6" aria-label="Filter by sub-topic">
+      <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Filter {subject_name} PYQs Topic-Wise</h2>
+      <div class="flex flex-wrap items-center gap-1.5">
+        {''.join(subtopic_pills)}
+      </div>
+    </section>
+    '''
+
     # Render questions HTML
     cards_html = []
     for idx, q in enumerate(questions, 1):
@@ -226,7 +345,7 @@ def render_subject_page(meta: Dict[str, Any], questions: List[Dict[str, Any]]) -
         ''' if trap else ''
 
         cards_html.append(f'''
-        <article class="p-6 rounded-xl bg-slate-900/90 border border-slate-800 shadow-lg hover:border-slate-700 transition" id="{q_id}">
+        <article data-subtopic="{sub_topic}" class="pyq-article-card p-6 rounded-xl bg-slate-900/90 border border-slate-800 shadow-lg hover:border-slate-700 transition light-card" id="{q_id}">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-800/80">
             <div class="flex flex-wrap items-center gap-2">
               <span class="px-2.5 py-1 rounded-md text-xs font-bold bg-amber-500/10 text-amber-400 border border-amber-500/30">UPSC {year}</span>
@@ -298,7 +417,7 @@ def render_subject_page(meta: Dict[str, Any], questions: List[Dict[str, Any]]) -
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
   <title>{html.escape(title)}</title>
   <meta name="description" content="{html.escape(description)}">
-  <meta name="keywords" content="UPSC {subject_name} PYQs, UPSC Prelims {subject_name} topic wise, UPSC CSE {subject_name} questions with solutions, UPSC Official Answer Key">
+  <meta name="keywords" content="{html.escape(meta.get('keywords') or f'UPSC {subject_name} PYQs, UPSC Prelims {subject_name} topic wise, UPSC CSE {subject_name} questions with solutions, UPSC Official Answer Key')}">
   <link rel="canonical" href="{canonical_url}">
 
   <!-- OpenGraph -->
@@ -318,6 +437,7 @@ def render_subject_page(meta: Dict[str, Any], questions: List[Dict[str, Any]]) -
   <script type="application/ld+json">
   {json.dumps(quiz_schema, ensure_ascii=False, indent=2)}
   </script>
+  {faq_schema_script}
 
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap">
   <link rel="icon" type="image/png" href="/static/favicon-32x32.png">
@@ -413,11 +533,17 @@ def render_subject_page(meta: Dict[str, Any], questions: List[Dict[str, Any]]) -
         <a href="/prelims?subject={meta['slug']}" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-amber-500 text-slate-950 hover:bg-amber-400 shadow-lg shadow-amber-500/25 transition">
           🎯 Launch {subject_name} Sprint in Focus Player
         </a>
+        <button type="button" onclick="window.print()" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25 border border-emerald-500/30 transition cursor-pointer">
+          📄 Save Topic-Wise PDF (With Answers)
+        </button>
         <a href="/prelims/cutoff-calculator" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-800 text-slate-200 hover:bg-slate-700 border border-slate-700 transition">
           Benchmark Expected Score (-0.66 EV)
         </a>
       </div>
     </div>
+
+    {syllabus_section_html}
+    {subtopic_strip_html}
 
     <!-- Subject Switcher Bar -->
     <section class="mb-8" aria-label="Browse all subjects">
@@ -451,6 +577,8 @@ def render_subject_page(meta: Dict[str, Any], questions: List[Dict[str, Any]]) -
       {''.join(cards_html)}
     </section>
 
+    {faq_section_html}
+
     <!-- Bottom Conversion Card -->
     <div class="mt-12 p-8 rounded-2xl bg-gradient-to-r from-amber-500/10 via-slate-900 to-emerald-500/10 border border-slate-800 text-center">
       <h3 class="text-xl sm:text-2xl font-bold text-white mb-2">Ready to test your real UPSC Prelims speed?</h3>
@@ -472,11 +600,21 @@ def render_subject_page(meta: Dict[str, Any], questions: List[Dict[str, Any]]) -
     <p>© 2026 CookedMains. Authentic UPSC CSE Prelims &amp; Mains preparation technology.</p>
   </footer>
   <script>
-    (function() {{
-      const savedTheme = localStorage.getItem('prelims_theme') || 'dark';
-      if (savedTheme === 'dark') document.documentElement.classList.add('dark');
-      else document.documentElement.classList.remove('dark');
-    }})();
+    function filterSubjectSubtopic(subtopic, btnEl) {{
+      document.querySelectorAll('.subtopic-pill').forEach(function(b) {{
+        b.className = 'subtopic-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800 transition cursor-pointer';
+      }});
+      if (btnEl) {{
+        btnEl.className = 'subtopic-pill px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition cursor-pointer';
+      }}
+      document.querySelectorAll('.pyq-article-card').forEach(function(card) {{
+        if (subtopic === 'all' || card.getAttribute('data-subtopic') === subtopic) {{
+          card.style.display = '';
+        }} else {{
+          card.style.display = 'none';
+        }}
+      }});
+    }}
   </script>
 </body>
 </html>'''
@@ -672,11 +810,21 @@ def render_year_page(year: int, questions: List[Dict[str, Any]]) -> str:
     <p>© 2026 CookedMains. All rights reserved.</p>
   </footer>
   <script>
-    (function() {{
-      const savedTheme = localStorage.getItem('prelims_theme') || 'dark';
-      if (savedTheme === 'dark') document.documentElement.classList.add('dark');
-      else document.documentElement.classList.remove('dark');
-    }})();
+    function filterSubjectSubtopic(subtopic, btnEl) {{
+      document.querySelectorAll('.subtopic-pill').forEach(function(b) {{
+        b.className = 'subtopic-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800 transition cursor-pointer';
+      }});
+      if (btnEl) {{
+        btnEl.className = 'subtopic-pill px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition cursor-pointer';
+      }}
+      document.querySelectorAll('.pyq-article-card').forEach(function(card) {{
+        if (subtopic === 'all' || card.getAttribute('data-subtopic') === subtopic) {{
+          card.style.display = '';
+        }} else {{
+          card.style.display = 'none';
+        }}
+      }});
+    }}
   </script>
 </body>
 </html>'''
@@ -875,11 +1023,21 @@ def render_question_page(q: Dict[str, Any]) -> str:
     © 2026 CookedMains · Authentic UPSC CSE Prelims Question Vault
   </footer>
   <script>
-    (function() {{
-      const savedTheme = localStorage.getItem('prelims_theme') || 'dark';
-      if (savedTheme === 'dark') document.documentElement.classList.add('dark');
-      else document.documentElement.classList.remove('dark');
-    }})();
+    function filterSubjectSubtopic(subtopic, btnEl) {{
+      document.querySelectorAll('.subtopic-pill').forEach(function(b) {{
+        b.className = 'subtopic-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800 transition cursor-pointer';
+      }});
+      if (btnEl) {{
+        btnEl.className = 'subtopic-pill px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition cursor-pointer';
+      }}
+      document.querySelectorAll('.pyq-article-card').forEach(function(card) {{
+        if (subtopic === 'all' || card.getAttribute('data-subtopic') === subtopic) {{
+          card.style.display = '';
+        }} else {{
+          card.style.display = 'none';
+        }}
+      }});
+    }}
   </script>
 </body>
 </html>"""
