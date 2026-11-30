@@ -5,6 +5,7 @@ Pre-renders semantic HTML with Schema.org Quiz structured data for subject hubs 
 """
 
 import os
+import re
 import json
 import html
 from typing import Dict, List, Optional, Any
@@ -443,6 +444,70 @@ def _classify_scitech_topic(q: Dict[str, Any]) -> str:
         return "IT, AI & Quantum Tech"
     return "Energy, Materials & Basics"
 
+def _classify_history_subhub(q: Dict[str, Any]) -> str:
+    """
+    Mutually-exclusive classifier for History & Art-Culture PYQs into:
+    'art-and-culture', 'modern-history', 'medieval-history', 'ancient-history', or 'other'.
+    Checks sub_topic first with strict word/phrase patterns before falling back to question_text,
+    preventing Ancient (e.g. Indus Valley, Vedic) or Modern (e.g. Acts, Reforms) from leaking
+    into Art & Culture or each other.
+    """
+    st = str(q.get("sub_topic", "")).lower()
+    txt = str(q.get("question_text", "")).lower()
+
+    if re.search(r"sports|olympic|cricket|chess|kho kho|current books|world history", st):
+        return "other"
+
+    if re.search(
+        r"art\s*&\s*culture|art\s+and\s+culture|art\s*&\s*architecture|temple architecture|"
+        r"architecture\s*&\s*sculpture|mural|painting|music|dance|gharana|unesco|world heritage|"
+        r"intangible cultural|traditional crafts|performing arts|martial|festival|cinema|stupa|"
+        r"chaitya|vihara|tribal culture|awadhi architecture|classical language|indian language|"
+        r"handloom|traditional textile|calendar system|shad-darshana|jain philosophy|"
+        r"geographical indication|sacred geography|cultural geography",
+        st,
+    ):
+        return "art-and-culture"
+
+    if re.search(
+        r"modern|national movement|freedom struggle|gandhi|non-cooperation|civil disobedience|"
+        r"quit india|swadeshi|british|colonial|east india company|charter act|government of india act|"
+        r"montagu|cripps|cabinet mission|land revenue|permanent settlement|ryotwari|"
+        r"socio-religious reform|social & religious reform|brahmo|satyashodhak|peasant|"
+        r"tribal uprising|santhal|revolutionary|ghadar|labour movement|trade union|"
+        r"post-independence|nehru report|1857|1905|1919|1935|1942|swarajya|home rule",
+        st,
+    ):
+        return "modern-history"
+
+    if re.search(
+        r"medieval|chola|delhi sultanate|mughal|vijayanagara|bahmani|maratha|bhakti|sufi|"
+        r"alvars|nayanars|mansabdar|iqta|tughlaq|khilji|lodi|akbar|shivaji|ramanuja",
+        st,
+    ):
+        return "medieval-history"
+
+    if re.search(
+        r"ancient|indus valley|harappa|vedic|rigvedic|maurya|ashoka|gupta|sangam|"
+        r"buddhism|jainism|mahajanapada|satavahana|pallava|chalukya|kushana|"
+        r"numismatics|epigraphy|archaeological|megalithic|tamilakam",
+        st,
+    ):
+        return "ancient-history"
+
+    # Strict word-boundary fallback on question_text only when sub_topic is uninformative
+    if re.search(r"\b(architecture|temple|stupa|sculpture|painting|mural|music|raga|dance|gharana|unesco|heritage|bharatanatyam|kathak|kuchipudi)\b", txt):
+        return "art-and-culture"
+    if re.search(r"\b(gandhi|congress|british|viceroy|governor-general|1857|1905|1919|1935|1942|swadeshi|satyagraha|quit india|non-cooperation|civil disobedience)\b", txt):
+        return "modern-history"
+    if re.search(r"\b(mughal|sultanate|vijayanagara|chola|bhakti|sufi|akbar|babur|shivaji|maratha|mansabdar|iqta)\b", txt):
+        return "medieval-history"
+    if re.search(r"\b(harappan|indus valley|vedic|rigveda|maurya|ashoka|gupta|sangam|buddhism|jainism|mahajanapada|satavahana)\b", txt):
+        return "ancient-history"
+
+    return "other"
+
+
 def load_pyqs() -> List[Dict[str, Any]]:
     global _QUESTIONS_CACHE
     if _QUESTIONS_CACHE is not None:
@@ -475,12 +540,15 @@ def get_prelims_seo_page(slug: str) -> Optional[str]:
         meta = SUBJECT_META[norm_slug]
         match_keys = meta["match_keys"]
         filtered = [q for q in all_questions if q.get("subject") in match_keys]
-        sub_kws = meta.get("subtopic_keywords")
-        if sub_kws:
-            filtered = [
-                q for q in filtered
-                if any(kw in f"{q.get('sub_topic', '')} {q.get('question_text', '')}".lower() for kw in sub_kws)
-            ]
+        if norm_slug in ("modern-history", "ancient-history", "medieval-history", "art-and-culture"):
+            filtered = [q for q in filtered if _classify_history_subhub(q) == norm_slug]
+        else:
+            sub_kws = meta.get("subtopic_keywords")
+            if sub_kws:
+                filtered = [
+                    q for q in filtered
+                    if any(kw in f"{q.get('sub_topic', '')} {q.get('question_text', '')}".lower() for kw in sub_kws)
+                ]
         return render_subject_page(meta, filtered)
 
     # Check if 4-digit year between 2011 and 2026
@@ -614,6 +682,21 @@ def render_subject_page(meta: Dict[str, Any], questions: List[Dict[str, Any]]) -
         </section>
         '''
 
+    # Year filter pills (right at top so aspirants can jump to 2016, 2017, etc. in 1 click without scrolling)
+    year_counts: Dict[str, int] = {}
+    for q in questions:
+        y_str = str(q.get("year") or "").strip()
+        if y_str:
+            year_counts[y_str] = year_counts.get(y_str, 0) + 1
+    year_filter_pills = [
+        f'<button type="button" data-year-filter="all" onclick="toggleSubjectYear(\'all\', this)" class="year-filter-pill px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition cursor-pointer">All Years ({count})</button>'
+    ]
+    for y_str, y_cnt in sorted(year_counts.items(), key=lambda x: x[0], reverse=True):
+        safe_y = html.escape(y_str)
+        year_filter_pills.append(
+            f'<button type="button" data-year-filter="{safe_y}" onclick="toggleSubjectYear(\'{safe_y}\', this)" class="year-filter-pill px-2.5 py-1 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 transition cursor-pointer">{safe_y} ({y_cnt})</button>'
+        )
+
     # Sub-topic filter pills
     subtopic_counts: Dict[str, int] = {}
     for q in questions:
@@ -630,13 +713,38 @@ def render_subject_page(meta: Dict[str, Any], questions: List[Dict[str, Any]]) -
     for st_name, st_cnt in sorted(subtopic_counts.items(), key=lambda x: -x[1])[:10]:
         safe_st = html.escape(st_name)
         subtopic_pills.append(
-            f'<button type="button" onclick="filterSubjectSubtopic(\'{safe_st}\', this)" class="subtopic-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-800 transition cursor-pointer">{safe_st} ({st_cnt})</button>'
+            f'<button type="button" onclick="filterSubjectSubtopic(\'{safe_st}\', this)" class="subtopic-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 transition cursor-pointer">{safe_st} ({st_cnt})</button>'
         )
     subtopic_strip_html = f'''
-    <section class="mb-6" aria-label="Filter by sub-topic">
-      <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Filter {subject_name} PYQs Topic-Wise</h2>
-      <div class="flex flex-wrap items-center gap-1.5">
-        {''.join(subtopic_pills)}
+    <section class="mb-6 space-y-4 p-4 rounded-2xl bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 shadow-sm light-card" aria-label="Search and filter {subject_name} PYQs">
+      <!-- Live Search Bar -->
+      <div class="flex flex-col sm:flex-row sm:items-center gap-2.5">
+        <div class="relative flex-1">
+          <input id="subjectSearchInput" type="search" oninput="onSubjectSearchInput(this.value)" placeholder="Search {subject_name} PYQs by keyword, topic, year (e.g. 2016), or QID..." class="w-full pl-9 pr-9 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/50 focus:border-amber-500 transition">
+          <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm pointer-events-none">🔍</span>
+          <button id="clearSubjectSearchBtn" type="button" onclick="clearSubjectFilters()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-bold px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-700 cursor-pointer">Reset</button>
+        </div>
+        <div class="flex items-center justify-between sm:justify-end gap-2 shrink-0">
+          <span id="subjectFilterCount" class="text-xs font-mono font-bold text-slate-600 dark:text-slate-300">Showing {count} of {count} Qs</span>
+        </div>
+      </div>
+
+      <!-- Instant Year Filter (Multi-select supported: click 2016 & 2017 together!) -->
+      <div>
+        <div class="flex items-center justify-between mb-1.5">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Filter {subject_name} by Exam Year <span class="font-normal normal-case text-[11px] text-slate-400">(tap multiple years, e.g. 2016 + 2017)</span></h2>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          {''.join(year_filter_pills)}
+        </div>
+      </div>
+
+      <!-- Topic-Wise Filter -->
+      <div>
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Filter {subject_name} PYQs Topic-Wise</h2>
+        <div class="flex flex-wrap items-center gap-1.5">
+          {''.join(subtopic_pills)}
+        </div>
       </div>
     </section>
     '''
@@ -703,8 +811,10 @@ def render_subject_page(meta: Dict[str, Any], questions: List[Dict[str, Any]]) -
         </div>
         ''' if trap else ''
 
+        searchable_raw = f"{q_id} {year} {raw_st} {q.get('question_text', '')} {' '.join(str(o) for o in opts)}".lower()
+        searchable_attr = html.escape(searchable_raw)
         cards_html.append(f'''
-        <article data-subtopic="{sub_topic}" class="pyq-article-card p-6 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 shadow-lg hover:border-slate-200 dark:border-slate-700 transition light-card" id="{q_id}">
+        <article data-subtopic="{sub_topic}" data-year="{html.escape(str(year))}" data-search="{searchable_attr}" class="pyq-article-card p-6 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 shadow-lg hover:border-slate-200 dark:border-slate-700 transition light-card" id="{q_id}">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-200 dark:border-slate-800/80">
             <div class="flex flex-wrap items-center gap-2">
               <span class="px-2.5 py-1 rounded-md text-xs font-bold bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/30">UPSC {year}</span>
@@ -960,21 +1070,100 @@ def render_subject_page(meta: Dict[str, Any], questions: List[Dict[str, Any]]) -
     <p>© 2026 CookedMains. Authentic UPSC CSE Prelims &amp; Mains preparation technology.</p>
   </footer>
   <script>
-    function filterSubjectSubtopic(subtopic, btnEl) {{
-      document.querySelectorAll('.subtopic-pill').forEach(function(b) {{
-        b.className = 'subtopic-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-800 transition cursor-pointer';
-      }});
-      if (btnEl) {{
-        btnEl.className = 'subtopic-pill px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition cursor-pointer';
+    (function() {{
+      var activeSubtopic = 'all';
+      var activeYears = [];
+      var searchQuery = '';
+      var totalCount = {count};
+
+      function syncYearPills() {{
+        document.querySelectorAll('.year-filter-pill').forEach(function(b) {{
+          var y = b.getAttribute('data-year-filter');
+          var isSelected = (y === 'all' && activeYears.length === 0) || (y !== 'all' && activeYears.indexOf(y) !== -1);
+          b.className = isSelected
+            ? 'year-filter-pill px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition cursor-pointer'
+            : 'year-filter-pill px-2.5 py-1 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 transition cursor-pointer';
+        }});
       }}
-      document.querySelectorAll('.pyq-article-card').forEach(function(card) {{
-        if (subtopic === 'all' || card.getAttribute('data-subtopic') === subtopic) {{
-          card.style.display = '';
-        }} else {{
-          card.style.display = 'none';
+
+      function applySubjectFilters() {{
+        var q = (searchQuery || '').trim().toLowerCase();
+        var visible = 0;
+        document.querySelectorAll('.pyq-article-card').forEach(function(card) {{
+          var stMatch = (activeSubtopic === 'all' || card.getAttribute('data-subtopic') === activeSubtopic);
+          var yr = card.getAttribute('data-year') || '';
+          var yrMatch = (activeYears.length === 0 || activeYears.indexOf(yr) !== -1);
+          var txt = card.getAttribute('data-search') || '';
+          var qMatch = (!q || txt.indexOf(q) !== -1);
+          if (stMatch && yrMatch && qMatch) {{
+            card.style.display = '';
+            visible++;
+          }} else {{
+            card.style.display = 'none';
+          }}
+        }});
+        var cntEl = document.getElementById('subjectFilterCount');
+        if (cntEl) cntEl.textContent = 'Showing ' + visible + ' of ' + totalCount + ' Qs';
+        var resetBtn = document.getElementById('clearSubjectSearchBtn');
+        if (resetBtn) resetBtn.classList.toggle('hidden', !q && activeYears.length === 0 && activeSubtopic === 'all');
+      }}
+
+      window.filterSubjectSubtopic = function(subtopic, btnEl) {{
+        activeSubtopic = subtopic || 'all';
+        document.querySelectorAll('.subtopic-pill').forEach(function(b) {{
+          b.className = 'subtopic-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 transition cursor-pointer';
+        }});
+        if (btnEl) {{
+          btnEl.className = 'subtopic-pill px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition cursor-pointer';
         }}
-      }});
-    }}
+        applySubjectFilters();
+      }};
+
+      window.toggleSubjectYear = function(yearStr, btnEl) {{
+        if (yearStr === 'all') {{
+          activeYears = [];
+        }} else {{
+          var idx = activeYears.indexOf(yearStr);
+          if (idx === -1) activeYears.push(yearStr);
+          else activeYears.splice(idx, 1);
+        }}
+        syncYearPills();
+        applySubjectFilters();
+      }};
+
+      window.onSubjectSearchInput = function(val) {{
+        searchQuery = val || '';
+        applySubjectFilters();
+      }};
+
+      window.clearSubjectFilters = function() {{
+        activeSubtopic = 'all';
+        activeYears = [];
+        searchQuery = '';
+        var inp = document.getElementById('subjectSearchInput');
+        if (inp) inp.value = '';
+        syncYearPills();
+        var firstSub = document.querySelector('.subtopic-pill');
+        window.filterSubjectSubtopic('all', firstSub);
+      }};
+
+      // Support ?year=2016,2017 and ?q=... deep links
+      try {{
+        var params = new URLSearchParams(window.location.search);
+        var yrParam = params.get('year');
+        if (yrParam) {{
+          activeYears = yrParam.split(',').map(function(s) {{ return s.trim(); }}).filter(Boolean);
+          syncYearPills();
+        }}
+        var qParam = params.get('q');
+        if (qParam) {{
+          searchQuery = qParam;
+          var inp = document.getElementById('subjectSearchInput');
+          if (inp) inp.value = qParam;
+        }}
+        if (yrParam || qParam) applySubjectFilters();
+      }} catch(e) {{}}
+    }})();
   </script>
 </body>
 </html>'''
@@ -1027,7 +1216,19 @@ def render_year_page(year: int, questions: List[Dict[str, Any]]) -> str:
     letters = ["A", "B", "C", "D"]
     for idx, q in enumerate(questions, 1):
         q_id = q.get("id", f"q{idx}")
-        subject = html.escape(q.get("subject", "General Studies"))
+        subject_raw = q.get("subject", "General Studies")
+        if subject_raw in ("History & Culture", "History"):
+            sub_hub_key = _classify_history_subhub(q)
+            sub_hub_labels = {
+                "modern-history": "Modern History",
+                "ancient-history": "Ancient History",
+                "medieval-history": "Medieval History",
+                "art-and-culture": "Art & Culture",
+            }
+            display_subject = sub_hub_labels.get(sub_hub_key, "History & Culture")
+        else:
+            display_subject = subject_raw
+        subject = html.escape(display_subject)
         sub_topic = html.escape(q.get("sub_topic", ""))
         difficulty = html.escape(q.get("difficulty", "Moderate"))
         q_text = html.escape(q.get("question_text", "")).replace("\n", "<br>")
@@ -1051,8 +1252,10 @@ def render_year_page(year: int, questions: List[Dict[str, Any]]) -> str:
             </div>
             ''')
 
+        searchable_raw = f"{q_id} {display_subject} {q.get('sub_topic', '')} {q.get('question_text', '')} {' '.join(str(o) for o in opts)}".lower()
+        searchable_attr = html.escape(searchable_raw)
         cards_html.append(f'''
-        <article class="p-6 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 shadow-lg" id="{q_id}">
+        <article data-subject="{subject}" data-search="{searchable_attr}" class="pyq-year-card p-6 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 shadow-lg light-card" id="{q_id}">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-200 dark:border-slate-800/80">
             <div class="flex items-center gap-2">
               <span class="px-2.5 py-1 rounded text-xs font-bold bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/30">{subject}</span>
@@ -1084,11 +1287,36 @@ def render_year_page(year: int, questions: List[Dict[str, Any]]) -> str:
         </article>
         ''')
 
+    # Subject filter pills for this year
+    year_subj_counts: Dict[str, int] = {}
+    for q in questions:
+        s_raw = q.get("subject", "General Studies")
+        if s_raw in ("History & Culture", "History"):
+            sub_k = _classify_history_subhub(q)
+            s_disp = {
+                "modern-history": "Modern History",
+                "ancient-history": "Ancient History",
+                "medieval-history": "Medieval History",
+                "art-and-culture": "Art & Culture",
+            }.get(sub_k, "History & Culture")
+        else:
+            s_disp = s_raw
+        year_subj_counts[s_disp] = year_subj_counts.get(s_disp, 0) + 1
+
+    year_subject_pills = [
+        f'<button type="button" data-subj-filter="all" onclick="filterYearSubject(\'all\', this)" class="year-subj-pill px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition cursor-pointer">All Subjects ({count})</button>'
+    ]
+    for s_name, s_cnt in sorted(year_subj_counts.items(), key=lambda x: -x[1]):
+        safe_s = html.escape(s_name)
+        year_subject_pills.append(
+            f'<button type="button" data-subj-filter="{safe_s}" onclick="filterYearSubject(\'{safe_s}\', this)" class="year-subj-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 transition cursor-pointer">{safe_s} ({s_cnt})</button>'
+        )
+
     # Year archive strip
     year_links = []
     for y in range(2026, 2010, -1):
         is_cur = (y == year)
-        active_cls = "bg-amber-500 text-slate-950 font-bold" if is_cur else "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-800"
+        active_cls = "bg-amber-500 text-slate-950 font-bold" if is_cur else "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800"
         year_links.append(f'''
         <a href="/prelims/pyqs/{y}" class="px-3 py-1.5 rounded-md text-xs font-semibold transition {active_cls}">
           {y}
@@ -1122,6 +1350,22 @@ def render_year_page(year: int, questions: List[Dict[str, Any]]) -> str:
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {{
+      darkMode: 'class',
+      theme: {{
+        extend: {{
+          colors: {{
+            slate: {{
+              850: '#151f33',
+              900: '#0f172a',
+              950: '#020617'
+            }}
+          }}
+        }}
+      }}
+    }};
+  </script>
   <style>
     body {{ font-family: 'Plus Jakarta Sans', sans-serif; }}
     .font-mono {{ font-family: 'JetBrains Mono', monospace; }}
@@ -1137,29 +1381,48 @@ def render_year_page(year: int, questions: List[Dict[str, Any]]) -> str:
   </style>
 </head>
 <body class="bg-[#FAF9F6] dark:bg-slate-950 text-slate-900 dark:text-slate-100 min-h-screen antialiased">
-  <header class="sticky top-0 z-50 bg-white dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
-    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
-      <div class="flex items-center gap-3">
-        <a href="/prelims" class="font-black text-slate-900 dark:text-white hover:text-amber-700 dark:text-amber-400">CookedMains</a>
-        <span class="text-slate-600">/</span>
-        <a href="/prelims/pyqs" class="text-xs text-slate-400 hover:text-slate-900 dark:text-white">PYQs</a>
-        <span class="text-slate-600">/</span>
-        <span class="text-xs font-bold text-amber-700 dark:text-amber-400">Prelims {year}</span>
+  <header class="sticky top-0 z-50 bg-white/95 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+        <a href="/prelims" class="font-black text-slate-900 dark:text-white hover:text-amber-700 dark:hover:text-amber-400 whitespace-nowrap">CookedMains</a>
+        <span class="text-slate-400 dark:text-slate-600">/</span>
+        <a href="/prelims/pyqs" class="text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white whitespace-nowrap">PYQs</a>
+        <span class="text-slate-400 dark:text-slate-600">/</span>
+        <span class="text-xs font-bold text-amber-700 dark:text-amber-400 whitespace-nowrap">Prelims {year}</span>
       </div>
-      <a href="/prelims?year={year}" class="px-4 py-2 rounded-lg text-xs font-bold text-slate-950 bg-amber-400 hover:bg-amber-300">
-        Solve {year} Paper with Timer →
+      <a href="/prelims?year={year}" class="px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs font-bold text-slate-950 bg-amber-400 hover:bg-amber-300 whitespace-nowrap shrink-0">
+        <span class="hidden sm:inline">Solve {year} Paper with Timer →</span>
+        <span class="sm:hidden">Solve {year} Paper →</span>
       </a>
     </div>
   </header>
 
   <main class="max-w-5xl mx-auto px-4 py-8">
-    <div class="mb-8 p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+    <div class="mb-6 p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 light-card">
       <h1 class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white mb-2">UPSC Prelims {year} Solved Paper</h1>
       <p class="text-slate-700 dark:text-slate-300 text-sm mb-4">Official questions with official keys, references, and trap analysis.</p>
       <div class="flex flex-wrap gap-1.5">
         {''.join(year_links)}
       </div>
     </div>
+
+    <!-- Search & Subject Filter Bar -->
+    <section class="mb-6 space-y-3 p-4 rounded-2xl bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 shadow-sm light-card" aria-label="Search and filter {year} paper">
+      <div class="flex flex-col sm:flex-row sm:items-center gap-2.5">
+        <div class="relative flex-1">
+          <input id="yearSearchInput" type="search" oninput="onYearSearchInput(this.value)" placeholder="Search UPSC {year} PYQs by keyword, subject, topic, or QID..." class="w-full pl-9 pr-14 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/50 focus:border-amber-500 transition">
+          <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm pointer-events-none">🔍</span>
+          <button id="clearYearSearchBtn" type="button" onclick="clearYearFilters()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-bold px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-700 cursor-pointer">Reset</button>
+        </div>
+        <span id="yearFilterCount" class="text-xs font-mono font-bold text-slate-600 dark:text-slate-300 shrink-0">Showing {count} of {count} Qs</span>
+      </div>
+      <div>
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Filter {year} Paper by Subject</h2>
+        <div class="flex flex-wrap items-center gap-1.5">
+          {''.join(year_subject_pills)}
+        </div>
+      </div>
+    </section>
 
     <section class="space-y-6">
       {''.join(cards_html)}
@@ -1170,21 +1433,56 @@ def render_year_page(year: int, questions: List[Dict[str, Any]]) -> str:
     <p>© 2026 CookedMains. All rights reserved.</p>
   </footer>
   <script>
-    function filterSubjectSubtopic(subtopic, btnEl) {{
-      document.querySelectorAll('.subtopic-pill').forEach(function(b) {{
-        b.className = 'subtopic-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-800 transition cursor-pointer';
-      }});
-      if (btnEl) {{
-        btnEl.className = 'subtopic-pill px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition cursor-pointer';
+    (function() {{
+      var activeSubj = 'all';
+      var searchQuery = '';
+      var totalCount = {count};
+
+      function applyYearFilters() {{
+        var q = (searchQuery || '').trim().toLowerCase();
+        var visible = 0;
+        document.querySelectorAll('.pyq-year-card').forEach(function(card) {{
+          var subjMatch = (activeSubj === 'all' || card.getAttribute('data-subject') === activeSubj);
+          var txt = card.getAttribute('data-search') || '';
+          var qMatch = (!q || txt.indexOf(q) !== -1);
+          if (subjMatch && qMatch) {{
+            card.style.display = '';
+            visible++;
+          }} else {{
+            card.style.display = 'none';
+          }}
+        }});
+        var cntEl = document.getElementById('yearFilterCount');
+        if (cntEl) cntEl.textContent = 'Showing ' + visible + ' of ' + totalCount + ' Qs';
+        var resetBtn = document.getElementById('clearYearSearchBtn');
+        if (resetBtn) resetBtn.classList.toggle('hidden', !q && activeSubj === 'all');
       }}
-      document.querySelectorAll('.pyq-article-card').forEach(function(card) {{
-        if (subtopic === 'all' || card.getAttribute('data-subtopic') === subtopic) {{
-          card.style.display = '';
-        }} else {{
-          card.style.display = 'none';
+
+      window.filterYearSubject = function(subj, btnEl) {{
+        activeSubj = subj || 'all';
+        document.querySelectorAll('.year-subj-pill').forEach(function(b) {{
+          b.className = 'year-subj-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 transition cursor-pointer';
+        }});
+        if (btnEl) {{
+          btnEl.className = 'year-subj-pill px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition cursor-pointer';
         }}
-      }});
-    }}
+        applyYearFilters();
+      }};
+
+      window.onYearSearchInput = function(val) {{
+        searchQuery = val || '';
+        applyYearFilters();
+      }};
+
+      window.clearYearFilters = function() {{
+        activeSubj = 'all';
+        searchQuery = '';
+        var inp = document.getElementById('yearSearchInput');
+        if (inp) inp.value = '';
+        var firstPill = document.querySelector('.year-subj-pill');
+        window.filterYearSubject('all', firstPill);
+      }};
+    }})();
   </script>
 </body>
 </html>'''
@@ -1383,21 +1681,100 @@ def render_question_page(q: Dict[str, Any]) -> str:
     © 2026 CookedMains · Authentic UPSC CSE Prelims Question Vault
   </footer>
   <script>
-    function filterSubjectSubtopic(subtopic, btnEl) {{
-      document.querySelectorAll('.subtopic-pill').forEach(function(b) {{
-        b.className = 'subtopic-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-800 transition cursor-pointer';
-      }});
-      if (btnEl) {{
-        btnEl.className = 'subtopic-pill px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition cursor-pointer';
+    (function() {{
+      var activeSubtopic = 'all';
+      var activeYears = [];
+      var searchQuery = '';
+      var totalCount = {count};
+
+      function syncYearPills() {{
+        document.querySelectorAll('.year-filter-pill').forEach(function(b) {{
+          var y = b.getAttribute('data-year-filter');
+          var isSelected = (y === 'all' && activeYears.length === 0) || (y !== 'all' && activeYears.indexOf(y) !== -1);
+          b.className = isSelected
+            ? 'year-filter-pill px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition cursor-pointer'
+            : 'year-filter-pill px-2.5 py-1 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 transition cursor-pointer';
+        }});
       }}
-      document.querySelectorAll('.pyq-article-card').forEach(function(card) {{
-        if (subtopic === 'all' || card.getAttribute('data-subtopic') === subtopic) {{
-          card.style.display = '';
-        }} else {{
-          card.style.display = 'none';
+
+      function applySubjectFilters() {{
+        var q = (searchQuery || '').trim().toLowerCase();
+        var visible = 0;
+        document.querySelectorAll('.pyq-article-card').forEach(function(card) {{
+          var stMatch = (activeSubtopic === 'all' || card.getAttribute('data-subtopic') === activeSubtopic);
+          var yr = card.getAttribute('data-year') || '';
+          var yrMatch = (activeYears.length === 0 || activeYears.indexOf(yr) !== -1);
+          var txt = card.getAttribute('data-search') || '';
+          var qMatch = (!q || txt.indexOf(q) !== -1);
+          if (stMatch && yrMatch && qMatch) {{
+            card.style.display = '';
+            visible++;
+          }} else {{
+            card.style.display = 'none';
+          }}
+        }});
+        var cntEl = document.getElementById('subjectFilterCount');
+        if (cntEl) cntEl.textContent = 'Showing ' + visible + ' of ' + totalCount + ' Qs';
+        var resetBtn = document.getElementById('clearSubjectSearchBtn');
+        if (resetBtn) resetBtn.classList.toggle('hidden', !q && activeYears.length === 0 && activeSubtopic === 'all');
+      }}
+
+      window.filterSubjectSubtopic = function(subtopic, btnEl) {{
+        activeSubtopic = subtopic || 'all';
+        document.querySelectorAll('.subtopic-pill').forEach(function(b) {{
+          b.className = 'subtopic-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 transition cursor-pointer';
+        }});
+        if (btnEl) {{
+          btnEl.className = 'subtopic-pill px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition cursor-pointer';
         }}
-      }});
-    }}
+        applySubjectFilters();
+      }};
+
+      window.toggleSubjectYear = function(yearStr, btnEl) {{
+        if (yearStr === 'all') {{
+          activeYears = [];
+        }} else {{
+          var idx = activeYears.indexOf(yearStr);
+          if (idx === -1) activeYears.push(yearStr);
+          else activeYears.splice(idx, 1);
+        }}
+        syncYearPills();
+        applySubjectFilters();
+      }};
+
+      window.onSubjectSearchInput = function(val) {{
+        searchQuery = val || '';
+        applySubjectFilters();
+      }};
+
+      window.clearSubjectFilters = function() {{
+        activeSubtopic = 'all';
+        activeYears = [];
+        searchQuery = '';
+        var inp = document.getElementById('subjectSearchInput');
+        if (inp) inp.value = '';
+        syncYearPills();
+        var firstSub = document.querySelector('.subtopic-pill');
+        window.filterSubjectSubtopic('all', firstSub);
+      }};
+
+      // Support ?year=2016,2017 and ?q=... deep links
+      try {{
+        var params = new URLSearchParams(window.location.search);
+        var yrParam = params.get('year');
+        if (yrParam) {{
+          activeYears = yrParam.split(',').map(function(s) {{ return s.trim(); }}).filter(Boolean);
+          syncYearPills();
+        }}
+        var qParam = params.get('q');
+        if (qParam) {{
+          searchQuery = qParam;
+          var inp = document.getElementById('subjectSearchInput');
+          if (inp) inp.value = qParam;
+        }}
+        if (yrParam || qParam) applySubjectFilters();
+      }} catch(e) {{}}
+    }})();
   </script>
 </body>
 </html>"""

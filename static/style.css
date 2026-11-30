@@ -4800,8 +4800,20 @@ html.dark .redpen-lead.success {
 #evaluatedSheetCanvas {
   min-width: 580px;
 }
-@media (max-width: 640px) {
+@media (max-width: 767px) {
+  #evaluatedSheetCanvas {
+    min-width: 0 !important;
+    width: 100% !important;
+  }
+  #candidateScriptCol {
+    width: 72% !important;
+    flex: 0 0 72% !important;
+  }
+  #examinerDedicatedMarginCol {
+    width: 28% !important;
+    flex: 0 0 28% !important;
+  }
   #bookletScrollArea {
-    overflow-x: auto !important;
+    overflow-x: hidden !important;
   }
 }

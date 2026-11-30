@@ -16503,12 +16503,13 @@ function renderValueAddCategories(vaData, paper, question, seenPhrasesSet, keywo
     const isOddTrailingCard = (validCategories.length % 2 === 1) && (renderIdx === validCategories.length - 1);
     const theme = cat.theme;
     const card = document.createElement("div");
-    card.className = `va-cat-card p-3.5 rounded-xl bg-slate-900/90 border ${theme.border} space-y-2.5 flex flex-col justify-between ${isOddTrailingCard ? 'va-cat-card-full-span sm:col-span-2 md:col-span-2' : ''}`;
+    card.className = `va-cat-card p-3.5 rounded-xl bg-slate-900/90 border ${theme.border} space-y-2.5 flex flex-col justify-start ${isOddTrailingCard ? 'va-cat-card-full-span sm:col-span-2 md:col-span-2' : ''}`;
 
+    const useGridItemStretch = isOddTrailingCard && cat.items.length >= 2;
     let itemsHtml = "";
     cat.items.forEach(it => {
       itemsHtml += `
-        <div class="va-item-box p-2.5 rounded-lg bg-slate-950 border border-slate-800/80 space-y-1.5 flex flex-col justify-between h-full">
+        <div class="va-item-box p-2.5 rounded-lg bg-slate-950 border border-slate-800/80 space-y-2 flex flex-col ${useGridItemStretch ? 'md:justify-between md:h-full' : ''}">
           <div class="space-y-1">
             <div class="va-item-title text-xs font-bold text-slate-900 dark:text-slate-100 flex items-start justify-between gap-1">
               <span>${escapeHtml(it.item)}</span>
