@@ -340,13 +340,38 @@ SUBJECT_META = {
     },
     "science-and-tech": {
         "name": "Science & Technology",
-        "title": "UPSC Science & Technology PYQs Topic-Wise with Solutions (2011–2026) | CookedMains",
-        "description": "Practice 210+ authentic UPSC Prelims Science & Tech questions (2011–2026). Biotechnology, AI, space missions, CRISPR, and defense tech solved with official keys.",
+        "title": "UPSC Prelims Science and Technology PYQ Topic-Wise PDF & Analysis (2011–2026) | CookedMains",
+        "description": "Practice 218 authentic UPSC Prelims Science and Technology PYQs topic-wise (2026, 2025, 2024, 2023 & 2011–2026) with official UPSC answer keys, analysis & free topic-wise PDF export.",
+        "keywords": "upsc prelims science and technology pyq, science and technology pyq upsc prelims topic wise, science and technology upsc pyq prelims pdf, science and technology pyq upsc prelims topic wise pdf, science and technology pyq upsc prelims 2026, science and technology pyq upsc prelims 2025, science and technology pyq upsc prelims 2024, science and technology pyq upsc prelims 2023, science and tech pyq upsc prelims analysis, upsc cse prelims science and technology pyq",
         "icon": "🔬",
-        "badge": "Current Applied",
+        "badge": "10–17 Qs / Year",
         "color": "indigo",
         "slug": "science-and-tech",
-        "match_keys": ["Science & Technology", "Sci-Tech", "Science and Technology"]
+        "match_keys": ["Science & Technology", "Sci-Tech", "Science and Technology"],
+        "syllabus_pillars": [
+            {"name": "Biotechnology, Genetics & Health", "share": "~30%", "focus": "CRISPR-Cas9, mRNA/DNA vaccines, CAR-T cell therapy, stem cells, GM crops, antimicrobial resistance"},
+            {"name": "Space Missions & Defense Tech", "share": "~25%", "focus": "ISRO PSLV/GSLV/LVM3, Gaganyaan, Aditya-L1, James Webb, hypersonic missiles, submarines & drones"},
+            {"name": "IT, AI, Web3 & Quantum Tech", "share": "~25%", "focus": "Generative AI, blockchain, 5G/6G, quantum computing, semiconductors, RFID, Li-Fi & cybersecurity"},
+            {"name": "Energy, Materials & Basic Science", "share": "~20%", "focus": "Green Hydrogen, lithium-ion/sodium-ion batteries, nuclear fusion/fission, nanomaterials & physics basics"}
+        ],
+        "faqs": [
+            {
+                "q": "How many questions from Science and Technology come in UPSC Prelims?",
+                "a": "Science and Technology accounts for 10 to 17 questions every year in UPSC Prelims GS Paper-I (20 to 34 marks). Our 16-year archive (2011–2026) includes 218 authentic Sci-Tech PYQs, with 17 questions in 2026, 16 in 2025, 10 in 2024, and 16 in 2023."
+            },
+            {
+                "q": "How to prepare Science and Technology for UPSC Prelims?",
+                "a": "Focus on applied concepts behind current affairs rather than deep engineering formulas: cover NCERT Class 6–10 basics (especially Biology & Physics), track ISRO/DRDO/biotech breakthroughs from the past 18 months, and solve topic-wise Science and Technology UPSC Prelims PYQs (2011–2026) to spot UPSC's 'all of the above' application traps."
+            },
+            {
+                "q": "Can I get Science and Technology PYQ UPSC Prelims topic-wise PDF with analysis?",
+                "a": "Yes. All 218 Science and Technology PYQs on this page are organized into Biotechnology & Health, Space & Defense, IT/AI & Quantum, and Energy & Basic Science—complete with official UPSC answer keys, trap analysis, and 1-click PDF export via 'Save Topic-Wise PDF'."
+            },
+            {
+                "q": "Which topics are most important in Science and Technology for UPSC Prelims 2026?",
+                "a": "Recent 2023–2026 UPSC Prelims trend analysis shows heavy emphasis on Biotechnology (gene editing, vaccines, immunity), Space technology (orbits, probes, gravitational waves), Emerging IT (AI, quantum, semiconductors), and Clean Energy (green hydrogen, battery tech)."
+            }
+        ]
     }
 }
 
@@ -378,6 +403,16 @@ def _classify_economy_topic(q: Dict[str, Any]) -> str:
     if any(k in txt for k in ["bop", "balance of payment", "export", "import", "fdi", "fii", "imf", "world bank", "wto", "exchange rate", "rupee", "forex", "tariff", "trade"]):
         return "External Sector & BoP"
     return "Growth, Schemes & Agri"
+
+def _classify_scitech_topic(q: Dict[str, Any]) -> str:
+    txt = (str(q.get("sub_topic", "")) + " " + str(q.get("question_text", ""))).lower()
+    if any(k in txt for k in ["bio", "gene", "dna", "rna", "crispr", "vaccine", "cell", "virus", "bacteria", "disease", "health", "protein", "crop", "genome", "clone", "antibiotic"]):
+        return "Biotechnology & Health"
+    if any(k in txt for k in ["space", "isro", "nasa", "satellite", "orbit", "missile", "defense", "defence", "rocket", "pslv", "gslv", "telescope", "planet", "black hole", "drone", "submarine"]):
+        return "Space & Defense Tech"
+    if any(k in txt for k in ["ai ", "artificial intelligence", "quantum", "blockchain", "5g", "cyber", "computer", "internet", "semiconductor", "chip", "software", "digital", "robot", "laser", "rfid"]):
+        return "IT, AI & Quantum Tech"
+    return "Energy, Materials & Basics"
 
 def load_pyqs() -> List[Dict[str, Any]]:
     global _QUESTIONS_CACHE
@@ -553,7 +588,12 @@ def render_subject_page(meta: Dict[str, Any], questions: List[Dict[str, Any]]) -
     # Sub-topic filter pills
     subtopic_counts: Dict[str, int] = {}
     for q in questions:
-        st = _classify_economy_topic(q) if meta["slug"] == "economy" else str(q.get("sub_topic") or subject_name).strip()
+        if meta["slug"] == "economy":
+            st = _classify_economy_topic(q)
+        elif meta["slug"] == "science-and-tech":
+            st = _classify_scitech_topic(q)
+        else:
+            st = str(q.get("sub_topic") or subject_name).strip()
         subtopic_counts[st] = subtopic_counts.get(st, 0) + 1
     subtopic_pills = [
         f'<button type="button" onclick="filterSubjectSubtopic(\'all\', this)" class="subtopic-pill px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition cursor-pointer">All Topics ({count})</button>'
@@ -594,7 +634,13 @@ def render_subject_page(meta: Dict[str, Any], questions: List[Dict[str, Any]]) -
     for idx, q in enumerate(questions, 1):
         q_id = q.get("id", f"q{idx}")
         year = q.get("year", "PYQ")
-        sub_topic = html.escape(_classify_economy_topic(q) if meta["slug"] == "economy" else q.get("sub_topic", subject_name))
+        if meta["slug"] == "economy":
+            raw_st = _classify_economy_topic(q)
+        elif meta["slug"] == "science-and-tech":
+            raw_st = _classify_scitech_topic(q)
+        else:
+            raw_st = q.get("sub_topic", subject_name)
+        sub_topic = html.escape(raw_st)
         difficulty = html.escape(q.get("difficulty", "Moderate"))
         diff_color = "text-amber-400 bg-amber-950/60 border-amber-800/60" if difficulty == "Tough" else "text-emerald-400 bg-emerald-950/60 border-emerald-800/60"
         
