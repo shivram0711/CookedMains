@@ -282,6 +282,8 @@
     <!-- 🏆 HERO LANDING SECTION: THE DIGITAL UPSC EXAMINER'S DESK (PHASE 1) -->
     <!-- ================================================================= -->
     <section id="heroLandingSection" class="cinematic-hero-container pt-3 sm:pt-6 pb-4 flex flex-col gap-8 animate-fade-in">
+      <!-- Three.js Ambient Depth Canvas (paused automatically when offscreen) -->
+      <canvas id="heroThreeCanvas" aria-hidden="true" class="absolute inset-x-0 top-0 w-full h-[640px] pointer-events-none z-0 opacity-60"></canvas>
       <!-- Ambient Lighting Halo -->
       <div class="cinematic-desk-halo"></div>
 
@@ -6436,6 +6438,12 @@
   <script src="/static/home-cinematic.js?v=20261009_v1"></script>
   <script src="/static/essay-evaluation.js?v=20261016_v4" defer fetchpriority="low"></script>
   <script src="/static/home_ev_simulator.js?v=20261116" defer fetchpriority="low"></script>
+  <!-- Next-Level Motion & Depth (Three.js + GSAP ScrollTrigger + Lenis, deferred low-priority) -->
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer fetchpriority="low"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer fetchpriority="low"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.18/dist/lenis.min.js" defer fetchpriority="low"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.min.js" defer fetchpriority="low"></script>
+  <script src="/static/home-motion.js?v=20261130" defer fetchpriority="low"></script>
   <script>
     if (window.lucide) {
       try { lucide.createIcons(); } catch(e) {}
