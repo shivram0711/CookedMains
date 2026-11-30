@@ -293,6 +293,7 @@ def render_subject_page(meta: Dict[str, Any], questions: List[Dict[str, Any]]) -
     return f'''<!DOCTYPE html>
 <html lang="en" class="dark">
 <head>
+  <script>(function(){{try{{var t=localStorage.getItem('mainsmentor_theme');var d=window.location.search.includes('light=1')?false:(window.location.search.includes('dark=1')?true:(t?t==='dark':true));document.documentElement.classList.toggle('dark',d);}}catch(e){{}}}})();</script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
   <title>{html.escape(title)}</title>
@@ -599,6 +600,7 @@ def render_year_page(year: int, questions: List[Dict[str, Any]]) -> str:
     return f'''<!DOCTYPE html>
 <html lang="en" class="dark">
 <head>
+  <script>(function(){{try{{var t=localStorage.getItem('mainsmentor_theme');var d=window.location.search.includes('light=1')?false:(window.location.search.includes('dark=1')?true:(t?t==='dark':true));document.documentElement.classList.toggle('dark',d);}}catch(e){{}}}})();</script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
   <title>{html.escape(title)}</title>
@@ -766,6 +768,7 @@ def render_question_page(q: Dict[str, Any]) -> str:
     return f"""<!DOCTYPE html>
 <html lang="en" class="dark">
 <head>
+  <script>(function(){{try{{var t=localStorage.getItem('mainsmentor_theme');var d=window.location.search.includes('light=1')?false:(window.location.search.includes('dark=1')?true:(t?t==='dark':true));document.documentElement.classList.toggle('dark',d);}}catch(e){{}}}})();</script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
   <title>{title}</title>
