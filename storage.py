@@ -5760,6 +5760,23 @@ def get_admin_evaluations_stats() -> Dict[str, Any]:
     return stats
 
 
+def _to_ist_sort_str(ts_val: Any) -> str:
+    """Normalizes UTC ISO timestamps (+00:00 / Z) and naive strings to uniform 'YYYY-MM-DD HH:MM:SS' IST."""
+    s = str(ts_val or "").strip()
+    if not s:
+        return ""
+    try:
+        if "T" in s or s.endswith("Z") or "+" in s[10:]:
+            norm = s.replace("Z", "+00:00")
+            dt = datetime.fromisoformat(norm)
+            if dt.tzinfo is not None:
+                dt = dt.astimezone(timezone(timedelta(hours=5, minutes=30)))
+            return dt.strftime("%Y-%m-%d %H:%M:%S")
+    except Exception:
+        pass
+    return s[:19].replace("T", " ")
+
+
 def get_admin_activity_stream(limit: int = 60) -> List[Dict[str, Any]]:
     """Returns a chronological live activity stream combining Supabase activity_logs and local SQLite."""
     events: List[Dict[str, Any]] = []
@@ -5800,7 +5817,7 @@ def get_admin_activity_stream(limit: int = 60) -> List[Dict[str, Any]]:
                 mm = er["max_marks"]
                 events.append({
                     "id": f"ev_{er['id']}",
-                    "created_at": er["created_at"],
+                    "created_at": _to_ist_sort_str(er["created_at"]),
                     "user_email": em,
                     "user_name": er["user_name"],
                     "action_type": "copy_evaluated",
@@ -5817,7 +5834,7 @@ def get_admin_activity_stream(limit: int = 60) -> List[Dict[str, Any]]:
                     continue
                 events.append({
                     "id": f"fb_{fr.get('id')}",
-                    "created_at": fr.get("created_at"),
+                    "created_at": _to_ist_sort_str(fr.get("created_at")),
                     "user_email": fr.get("user_email"),
                     "user_name": fr.get("user_name"),
                     "action_type": "feedback_submitted",
@@ -5835,7 +5852,7 @@ def get_admin_activity_stream(limit: int = 60) -> List[Dict[str, Any]]:
                     continue
                 events.append({
                     "id": f"usr_{ur.get('id')}",
-                    "created_at": ur.get("created_at"),
+                    "created_at": _to_ist_sort_str(ur.get("created_at")),
                     "user_email": em,
                     "user_name": ur.get("name") or em.split("@")[0].title(),
                     "action_type": "user_login",
@@ -5941,7 +5958,7 @@ def get_admin_activity_stream(limit: int = 60) -> List[Dict[str, Any]]:
         })
 
     conn.close()
-    events.sort(key=lambda x: str(x.get("created_at") or ""), reverse=True)
+    events.sort(key=lambda x: _to_ist_sort_str(x.get("created_at")), reverse=True)
 
     deduped_events: List[Dict[str, Any]] = []
     seen_eval_ids = set()

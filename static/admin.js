@@ -717,7 +717,7 @@ async function loadAdminActivity() {
   const container = document.getElementById("activityStreamContainer");
   if (!container) return;
   try {
-    const res = await fetch("/api/admin/activity?limit=60", { headers: getAdminAuthHeaders(), cache: "no-store" });
+    const res = await adminFetch("/api/admin/activity?limit=60", { cache: "no-store" });
     if (!res.ok) return;
     const events = await res.json();
 
