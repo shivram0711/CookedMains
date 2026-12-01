@@ -508,6 +508,342 @@ def _classify_history_subhub(q: Dict[str, Any]) -> str:
     return "other"
 
 
+def _render_forensic_breakdown_html(q: Dict[str, Any]) -> str:
+    """
+    Renders the Forensic Option-by-Option Breakdown & Traps + Detailed Explanation + Reference
+    consistently across all SEO pages (subject hubs, year archives, and individual QAPages),
+    matching the Prelims PYQ Vault UI and using authoritative correct_index/correct_option.
+    """
+    opts = q.get("options", []) or []
+    c_opt = str(q.get("correct_option", "") or "").strip()
+    c_idx = q.get("correct_index", -1)
+    is_dropped = (c_idx == -1 or c_opt.lower() in ("dropped", "cancel", "cancelled", "none"))
+    letters = ["A", "B", "C", "D"]
+
+    key_label = "Dropped Question (Bonus)" if is_dropped else f"Option ({html.escape(c_opt or (letters[c_idx] if 0 <= c_idx < len(letters) else '?'))})"
+    key_pill_cls = (
+        "bg-amber-500 text-slate-950" if is_dropped else "bg-emerald-500 text-slate-950"
+    )
+    key_banner_cls = (
+        "bg-amber-500/15 border-amber-500/30" if is_dropped else "bg-emerald-500/15 border-emerald-500/30"
+    )
+    key_title_cls = (
+        "text-amber-700 dark:text-amber-400" if is_dropped else "text-emerald-700 dark:text-emerald-400"
+    )
+
+    oa_list = q.get("option_analysis")
+    cards_html = []
+    if isinstance(oa_list, list) and len(oa_list) == len(opts):
+        for idx, opt_text in enumerate(opts):
+            item = oa_list[idx] if isinstance(oa_list[idx], dict) else {}
+            letter = letters[idx] if idx < len(letters) else str(item.get("letter") or (idx + 1))
+            is_correct = (not is_dropped) and (idx == c_idx or letter == c_opt)
+            b_type = "correct" if is_correct else str(item.get("badge_type") or "trap").lower()
+            raw_label = str(item.get("label") or ("Official UPSC Key" if is_correct else "Examiner Distractor"))
+            label = html.escape(raw_label)
+            diagnosis = html.escape(str(item.get("diagnosis") or "")).replace("\n", "<br>")
+            craft = html.escape(str(item.get("examiner_craft") or "")).replace("\n", "<br>")
+
+            if is_correct:
+                badge_cls = "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30"
+                role_text = "Correct Assertion"
+            elif b_type == "extreme":
+                badge_cls = "bg-rose-500/15 text-rose-700 dark:text-rose-400 border border-rose-500/30"
+                role_text = "Examiner Decoy"
+            elif b_type == "number":
+                badge_cls = "bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30"
+                role_text = "Examiner Decoy"
+            elif b_type == "authority":
+                badge_cls = "bg-blue-500/15 text-blue-700 dark:text-blue-400 border border-blue-500/30"
+                role_text = "Examiner Decoy"
+            else:
+                badge_cls = "bg-orange-500/15 text-orange-700 dark:text-orange-400 border border-orange-500/30"
+                role_text = "Examiner Decoy"
+
+            verif_cls = "text-emerald-600 dark:text-emerald-400" if is_correct else "text-rose-600 dark:text-rose-400"
+            verif_prefix = "✓ Verification: " if is_correct else "✗ Reality Check: "
+            craft_html = ""
+            if not is_correct and craft:
+                craft_html = f'''
+                <div class="text-amber-900 dark:text-amber-300/90 bg-amber-500/10 p-2 rounded-lg border border-amber-500/20">
+                  <span class="font-bold font-mono uppercase text-[10px] tracking-wider text-amber-700 dark:text-amber-400">🧠 Decoy Craft: </span>
+                  <span>{craft}</span>
+                </div>'''
+
+            cards_html.append(f'''
+            <div class="p-3 rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800/80 flex flex-col gap-1.5 text-xs">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div class="flex items-center gap-2">
+                  <span class="w-5 h-5 rounded-md bg-slate-200 dark:bg-slate-800 text-slate-900 dark:text-white font-mono font-black flex items-center justify-center text-[11px]">{letter}</span>
+                  <span class="font-bold text-slate-800 dark:text-slate-200">{role_text}</span>
+                </div>
+                <span class="px-2 py-0.5 rounded text-[10px] font-bold font-mono {badge_cls}">{label}</span>
+              </div>
+              <p class="text-slate-700 dark:text-slate-300 font-medium pl-7 leading-relaxed">{html.escape(str(opt_text))}</p>
+              <div class="pl-7 pt-1.5 border-t border-slate-200/70 dark:border-slate-800/70 flex flex-col gap-1.5 text-[11px] leading-relaxed">
+                <div class="text-slate-700 dark:text-slate-300">
+                  <strong class="{verif_cls}">{verif_prefix}</strong>
+                  <span>{diagnosis}</span>
+                </div>
+                {craft_html}
+              </div>
+            </div>''')
+
+    options_breakdown_block = ""
+    if cards_html:
+        options_breakdown_block = f'''
+        <div class="flex flex-col gap-2">
+          <span class="text-xs font-mono uppercase font-black text-amber-700 dark:text-amber-500 tracking-wider">🔬 Forensic Option-by-Option Breakdown &amp; Traps:</span>
+          <div class="grid grid-cols-1 gap-2.5">
+            {''.join(cards_html)}
+          </div>
+        </div>'''
+
+    explanation = html.escape(str(q.get("explanation") or "")).replace("\n", "<br>")
+    ref = html.escape(str(q.get("standard_book_ref") or "Standard UPSC Reference Material"))
+    trap = html.escape(str(q.get("elimination_trap") or "")).replace("\n", "<br>")
+
+    trap_block = f'''
+    <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 flex flex-col gap-1 text-xs">
+      <span class="font-bold text-amber-700 dark:text-amber-400 uppercase tracking-wider text-[10px] flex items-center gap-1">🎯 Topper's Elimination Trap</span>
+      <p class="text-slate-800 dark:text-slate-200 leading-relaxed font-medium">{trap}</p>
+    </div>''' if trap else ""
+
+    return f'''
+    <div class="flex flex-col gap-3.5 pt-1">
+      <div class="p-3 rounded-xl border {key_banner_cls} flex items-center justify-between text-xs">
+        <span class="font-black {key_title_cls}">Official UPSC Answer Key:</span>
+        <span class="px-2.5 py-0.5 rounded-md {key_pill_cls} font-mono font-black text-xs">{key_label}</span>
+      </div>
+      {options_breakdown_block}
+      {trap_block}
+      <div class="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col gap-2 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+        <span class="font-bold text-slate-900 dark:text-white text-xs uppercase tracking-wider">Detailed Explanation</span>
+        <p class="leading-relaxed">{explanation}</p>
+        <span class="text-[11px] text-amber-700 dark:text-amber-400 font-mono pt-2 border-t border-slate-200 dark:border-slate-800">📖 Reference: {ref}</span>
+      </div>
+    </div>'''
+
+
+YEAR_CUTOFF_META: Dict[int, Dict[str, str]] = {
+    2026: {
+        "cutoff": "~90–95 / 200 (Target)",
+        "safe_attempts": "80–88 Qs",
+        "accuracy_note": "~58–62% Net Accuracy",
+        "trend_tag": "Applied Concepts + Elimination Shift",
+        "summary": "Balanced across static core NCERT/standard concepts and applied current linkages; eliminating pair-based traps determines final selection.",
+    },
+    2025: {
+        "cutoff": "92.66 / 200",
+        "safe_attempts": "80–86 Qs",
+        "accuracy_note": "~58% Net Accuracy",
+        "trend_tag": "Conceptual Statement Pairs",
+        "summary": "Moderately tough paper with strong Polity, Geography, Economy, and Sci-Tech weightage; rewarding precision over blind guesswork.",
+    },
+    2024: {
+        "cutoff": "87.98 / 200",
+        "safe_attempts": "80–86 Qs",
+        "accuracy_note": "~56% Net Accuracy",
+        "trend_tag": "Return of Classic Elimination",
+        "summary": "Shifted slightly back toward statement-combination options alongside 'How many pairs' questions, lifting the General cutoff to 87.98.",
+    },
+    2023: {
+        "cutoff": "75.41 / 200",
+        "safe_attempts": "78–85 Qs",
+        "accuracy_tag": "~50% Net Accuracy",
+        "accuracy_note": "~50% Net Accuracy",
+        "trend_tag": "All-Time Low Cutoff",
+        "summary": "Historic UPSC Prelims pattern shift introducing 'Only one / Only two / Only three' options on a massive scale, dropping General cutoff to 75.41.",
+    },
+    2022: {
+        "cutoff": "88.22 / 200",
+        "safe_attempts": "80–86 Qs",
+        "accuracy_note": "~56% Net Accuracy",
+        "trend_tag": "Pair-Matching Entry",
+        "summary": "First major appearance of 'How many pairs' questions in Geography/Environment alongside high-yield Economy & Polity concepts.",
+    },
+    2021: {
+        "cutoff": "87.54 / 200",
+        "safe_attempts": "80–86 Qs",
+        "accuracy_note": "~55% Net Accuracy",
+        "trend_tag": "Current-Linked Static Depth",
+        "summary": "Tested deep conceptual clarity in Polity (Rights/Parliament), History (Culture/Terms), and Environment/Sports nuances.",
+    },
+    2020: {
+        "cutoff": "92.51 / 200",
+        "safe_attempts": "80–86 Qs",
+        "accuracy_note": "~58% Net Accuracy",
+        "trend_tag": "Agri & Sci-Tech Surge",
+        "summary": "Heavy focus on Agriculture, emerging Science & Tech, and macro-economic RBI instruments during pandemic-era policy shifts.",
+    },
+    2019: {
+        "cutoff": "98.00 / 200",
+        "safe_attempts": "80–86 Qs",
+        "accuracy_note": "~60% Net Accuracy",
+        "trend_tag": "Balanced Static-Current Mix",
+        "summary": "Classic UPSC paper blending Laxmikanth Polity, Environment protected areas, and applied economic indicators.",
+    },
+    2018: {
+        "cutoff": "98.00 / 200",
+        "safe_attempts": "80–86 Qs",
+        "accuracy_note": "~60% Net Accuracy",
+        "trend_tag": "Current Affairs Heavy",
+        "summary": "Marked a clear transition toward analytical current affairs, government schemes, and international groupings.",
+    },
+    2017: {
+        "cutoff": "105.34 / 200",
+        "safe_attempts": "80–86 Qs",
+        "accuracy_note": "~63% Net Accuracy",
+        "trend_tag": "Polity & Governance Peak",
+        "summary": "Polity & Constitution dominated with 20+ direct conceptual questions, pushing the General cutoff above 105.",
+    },
+    2016: {
+        "cutoff": "116.00 / 200",
+        "safe_attempts": "82–88 Qs",
+        "accuracy_note": "~68% Net Accuracy",
+        "trend_tag": "Highest GS-Only Cutoff",
+        "summary": "High-scoring current-affairs and schemes paper yielding the highest General cutoff (116.00/200) under the GS-merit format.",
+    },
+    2015: {
+        "cutoff": "107.34 / 200",
+        "safe_attempts": "78–84 Qs",
+        "accuracy_note": "~64% Net Accuracy",
+        "trend_tag": "First GS-Only Merit Year",
+        "summary": "First year CSAT became qualifying (33%), making GS Paper-I solely decisive with a 107.34/200 General cutoff.",
+    },
+    2014: {
+        "cutoff": "205 / 400 (GS+CSAT)",
+        "safe_attempts": "80–86 Qs",
+        "accuracy_note": "~102.5/200 Equiv.",
+        "trend_tag": "Combined GS + CSAT Era",
+        "summary": "Combined GS + CSAT merit paper with rich Art & Culture, Ancient/Medieval terminology, and Environment coverage.",
+    },
+    2013: {
+        "cutoff": "241 / 400 (GS+CSAT)",
+        "safe_attempts": "82–88 Qs",
+        "accuracy_note": "~120.5/200 Equiv.",
+        "trend_tag": "Peak Combined Cutoff",
+        "summary": "Combined GS + CSAT merit paper featuring classic NCERT Science, Geography, and Indian National Movement questions.",
+    },
+    2012: {
+        "cutoff": "209 / 400 (GS+CSAT)",
+        "safe_attempts": "80–86 Qs",
+        "accuracy_note": "~104.5/200 Equiv.",
+        "trend_tag": "NCERT Core Dominance",
+        "summary": "Combined GS + CSAT merit paper anchored in fundamental NCERT concepts, Biodiversity, and Parliament procedures.",
+    },
+    2011: {
+        "cutoff": "198 / 400 (GS+CSAT)",
+        "safe_attempts": "80–86 Qs",
+        "accuracy_note": "~99.0/200 Equiv.",
+        "trend_tag": "New Prelims Pattern Debut",
+        "summary": "Inaugural year of the current 100-question GS + CSAT Prelims format, testing Environment, Economy, and History fundamentals.",
+    },
+}
+
+_CA_KEYWORDS = (
+    "current affairs", "pib", "the hindu", "indian express", "economic survey",
+    "union budget", "budget 20", "in the news", "recently", "latest",
+    "global ", "index", "report ", "mission ", "yojana", "scheme",
+    "initiative", "summit", "cop2", "cop 2", "ramsar", "gi tag",
+    "award", "2020", "2021", "2022", "2023", "2024", "2025", "2026",
+)
+
+
+def _is_current_affairs_pyq(q: Dict[str, Any]) -> bool:
+    """Heuristically classifies a PYQ as Current-Linked vs Static Core."""
+    blob = f"{q.get('standard_book_ref', '')} {q.get('sub_topic', '')} {q.get('question_text', '')}".lower()
+    return any(kw in blob for kw in _CA_KEYWORDS)
+
+
+def _compute_forensic_stats(questions: List[Dict[str, Any]], topic_fn=None) -> Dict[str, Any]:
+    """Computes difficulty distribution, Static vs Current-Linked split, and top topics."""
+    total = len(questions) or 1
+    easy = sum(1 for q in questions if str(q.get("difficulty", "")).strip().lower() == "easy")
+    tough = sum(1 for q in questions if str(q.get("difficulty", "")).strip().lower() == "tough")
+    moderate = max(0, len(questions) - easy - tough)
+    ca_cnt = sum(1 for q in questions if _is_current_affairs_pyq(q))
+    static_cnt = max(0, len(questions) - ca_cnt)
+
+    topic_counts: Dict[str, int] = {}
+    for q in questions:
+        t = topic_fn(q) if topic_fn else str(q.get("sub_topic") or q.get("subject") or "General").strip()
+        if t:
+            topic_counts[t] = topic_counts.get(t, 0) + 1
+    top_topics = sorted(topic_counts.items(), key=lambda x: -x[1])[:6]
+
+    return {
+        "total": len(questions),
+        "easy": easy,
+        "moderate": moderate,
+        "tough": tough,
+        "easy_pct": round(easy * 100 / total, 1),
+        "mod_pct": round(moderate * 100 / total, 1),
+        "tough_pct": round(tough * 100 / total, 1),
+        "ca_cnt": ca_cnt,
+        "static_cnt": static_cnt,
+        "ca_pct": round(ca_cnt * 100 / total, 1),
+        "static_pct": round(static_cnt * 100 / total, 1),
+        "top_topics": top_topics,
+    }
+
+
+def _render_diff_and_source_cards(stats: Dict[str, Any]) -> str:
+    """Shared Light+Dark cards for Difficulty Split and Static vs Current-Affairs Split."""
+    return f'''
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Difficulty Distribution -->
+        <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
+          <div class="flex items-center justify-between mb-2.5">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300">Difficulty Profile</span>
+            <span class="text-[11px] font-mono text-slate-500 dark:text-slate-400">{stats["total"]} Qs Analyzed</span>
+          </div>
+          <div class="h-3.5 w-full rounded-full overflow-hidden flex bg-slate-200 dark:bg-slate-800 mb-3 shadow-inner">
+            <div style="width: {stats["easy_pct"]}%" class="bg-emerald-500 transition-all duration-500" title="Easy: {stats["easy"]} ({stats["easy_pct"]}%)"></div>
+            <div style="width: {stats["mod_pct"]}%" class="bg-amber-500 transition-all duration-500" title="Moderate: {stats["moderate"]} ({stats["mod_pct"]}%)"></div>
+            <div style="width: {stats["tough_pct"]}%" class="bg-rose-500 transition-all duration-500" title="Tough: {stats["tough"]} ({stats["tough_pct"]}%)"></div>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-xs">
+            <div class="flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0"></span>
+              <span class="text-slate-700 dark:text-slate-300 font-semibold">Easy <strong class="font-mono text-slate-900 dark:text-white">{stats["easy"]}</strong> <span class="text-[10px] text-slate-500">({stats["easy_pct"]}%)</span></span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0"></span>
+              <span class="text-slate-700 dark:text-slate-300 font-semibold">Mod <strong class="font-mono text-slate-900 dark:text-white">{stats["moderate"]}</strong> <span class="text-[10px] text-slate-500">({stats["mod_pct"]}%)</span></span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0"></span>
+              <span class="text-slate-700 dark:text-slate-300 font-semibold">Tough <strong class="font-mono text-slate-900 dark:text-white">{stats["tough"]}</strong> <span class="text-[10px] text-slate-500">({stats["tough_pct"]}%)</span></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Static vs Current-Linked Split -->
+        <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
+          <div class="flex items-center justify-between mb-2.5">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300">Static Core vs Current-Linked</span>
+            <span class="text-[11px] font-mono text-slate-500 dark:text-slate-400">Source Footprint</span>
+          </div>
+          <div class="h-3.5 w-full rounded-full overflow-hidden flex bg-slate-200 dark:bg-slate-800 mb-3 shadow-inner">
+            <div style="width: {stats["static_pct"]}%" class="bg-sky-500 transition-all duration-500" title="Static Core: {stats["static_cnt"]} ({stats["static_pct"]}%)"></div>
+            <div style="width: {stats["ca_pct"]}%" class="bg-violet-500 transition-all duration-500" title="Current-Linked: {stats["ca_cnt"]} ({stats["ca_pct"]}%)"></div>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div class="flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-sky-500 shrink-0"></span>
+              <span class="text-slate-700 dark:text-slate-300 font-semibold">Static Core <strong class="font-mono text-slate-900 dark:text-white">{stats["static_cnt"]}</strong> <span class="text-[10px] text-slate-500">({stats["static_pct"]}%)</span></span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-violet-500 shrink-0"></span>
+              <span class="text-slate-700 dark:text-slate-300 font-semibold">Current-Linked <strong class="font-mono text-slate-900 dark:text-white">{stats["ca_cnt"]}</strong> <span class="text-[10px] text-slate-500">({stats["ca_pct"]}%)</span></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    '''
+
+
 def load_pyqs() -> List[Dict[str, Any]]:
     global _QUESTIONS_CACHE
     if _QUESTIONS_CACHE is not None:
@@ -707,6 +1043,113 @@ def render_subject_page(meta: Dict[str, Any], questions: List[Dict[str, Any]]) -
         else:
             st = str(q.get("sub_topic") or subject_name).strip()
         subtopic_counts[st] = subtopic_counts.get(st, 0) + 1
+
+    # Compute Subject Forensic Analytics (16-year trend, difficulty, static vs current, top topics)
+    def _subj_topic_fn(item: Dict[str, Any]) -> str:
+        if meta["slug"] == "economy":
+            return _classify_economy_topic(item)
+        if meta["slug"] == "science-and-tech":
+            return _classify_scitech_topic(item)
+        return str(item.get("sub_topic") or subject_name).strip()
+
+    subj_stats = _compute_forensic_stats(questions, topic_fn=_subj_topic_fn)
+    avg_per_year = round(count / 16.0, 1)
+    avg_marks = round(avg_per_year * 2.0, 1)
+    c24 = year_counts.get("2024", 0)
+    c25 = year_counts.get("2025", 0)
+    c26 = year_counts.get("2026", 0)
+    top_topic_name, top_topic_cnt = subj_stats["top_topics"][0] if subj_stats["top_topics"] else (subject_name, count)
+    max_y_cnt = max([year_counts.get(str(y), 0) for y in range(2011, 2027)] + [1])
+
+    year_bars_html = []
+    for y in range(2011, 2027):
+        y_str = str(y)
+        y_cnt = year_counts.get(y_str, 0)
+        bar_h = max(12, int(round(y_cnt * 100 / max_y_cnt))) if y_cnt > 0 else 4
+        bar_color = "bg-amber-500 hover:bg-amber-400" if y >= 2024 else "bg-amber-500/70 dark:bg-amber-400/70 hover:bg-amber-500"
+        if y_cnt == 0:
+            bar_color = "bg-slate-200 dark:bg-slate-800"
+        year_bars_html.append(
+            f'<button type="button" onclick="var el=document.querySelector(\'.year-filter-pill[data-year-filter=&quot;{y_str}&quot;]\');if(el)el.click();" '
+            f'title="UPSC {y_str}: {y_cnt} {html.escape(subject_name)} Qs (click to filter)" '
+            f'class="group flex-1 min-w-[18px] flex flex-col items-center justify-end h-full cursor-pointer focus:outline-none">'
+            f'<span class="text-[10px] font-mono font-bold text-slate-700 dark:text-slate-300 group-hover:text-amber-600 dark:group-hover:text-amber-400 mb-1 leading-none">{y_cnt}</span>'
+            f'<div class="w-full max-w-[26px] rounded-t-md transition-all duration-300 {bar_color}" style="height: {bar_h}%"></div>'
+            f'<span class="text-[9px] sm:text-[10px] font-mono text-slate-500 dark:text-slate-400 mt-1.5 leading-none">\'{y_str[2:]}</span>'
+            f'</button>'
+        )
+
+    top_topic_chips = []
+    for t_name, t_cnt in subj_stats["top_topics"]:
+        t_pct = round(t_cnt * 100 / max(1, count), 1)
+        safe_t = html.escape(t_name)
+        top_topic_chips.append(
+            f'<button type="button" onclick="filterSubjectSubtopic(\'{safe_t}\', null)" '
+            f'class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-50 dark:bg-slate-950/80 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-800 hover:border-amber-500/60 hover:text-amber-700 dark:hover:text-amber-400 transition cursor-pointer">'
+            f'<span>{safe_t}</span>'
+            f'<span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-400 font-mono text-[10px] font-bold">{t_cnt} ({t_pct}%)</span>'
+            f'</button>'
+        )
+
+    subject_analytics_html = f'''
+    <section class="mb-8 p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 shadow-sm space-y-5 light-card" aria-label="UPSC {subject_name} Prelims Forensic Analysis">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
+            <span>📊</span> {subject_name} Prelims Forensic Analysis (2011–2026)
+          </h2>
+          <p class="text-xs text-slate-600 dark:text-slate-400 mt-0.5">16-year year-wise weightage, difficulty mix, static vs current-linked split &amp; high-yield topics</p>
+        </div>
+        <span class="px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30">Live Dataset Telemetry</span>
+      </div>
+
+      <!-- 4 KPI Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Solved PYQs</div>
+          <div class="text-xl sm:text-2xl font-black text-slate-900 dark:text-white mt-0.5 font-mono">{count} Qs</div>
+          <div class="text-[11px] text-emerald-700 dark:text-emerald-400 font-semibold mt-0.5">2011–2026 Official Keys</div>
+        </div>
+        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Annual Average</div>
+          <div class="text-xl sm:text-2xl font-black text-amber-700 dark:text-amber-400 mt-0.5 font-mono">{avg_per_year} Qs/Yr</div>
+          <div class="text-[11px] text-slate-600 dark:text-slate-400 font-medium mt-0.5">~{avg_marks} Marks / Paper</div>
+        </div>
+        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">2024 → 2025 → 2026</div>
+          <div class="text-xl sm:text-2xl font-black text-slate-900 dark:text-white mt-0.5 font-mono">{c24} → {c25} → {c26}</div>
+          <div class="text-[11px] text-sky-700 dark:text-sky-400 font-semibold mt-0.5">Recent 3-Year Trajectory</div>
+        </div>
+        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Top Yield Topic</div>
+          <div class="text-sm sm:text-base font-black text-slate-900 dark:text-white mt-1 leading-tight line-clamp-1" title="{html.escape(top_topic_name)}">{html.escape(top_topic_name)}</div>
+          <div class="text-[11px] text-amber-700 dark:text-amber-400 font-mono font-bold mt-1">{top_topic_cnt} Questions Asked</div>
+        </div>
+      </div>
+
+      <!-- 16-Year Bar Sparkline -->
+      <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300">16-Year {subject_name} Question Trend (2011–2026)</span>
+          <span class="text-[11px] text-slate-500 dark:text-slate-400">Click any year bar to filter questions below</span>
+        </div>
+        <div class="flex items-end gap-1 sm:gap-2 h-28 pt-4 overflow-x-auto pb-1">
+          {''.join(year_bars_html)}
+        </div>
+      </div>
+
+      {_render_diff_and_source_cards(subj_stats)}
+
+      <!-- Top High-Weightage Topics -->
+      <div>
+        <div class="text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-2">Highest-Weightage {subject_name} Topics (Click to Filter)</div>
+        <div class="flex flex-wrap gap-2">
+          {''.join(top_topic_chips)}
+        </div>
+      </div>
+    </section>
+    '''
+
     subtopic_pills = [
         f'<button type="button" onclick="filterSubjectSubtopic(\'all\', this)" class="subtopic-pill px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition cursor-pointer">All Topics ({count})</button>'
     ]
@@ -811,6 +1254,8 @@ def render_subject_page(meta: Dict[str, Any], questions: List[Dict[str, Any]]) -
         </div>
         ''' if trap else ''
 
+        forensic_html = _render_forensic_breakdown_html(q)
+        summary_key = "Dropped Question" if (c_idx == -1 or str(c_opt).lower() == "dropped") else f"Option {c_opt}"
         searchable_raw = f"{q_id} {year} {raw_st} {q.get('question_text', '')} {' '.join(str(o) for o in opts)}".lower()
         searchable_attr = html.escape(searchable_raw)
         cards_html.append(f'''
@@ -836,23 +1281,15 @@ def render_subject_page(meta: Dict[str, Any], questions: List[Dict[str, Any]]) -
           </div>
 
           <details class="group rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 p-4">
-            <summary class="flex items-center justify-between cursor-pointer text-sm font-semibold text-slate-700 dark:text-slate-300 hover:text-amber-700 dark:text-amber-400 transition select-none">
-              <span class="flex items-center gap-2">
-                <span>🧠 Official UPSC Key &amp; Decoded Answer</span>
-                <span class="text-xs px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30">Official Key: Option {c_opt}</span>
+            <summary class="flex items-center justify-between cursor-pointer text-sm font-semibold text-slate-700 dark:text-slate-300 hover:text-amber-700 dark:hover:text-amber-400 transition select-none">
+              <span class="flex items-center gap-2 flex-wrap">
+                <span>🧠 Official UPSC Key &amp; Forensic Option Breakdown</span>
+                <span class="text-xs px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30">Official Key: {summary_key}</span>
               </span>
               <span class="text-slate-500 group-open:rotate-180 transition">▼</span>
             </summary>
-            <div class="mt-4 pt-3 border-t border-slate-200 dark:border-slate-800 text-sm text-slate-700 dark:text-slate-300 leading-relaxed space-y-3">
-              <div>
-                <p class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Standard Reference</p>
-                <p class="text-xs text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 p-2 rounded border border-slate-200 dark:border-slate-800">📖 {ref}</p>
-              </div>
-              <div>
-                <p class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Detailed Explanation</p>
-                <p class="text-slate-700 dark:text-slate-300 text-sm leading-relaxed">{explanation}</p>
-              </div>
-              {trap_block}
+            <div class="mt-4 pt-3 border-t border-slate-200 dark:border-slate-800">
+              {forensic_html}
             </div>
           </details>
         </article>
@@ -1011,6 +1448,7 @@ def render_subject_page(meta: Dict[str, Any], questions: List[Dict[str, Any]]) -
       </div>
     </div>
 
+    {subject_analytics_html}
     {sub_hubs_html}
     {syllabus_section_html}
     {subtopic_strip_html}
@@ -1275,13 +1713,12 @@ def render_year_page(year: int, questions: List[Dict[str, Any]]) -> str:
           </div>
 
           <details class="group rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 p-3.5">
-            <summary class="flex items-center justify-between cursor-pointer text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-amber-700 dark:text-amber-400 select-none">
-              <span>🧠 Official Key: Option {c_opt} (Click for Rationale)</span>
+            <summary class="flex items-center justify-between cursor-pointer text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-amber-700 dark:hover:text-amber-400 select-none">
+              <span>🧠 Official Key: {'Dropped Question' if (c_idx == -1 or str(c_opt).lower() == 'dropped') else f'Option {c_opt}'} (Click for Forensic Option Breakdown)</span>
               <span class="group-open:rotate-180 transition">▼</span>
             </summary>
-            <div class="mt-3 pt-3 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-300 space-y-2">
-              <p><span class="font-bold text-slate-400">Reference:</span> {ref}</p>
-              <p class="leading-relaxed">{explanation}</p>
+            <div class="mt-3 pt-3 border-t border-slate-200 dark:border-slate-800">
+              {_render_forensic_breakdown_html(q)}
             </div>
           </details>
         </article>
@@ -1312,6 +1749,179 @@ def render_year_page(year: int, questions: List[Dict[str, Any]]) -> str:
             f'<button type="button" data-subj-filter="{safe_s}" onclick="filterYearSubject(\'{safe_s}\', this)" class="year-subj-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 transition cursor-pointer">{safe_s} ({s_cnt})</button>'
         )
 
+    # Compute Year Forensic Analytics
+    year_stats = _compute_forensic_stats(questions)
+    ymeta = YEAR_CUTOFF_META.get(year, {
+        "cutoff": "~90 / 200",
+        "safe_attempts": "80–86 Qs",
+        "accuracy_note": "~58% Net Accuracy",
+        "trend_tag": "GS Paper-I Analysis",
+        "summary": f"Complete forensic breakdown of UPSC Prelims {year} GS Paper-I.",
+    })
+    sorted_year_subjs = sorted(year_subj_counts.items(), key=lambda x: -x[1])
+    top_subj_name, top_subj_cnt = sorted_year_subjs[0] if sorted_year_subjs else ("General Studies", count)
+    max_s_cnt = max([c for _, c in sorted_year_subjs] + [1])
+
+    _subj_bar_colors = {
+        "Polity & Governance": "bg-sky-500",
+        "Economy": "bg-emerald-500",
+        "Environment & Ecology": "bg-teal-500",
+        "Geography": "bg-amber-500",
+        "Science & Technology": "bg-indigo-500",
+        "Modern History": "bg-rose-500",
+        "Ancient History": "bg-orange-500",
+        "Medieval History": "bg-purple-500",
+        "Art & Culture": "bg-pink-500",
+        "History & Culture": "bg-rose-500",
+    }
+    year_subj_bars = []
+    for s_name, s_cnt in sorted_year_subjs:
+        safe_s = html.escape(s_name)
+        bar_w = max(6, int(round(s_cnt * 100 / max_s_cnt)))
+        s_pct = round(s_cnt * 100 / max(1, count), 1)
+        b_cls = _subj_bar_colors.get(s_name, "bg-slate-500")
+        year_subj_bars.append(
+            f'<button type="button" onclick="var el=document.querySelector(\'.year-subj-pill[data-subj-filter=&quot;{safe_s}&quot;]\');if(el)el.click();" '
+            f'class="w-full text-left group p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800/70 transition cursor-pointer">'
+            f'<div class="flex items-center justify-between text-xs mb-1">'
+            f'<span class="font-bold text-slate-800 dark:text-slate-200 group-hover:text-amber-700 dark:group-hover:text-amber-400 transition">{safe_s}</span>'
+            f'<span class="font-mono font-bold text-slate-700 dark:text-slate-300">{s_cnt} Qs <span class="text-[10px] text-slate-500">({s_pct}%)</span></span>'
+            f'</div>'
+            f'<div class="h-2.5 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">'
+            f'<div class="h-full rounded-full {b_cls} transition-all duration-500" style="width: {bar_w}%"></div>'
+            f'</div>'
+            f'</button>'
+        )
+
+    year_top_topic_chips = [
+        f'<span class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-50 dark:bg-slate-950/80 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-800">'
+        f'<span>{html.escape(t_name)}</span>'
+        f'<span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-400 font-mono text-[10px] font-bold">{t_cnt} Qs</span>'
+        f'</span>'
+        for t_name, t_cnt in year_stats["top_topics"]
+    ]
+
+    year_analytics_html = f'''
+    <section class="mb-6 p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 shadow-sm space-y-5 light-card" aria-label="UPSC Prelims {year} Forensic Paper Analysis">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
+            <span>📊</span> UPSC Prelims {year} Paper Forensic Analysis
+          </h2>
+          <p class="text-xs text-slate-600 dark:text-slate-400 mt-0.5">{html.escape(ymeta["summary"])}</p>
+        </div>
+        <span class="px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30">{html.escape(ymeta["trend_tag"])}</span>
+      </div>
+
+      <!-- 4 KPI Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Official Gen Cutoff</div>
+          <div class="text-lg sm:text-xl font-black text-emerald-700 dark:text-emerald-400 mt-0.5 font-mono">{html.escape(ymeta["cutoff"])}</div>
+          <div class="text-[11px] text-slate-600 dark:text-slate-400 font-medium mt-0.5">{html.escape(ymeta["accuracy_note"])}</div>
+        </div>
+        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Avg Safe Attempts</div>
+          <div class="text-lg sm:text-xl font-black text-amber-700 dark:text-amber-400 mt-0.5 font-mono">{html.escape(ymeta["safe_attempts"])}</div>
+          <div class="text-[11px] text-slate-600 dark:text-slate-400 font-medium mt-0.5">Optimal +2 / -0.66 EV Range</div>
+        </div>
+        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Static vs Current</div>
+          <div class="text-lg sm:text-xl font-black text-slate-900 dark:text-white mt-0.5 font-mono">{year_stats["static_pct"]}% : {year_stats["ca_pct"]}%</div>
+          <div class="text-[11px] text-sky-700 dark:text-sky-400 font-semibold mt-0.5">{year_stats["static_cnt"]} Static • {year_stats["ca_cnt"]} Current</div>
+        </div>
+        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Highest Weightage</div>
+          <div class="text-sm sm:text-base font-black text-slate-900 dark:text-white mt-1 leading-tight line-clamp-1" title="{html.escape(top_subj_name)}">{html.escape(top_subj_name)}</div>
+          <div class="text-[11px] text-amber-700 dark:text-amber-400 font-mono font-bold mt-1">{top_subj_cnt} Questions ({round(top_subj_cnt * 100 / max(1, count), 1)}%)</div>
+        </div>
+      </div>
+
+      <!-- Subject-Wise Question Distribution -->
+      <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300">Subject-Wise Weightage in UPSC Prelims {year}</span>
+          <span class="text-[11px] text-slate-500 dark:text-slate-400">Click any subject bar to filter questions below</span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1">
+          {''.join(year_subj_bars)}
+        </div>
+      </div>
+
+      {_render_diff_and_source_cards(year_stats)}
+
+      <!-- High-Weightage Sub-Topics -->
+      <div>
+        <div class="text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-2">Most Tested Topics in UPSC Prelims {year}</div>
+        <div class="flex flex-wrap gap-2">
+          {''.join(year_top_topic_chips)}
+        </div>
+      </div>
+    </section>
+    '''
+
+    # Breadcrumb & FAQPage Schemas + Visible FAQ Accordion for Year Page SEO
+    subj_summary_text = ", ".join(f"{s} ({c})" for s, c in sorted_year_subjs[:6])
+    top_topics_text = ", ".join(f"{t} ({c})" for t, c in year_stats["top_topics"][:5])
+    year_faqs = [
+        {
+            "q": f"What was the UPSC Prelims {year} General cutoff and safe attempts?",
+            "a": f"The official UPSC Prelims {year} General category cutoff was {ymeta['cutoff']} ({ymeta['accuracy_note']}). Toppers typically targeted {ymeta['safe_attempts']} out of 100 GS Paper-I questions to clear comfortably under negative marking (-0.66 per wrong answer).",
+        },
+        {
+            "q": f"How many questions were asked from each subject in UPSC Prelims {year}?",
+            "a": f"In UPSC Prelims {year} GS Paper-I ({count} questions), the top subject allocations were: {subj_summary_text}.",
+        },
+        {
+            "q": f"What was the difficulty level and Static vs Current Affairs split in UPSC Prelims {year}?",
+            "a": f"Our forensic analysis of the {year} paper shows {year_stats['easy']} Easy ({year_stats['easy_pct']}%), {year_stats['moderate']} Moderate ({year_stats['mod_pct']}%), and {year_stats['tough']} Tough ({year_stats['tough_pct']}%) questions, with {year_stats['static_cnt']} Static Core ({year_stats['static_pct']}%) vs {year_stats['ca_cnt']} Current-Linked ({year_stats['ca_pct']}%) items.",
+        },
+        {
+            "q": f"Which topics had the highest weightage in UPSC Prelims {year}?",
+            "a": f"High-yield topics tested in UPSC Prelims {year} included: {top_topics_text}. Solving these official PYQs with elimination trap notes helps master recurring UPSC themes.",
+        },
+    ]
+    year_breadcrumb_schema = {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "Home", "item": "https://cookedmains.com/"},
+            {"@type": "ListItem", "position": 2, "name": "UPSC Prelims PYQs", "item": "https://cookedmains.com/prelims/pyqs"},
+            {"@type": "ListItem", "position": 3, "name": f"UPSC Prelims {year} Paper", "item": canonical_url},
+        ],
+    }
+    year_faq_schema = {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+            {"@type": "Question", "name": f["q"], "acceptedAnswer": {"@type": "Answer", "text": f["a"]}}
+            for f in year_faqs
+        ],
+    }
+    year_faq_items_html = []
+    for f_idx, f_item in enumerate(year_faqs):
+        open_attr = " open" if f_idx == 0 else ""
+        year_faq_items_html.append(f'''
+        <details{open_attr} class="group rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/80 p-4 light-card">
+          <summary class="flex items-center justify-between cursor-pointer text-sm font-bold text-slate-900 dark:text-slate-100 hover:text-amber-700 dark:hover:text-amber-400 transition select-none">
+            <span>{html.escape(f_item["q"])}</span>
+            <span class="text-slate-400 group-open:rotate-180 transition ml-3 shrink-0">▼</span>
+          </summary>
+          <p class="mt-3 pt-3 border-t border-slate-200 dark:border-slate-800/80 text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">{html.escape(f_item["a"])}</p>
+        </details>
+        ''')
+    year_faq_html = f'''
+    <section class="mt-12 space-y-4" aria-label="UPSC Prelims {year} FAQs">
+      <div class="border-b border-slate-200 dark:border-slate-800 pb-2">
+        <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white">Frequently Asked Questions — UPSC Prelims {year}</h2>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Official cutoff, subject weightage, difficulty &amp; static-current analysis</p>
+      </div>
+      <div class="space-y-3">
+        {''.join(year_faq_items_html)}
+      </div>
+    </section>
+    '''
+
     # Year archive strip
     year_links = []
     for y in range(2026, 2010, -1):
@@ -1340,10 +1950,12 @@ def render_year_page(year: int, questions: List[Dict[str, Any]]) -> str:
   <meta property="og:description" content="{html.escape(description)}">
   <meta property="og:image" content="https://cookedmains.com/static/brand_logo_dark.png">
 
-  <!-- Schema.org Quiz JSON-LD -->
+  <!-- Schema.org Quiz + BreadcrumbList + FAQPage JSON-LD -->
   <script type="application/ld+json">
   {json.dumps(quiz_schema, ensure_ascii=False, indent=2)}
   </script>
+  <script type="application/ld+json">{json.dumps(year_breadcrumb_schema, ensure_ascii=False)}</script>
+  <script type="application/ld+json">{json.dumps(year_faq_schema, ensure_ascii=False)}</script>
 
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap">
   <link rel="icon" type="image/png" href="/static/favicon-32x32.png">
@@ -1406,6 +2018,8 @@ def render_year_page(year: int, questions: List[Dict[str, Any]]) -> str:
       </div>
     </div>
 
+    {year_analytics_html}
+
     <!-- Search & Subject Filter Bar -->
     <section class="mb-6 space-y-3 p-4 rounded-2xl bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 shadow-sm light-card" aria-label="Search and filter {year} paper">
       <div class="flex flex-col sm:flex-row sm:items-center gap-2.5">
@@ -1427,6 +2041,8 @@ def render_year_page(year: int, questions: List[Dict[str, Any]]) -> str:
     <section class="space-y-6">
       {''.join(cards_html)}
     </section>
+
+    {year_faq_html}
   </main>
 
   <footer class="mt-16 border-t border-slate-200 dark:border-slate-800 py-8 text-center text-xs text-slate-500">
@@ -1654,16 +2270,7 @@ def render_question_page(q: Dict[str, Any]) -> str:
         {''.join(options_html)}
       </div>
 
-      <div class="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex flex-col gap-1.5 text-xs text-amber-200">
-        <span class="font-bold text-amber-700 dark:text-amber-400 uppercase tracking-wider text-[11px] flex items-center gap-1">🎯 Topper's Trap Detector</span>
-        <p class="leading-relaxed font-semibold">{elim_trap}</p>
-      </div>
-
-      <div class="p-4 rounded-2xl bg-[#FAF9F6] dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex flex-col gap-2 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
-        <span class="font-bold text-slate-900 dark:text-white text-sm">Official UPSC Forensic Breakdown:</span>
-        <p class="whitespace-pre-line">{explanation}</p>
-        {f'<span class="text-[11px] text-amber-700 dark:text-amber-400 font-mono pt-2 border-t border-slate-200 dark:border-slate-800">📖 Reference: {book_ref}</span>' if book_ref else ''}
-      </div>
+      {_render_forensic_breakdown_html(q)}
 
       {mains_html}
 
@@ -1680,101 +2287,5 @@ def render_question_page(q: Dict[str, Any]) -> str:
   <footer class="border-t border-slate-200 dark:border-slate-800 py-6 text-center text-xs text-slate-500">
     © 2026 CookedMains · Authentic UPSC CSE Prelims Question Vault
   </footer>
-  <script>
-    (function() {{
-      var activeSubtopic = 'all';
-      var activeYears = [];
-      var searchQuery = '';
-      var totalCount = {count};
-
-      function syncYearPills() {{
-        document.querySelectorAll('.year-filter-pill').forEach(function(b) {{
-          var y = b.getAttribute('data-year-filter');
-          var isSelected = (y === 'all' && activeYears.length === 0) || (y !== 'all' && activeYears.indexOf(y) !== -1);
-          b.className = isSelected
-            ? 'year-filter-pill px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition cursor-pointer'
-            : 'year-filter-pill px-2.5 py-1 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 transition cursor-pointer';
-        }});
-      }}
-
-      function applySubjectFilters() {{
-        var q = (searchQuery || '').trim().toLowerCase();
-        var visible = 0;
-        document.querySelectorAll('.pyq-article-card').forEach(function(card) {{
-          var stMatch = (activeSubtopic === 'all' || card.getAttribute('data-subtopic') === activeSubtopic);
-          var yr = card.getAttribute('data-year') || '';
-          var yrMatch = (activeYears.length === 0 || activeYears.indexOf(yr) !== -1);
-          var txt = card.getAttribute('data-search') || '';
-          var qMatch = (!q || txt.indexOf(q) !== -1);
-          if (stMatch && yrMatch && qMatch) {{
-            card.style.display = '';
-            visible++;
-          }} else {{
-            card.style.display = 'none';
-          }}
-        }});
-        var cntEl = document.getElementById('subjectFilterCount');
-        if (cntEl) cntEl.textContent = 'Showing ' + visible + ' of ' + totalCount + ' Qs';
-        var resetBtn = document.getElementById('clearSubjectSearchBtn');
-        if (resetBtn) resetBtn.classList.toggle('hidden', !q && activeYears.length === 0 && activeSubtopic === 'all');
-      }}
-
-      window.filterSubjectSubtopic = function(subtopic, btnEl) {{
-        activeSubtopic = subtopic || 'all';
-        document.querySelectorAll('.subtopic-pill').forEach(function(b) {{
-          b.className = 'subtopic-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 transition cursor-pointer';
-        }});
-        if (btnEl) {{
-          btnEl.className = 'subtopic-pill px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition cursor-pointer';
-        }}
-        applySubjectFilters();
-      }};
-
-      window.toggleSubjectYear = function(yearStr, btnEl) {{
-        if (yearStr === 'all') {{
-          activeYears = [];
-        }} else {{
-          var idx = activeYears.indexOf(yearStr);
-          if (idx === -1) activeYears.push(yearStr);
-          else activeYears.splice(idx, 1);
-        }}
-        syncYearPills();
-        applySubjectFilters();
-      }};
-
-      window.onSubjectSearchInput = function(val) {{
-        searchQuery = val || '';
-        applySubjectFilters();
-      }};
-
-      window.clearSubjectFilters = function() {{
-        activeSubtopic = 'all';
-        activeYears = [];
-        searchQuery = '';
-        var inp = document.getElementById('subjectSearchInput');
-        if (inp) inp.value = '';
-        syncYearPills();
-        var firstSub = document.querySelector('.subtopic-pill');
-        window.filterSubjectSubtopic('all', firstSub);
-      }};
-
-      // Support ?year=2016,2017 and ?q=... deep links
-      try {{
-        var params = new URLSearchParams(window.location.search);
-        var yrParam = params.get('year');
-        if (yrParam) {{
-          activeYears = yrParam.split(',').map(function(s) {{ return s.trim(); }}).filter(Boolean);
-          syncYearPills();
-        }}
-        var qParam = params.get('q');
-        if (qParam) {{
-          searchQuery = qParam;
-          var inp = document.getElementById('subjectSearchInput');
-          if (inp) inp.value = qParam;
-        }}
-        if (yrParam || qParam) applySubjectFilters();
-      }} catch(e) {{}}
-    }})();
-  </script>
 </body>
 </html>"""
