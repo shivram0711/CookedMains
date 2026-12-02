@@ -3004,11 +3004,11 @@ async def evaluate_answer(
 
                         # Evaluate using active Gemini models with automatic instant rotation across keys/projects
                         for key_idx, current_key in enumerate(keys_to_try):
-                            if time.time() - eval_loop_start > 120:
-                                print(f"[EVALUATOR] Overall evaluation timeout reached (85s). Halting loop.")
+                            if time.time() - eval_loop_start > 150:
+                                print(f"[EVALUATOR] Overall evaluation timeout reached (150s). Halting loop.")
                                 break
                             try:
-                                client = create_fast_gemini_client(current_key, timeout_ms=45000)
+                                client = create_fast_gemini_client(current_key, timeout_ms=60000)
                             except Exception as ce:
                                 print(f"[EVALUATOR] Client creation failed for key {key_idx+1}: {ce}")
                                 _LAST_EVAL_TRACE.append({
@@ -3026,16 +3026,16 @@ async def evaluate_answer(
                             # Retain full candidate model set (top 6) to preserve output quality across GS English, GS Hindi, and Essay evaluations
                             models_to_try = active_models[:6] if active_models else [
                                 "gemini-3.5-flash-lite",
-                                "gemini-3.6-flash",
                                 "gemini-flash-lite-latest",
+                                "gemini-3.6-flash",
                                 "gemini-3.5-flash",
                                 "gemini-omni-flash-preview",
                                 "gemini-3.1-flash-lite",
                             ]
 
                             for model_name in models_to_try:
-                                if time.time() - eval_loop_start > 120:
-                                    print(f"[EVALUATOR] Overall loop approaching 90s timeout. Halting model attempts.")
+                                if time.time() - eval_loop_start > 150:
+                                    print(f"[EVALUATOR] Overall loop approaching 150s timeout. Halting model attempts.")
                                     break
                                 try:
                                     print(f"[EVALUATOR] Evaluating copy with model '{model_name}' (Key {key_idx+1}/{len(keys_to_try)})...")
@@ -3078,6 +3078,28 @@ async def evaluate_answer(
                                                 evaluation_result["total_pages"] = max(actual_page_count, int(evaluation_result.get("total_pages") or 0))
                                                 evaluation_result["pages"] = uploaded_page_previews
                                             break
+                                        else:
+                                            print(f"[EVALUATOR NOTICE] Key {key_idx+1} '{model_name}' returned unparseable JSON ({len(raw_text)} chars): {raw_text[:180]}")
+                                            _LAST_EVAL_TRACE.append({
+                                                "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
+                                                "status": "json_parse_error",
+                                                "key_slot": key_idx + 1,
+                                                "key_masked": f"{current_key[:6]}...{current_key[-4:]}" if len(current_key) > 10 else "***",
+                                                "model": model_name,
+                                                "error": f"Empty/invalid JSON ({len(raw_text)} chars): {raw_text[:150]}",
+                                                "elapsed": round(time.time() - eval_loop_start, 2)
+                                            })
+                                    else:
+                                        print(f"[EVALUATOR NOTICE] Key {key_idx+1} '{model_name}' returned empty response.")
+                                        _LAST_EVAL_TRACE.append({
+                                            "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
+                                            "status": "empty_response",
+                                            "key_slot": key_idx + 1,
+                                            "key_masked": f"{current_key[:6]}...{current_key[-4:]}" if len(current_key) > 10 else "***",
+                                            "model": model_name,
+                                            "error": "Empty response.text",
+                                            "elapsed": round(time.time() - eval_loop_start, 2)
+                                        })
                                 except Exception as ge:
                                     err_s = str(ge)
                                     print(f"[EVALUATOR NOTICE] Key {key_idx+1} on '{model_name}': {err_s[:150]}")
@@ -3124,12 +3146,10 @@ async def evaluate_answer(
                                         continue
 
                                     # 3. Transient provider load errors (503, 504, unavailable, deadline, timeout):
+                                    # 503/unavailable is per-model (e.g. gemini-3.6-flash high demand), so try the next model
+                                    # on the SAME key (like gemini-flash-lite-latest) instead of abandoning the key!
                                     if any(k_err in err_low for k_err in ["503", "504", "unavailable", "deadline", "timeout"]):
-                                        record_gemini_key_cooldown(current_key, 30.0)
-                                        if len(keys_to_try) > 1 and key_idx < len(keys_to_try) - 1:
-                                            print(f"[EVALUATOR] Key {key_idx+1} encountered transient provider error/timeout. Rotating immediately to alternate key...")
-                                            break
-                                        await asyncio.sleep(1.5)
+                                        print(f"[EVALUATOR] Model '{model_name}' encountered transient error/timeout on Key {key_idx+1}. Trying next active model...")
                                         continue
 
                                     continue

@@ -12590,9 +12590,9 @@ def get_active_gemini_models(client: Any = None, force_refresh: bool = False) ->
 
     # 3. Top production models priority (Real Google Gemini official models: ultra-fast, robust multimodal vision)
     top_models_priority = [
-        "gemini-3.5-flash-lite",        # Ultra-fast, responsive multimodal flash-lite
-        "gemini-3.6-flash",             # Official Google recommended replacement for 2.5/2.0
-        "gemini-flash-lite-latest",     # Stable rolling flash-lite alias
+        "gemini-3.5-flash-lite",        # Ultra-fast, responsive multimodal flash-lite (verified 200)
+        "gemini-flash-lite-latest",     # Stable rolling flash-lite alias (verified 200)
+        "gemini-3.6-flash",             # High-capacity multimodal model
         "gemini-3.5-flash",             # High-capacity multimodal production model
         "gemini-omni-flash-preview",    # Fast multimodal vision preview
         "gemini-3.1-flash-lite",        # Low-latency flash-lite tier
@@ -12607,8 +12607,8 @@ def get_active_gemini_models(client: Any = None, force_refresh: bool = False) ->
     # 4. Static priority list acts as guaranteed fallback
     static_priority = [
         "gemini-3.5-flash-lite",
-        "gemini-3.6-flash",
         "gemini-flash-lite-latest",
+        "gemini-3.6-flash",
         "gemini-3.5-flash",
         "gemini-omni-flash-preview",
         "gemini-3.1-flash-lite",
@@ -12628,13 +12628,13 @@ def get_active_gemini_models(client: Any = None, force_refresh: bool = False) ->
     return ordered
 
 
-def create_fast_gemini_client(api_key: str, timeout_ms: Any = 45000) -> Any:
+def create_fast_gemini_client(api_key: str, timeout_ms: Any = 60000) -> Any:
     """Creates a genai.Client with bounded HTTP timeout so stalled endpoints fail over cleanly instead of hanging."""
     if timeout_ms:
         try:
             t_ms = int(timeout_ms)
             return genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=t_ms))
-        except TypeError:
+        except Exception:
             pass
     return genai.Client(api_key=api_key)
 
