@@ -12497,15 +12497,10 @@ async def evaluate_with_gemini(
 # ==============================================================================
 _LAST_WORKING_GEMINI_MODEL: Optional[str] = None
 _INACTIVE_GEMINI_MODELS: set = {
-    "gemini-2.5-flash",
-    "gemini-2.0-flash",
-    "gemini-2.0-flash-lite",
     "gemini-1.5-flash",
     "gemini-1.5-flash-latest",
     "gemini-1.5-pro",
     "gemini-1.5-pro-latest",
-    "gemini-2.5-pro",
-    "gemini-2.5-flash-lite",
 }
 _DISCOVERED_GEMINI_MODELS_CACHE: List[str] = []
 _DISCOVERED_GEMINI_MODELS_TS: float = 0.0
@@ -12590,12 +12585,12 @@ def get_active_gemini_models(client: Any = None, force_refresh: bool = False) ->
 
     # 3. Top production models priority (Real Google Gemini official models: ultra-fast, robust multimodal vision)
     top_models_priority = [
-        "gemini-3.5-flash-lite",        # Ultra-fast, responsive multimodal flash-lite (verified 200)
-        "gemini-flash-lite-latest",     # Stable rolling flash-lite alias (verified 200)
-        "gemini-3.6-flash",             # High-capacity multimodal model
-        "gemini-3.5-flash",             # High-capacity multimodal production model
-        "gemini-omni-flash-preview",    # Fast multimodal vision preview
-        "gemini-3.1-flash-lite",        # Low-latency flash-lite tier
+        "gemini-2.5-flash",
+        "gemini-2.5-flash-lite",
+        "gemini-2.0-flash",
+        "gemini-3.5-flash-lite",
+        "gemini-3.6-flash",
+        "gemini-3.5-flash",
     ]
     for tm in reversed(top_models_priority):
         if tm in ready_discovered:
@@ -12606,12 +12601,12 @@ def get_active_gemini_models(client: Any = None, force_refresh: bool = False) ->
 
     # 4. Static priority list acts as guaranteed fallback
     static_priority = [
+        "gemini-2.5-flash",
+        "gemini-2.5-flash-lite",
+        "gemini-2.0-flash",
         "gemini-3.5-flash-lite",
-        "gemini-flash-lite-latest",
         "gemini-3.6-flash",
         "gemini-3.5-flash",
-        "gemini-omni-flash-preview",
-        "gemini-3.1-flash-lite",
     ]
     for m in static_priority:
         if m not in _INACTIVE_GEMINI_MODELS and m not in ordered:

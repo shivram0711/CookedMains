@@ -529,12 +529,17 @@ async function runAiModelHealth() {
         }).join("") + `</div>`
       : "";
 
+    const discHtml = Array.isArray(data.all_discovered_models) && data.all_discovered_models.length > 0
+      ? `<div class="mt-2 text-[10px] font-mono text-slate-400 break-words">Discovered: ${escapeHtml(data.all_discovered_models.slice(0, 12).join(", "))}</div>`
+      : "";
+
     box.innerHTML = `
       <div class="${activeOk} font-bold">${isWorking ? "✅ AI Engine Healthy" : "⚠️ AI Engine Issue"} (${keysCount} keys detected)</div>
       <div class="text-slate-300">Active Model: <span class="text-amber-300">${escapeHtml(activeModel)}</span> • Latency: ${activeLat}</div>
       ${data.message ? `<div class="text-slate-400">${escapeHtml(data.message)}</div>` : ""}
       ${modelsHtml}
       ${keysHtml}
+      ${discHtml}
     `;
   } catch (err) {
     if (box) box.innerHTML = `<div class="text-rose-400">❌ Health check failed: ${escapeHtml(err.message)}</div>`;

@@ -394,7 +394,7 @@ async def get_model_health(all_keys: int = 0, auth: bool = Depends(verify_admin_
 
     if all_keys == 1:
         # Test candidate models against Key 1 rapidly (timeout 4s each)
-        top_priorities = ["gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-flash-lite-latest", "gemini-3.5-flash", "gemini-omni-flash-preview", "gemini-3.1-flash-lite"]
+        top_priorities = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash", "gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.5-flash"]
         filtered_discovered = [m for m in discovered_list if not m.startswith("Discovery error") and m not in _INACTIVE_GEMINI_MODELS]
         candidate_models = [m for m in top_priorities if m in filtered_discovered] + [m for m in filtered_discovered if m not in top_priorities] or top_priorities
 
