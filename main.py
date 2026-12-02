@@ -2382,6 +2382,30 @@ def is_page_image_completely_blank(img: Any) -> bool:
 _SERVER_EVAL_SEMAPHORE = asyncio.Semaphore(1)
 _LAST_EVAL_TRACE: list = []
 
+_GS_EVAL_JOBS: Dict[str, Dict[str, Any]] = {}
+
+def _prune_old_gs_eval_jobs() -> None:
+    now_ts = time.time()
+    stale = [jid for jid, jdata in _GS_EVAL_JOBS.items() if now_ts - float(jdata.get("created_ts", now_ts)) > 1800]
+    for jid in stale:
+        _GS_EVAL_JOBS.pop(jid, None)
+
+@app.get("/api/eval-job/{job_id}")
+async def get_gs_eval_job_status(job_id: str):
+    job = _GS_EVAL_JOBS.get(job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail="Evaluation job not found or expired.")
+    return {
+        "job_id": job_id,
+        "status": job.get("status", "processing"),
+        "progress": job.get("progress", 20),
+        "step": job.get("step", "Evaluating answer script..."),
+        "http_status": job.get("http_status", 200),
+        "result": job.get("result"),
+        "guard": job.get("guard"),
+        "detail": job.get("detail"),
+    }
+
 @app.post("/api/evaluate")
 async def evaluate_answer(
     request: Request,
@@ -2402,6 +2426,7 @@ async def evaluate_answer(
     allow_auto_aligned: bool = Form(False),
     force_user_selection: bool = Form(False),
     page_range: Optional[str] = Form(None),
+    async_job: bool = Form(False),
     files: List[UploadFile] = File(None)
 ):
     """
@@ -2914,590 +2939,605 @@ async def evaluate_answer(
                 evaluation_result = copy.deepcopy(canonical_pre)
                 print(f"[CANONICAL LOCK - PRE-LLM] Matched identical/similar handwritten script across accounts -> Score: {evaluation_result.get('overall_score')}/{max_marks}")
 
-        if evaluation_result is None:
-            async with _SERVER_EVAL_SEMAPHORE:
-                keys_to_try = get_active_gemini_keys(api_key)
-                prev_eval_dict = prev_record.get("evaluation") if (prev_record and is_rewrite and isinstance(prev_record.get("evaluation"), dict)) else None
-                prev_q = None
-                if is_rewrite:
-                    cand_q = (prev_eval_dict.get("detected_question") if prev_eval_dict else None) or (prev_record.get("question") if prev_record else None) or baseline_question
-                    if cand_q and "extract question printed" not in cand_q.lower():
-                        prev_q = cand_q
-                detected_paper = detect_academic_discipline(question, paper)
-                directive_info = detect_directive(question, medium=medium)
+        async def _execute_gs_eval_pipeline():
+            nonlocal evaluation_result
+            if evaluation_result is None:
+                async with _SERVER_EVAL_SEMAPHORE:
+                    keys_to_try = get_active_gemini_keys(api_key)
+                    prev_eval_dict = prev_record.get("evaluation") if (prev_record and is_rewrite and isinstance(prev_record.get("evaluation"), dict)) else None
+                    prev_q = None
+                    if is_rewrite:
+                        cand_q = (prev_eval_dict.get("detected_question") if prev_eval_dict else None) or (prev_record.get("question") if prev_record else None) or baseline_question
+                        if cand_q and "extract question printed" not in cand_q.lower():
+                            prev_q = cand_q
+                    detected_paper = detect_academic_discipline(question, paper)
+                    directive_info = detect_directive(question, medium=medium)
 
-                if not keys_to_try:
-                    return JSONResponse(
-                        status_code=503,
-                        content={
-                            "status": "service_unavailable",
-                            "error_type": "evaluator_busy",
-                            "title": "Evaluator Server Notice",
-                            "message": "AI evaluation nodes are currently initializing. Please try again in 30 seconds.",
-                            "warning": "🛡️ Zero Credits Deducted: Your daily evaluation limit is 100% intact.",
-                            "action_hint": "Please click 'Evaluate Copy' in a moment.",
-                            "credits_deducted": 0
-                        }
-                    )
-                else:
-                    current_affairs_context = await get_dynamic_grounded_context(question, detected_paper)
-                    evaluator_prompt_text = build_evaluation_prompt(
-                        question=question,
-                        paper_key=detected_paper,
-                        max_marks=max_marks,
-                        directive_info=directive_info,
-                        previous_question=prev_q,
-                        current_affairs_context=current_affairs_context,
-                        previous_evaluation=prev_eval_dict,
-                        medium=medium
-                    )
-
-                    gen_config = types.GenerateContentConfig(
-                        temperature=0.0,
-                        top_p=1.0,
-                        top_k=1,
-                        seed=20260925,
-                        response_mime_type="application/json",
-                        max_output_tokens=8192
-                    )
-
-                    from evaluator_engine import (
-                        create_fast_gemini_client,
-                        get_active_gemini_models,
-                        record_gemini_model_outcome,
-                        execute_gemini_with_resilience,
-                        record_gemini_key_cooldown,
-                    )
-
-                    contents_payload = (multimodal_parts + [evaluator_prompt_text]) if multimodal_parts else [evaluator_prompt_text]
-                    eval_loop_start = time.time()
-                    print(f"[EVALUATOR] Starting evaluation with {len(keys_to_try)} keys, {len(multimodal_parts)} uploaded pages.")
-
-                    # Multi-key resilience: when multiple keys across projects are configured,
-                    # failover instantly across keys (0ms in-key retry delay) rather than repeatedly retrying an exhausted key
-                    eff_retries = 1 if len(keys_to_try) > 1 else 2
-                    fast_quota_exit = (len(keys_to_try) > 1)
-
-                    # Evaluate using active Gemini models with automatic instant rotation across keys/projects
-                    for key_idx, current_key in enumerate(keys_to_try):
-                        if time.time() - eval_loop_start > 85:
-                            print(f"[EVALUATOR] Overall evaluation timeout reached (85s). Halting loop.")
-                            break
-                        try:
-                            client = create_fast_gemini_client(current_key, timeout_ms=65000)
-                        except Exception as ce:
-                            print(f"[EVALUATOR] Client creation failed for key {key_idx+1}: {ce}")
-                            _LAST_EVAL_TRACE.append({
-                                "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
-                                "status": "client_error",
-                                "key_slot": key_idx + 1,
-                                "key_masked": f"{current_key[:6]}...{current_key[-4:]}" if len(current_key) > 10 else "***",
-                                "model": "client_init",
-                                "error": str(ce)[:250],
-                                "elapsed": round(time.time() - eval_loop_start, 2)
-                            })
-                            continue
-
-                        active_models = get_active_gemini_models(client)
-                        # Retain full candidate model set (top 6) to preserve output quality across GS English, GS Hindi, and Essay evaluations
-                        models_to_try = active_models[:6] if active_models else [
-                            "gemini-3.5-flash-lite",
-                            "gemini-3.6-flash",
-                            "gemini-flash-lite-latest",
-                            "gemini-3.5-flash",
-                            "gemini-omni-flash-preview",
-                            "gemini-3.1-flash-lite",
-                        ]
-
-                        for model_name in models_to_try:
-                            if time.time() - eval_loop_start > 90:
-                                print(f"[EVALUATOR] Overall loop approaching 90s timeout. Halting model attempts.")
-                                break
-                            try:
-                                print(f"[EVALUATOR] Evaluating copy with model '{model_name}' (Key {key_idx+1}/{len(keys_to_try)})...")
-                                response = await asyncio.to_thread(
-                                    execute_gemini_with_resilience,
-                                    client=client,
-                                    model=model_name,
-                                    contents=contents_payload,
-                                    config=gen_config,
-                                    max_retries=eff_retries,
-                                    fast_fail_on_quota=fast_quota_exit
-                                )
-                                if response and response.text:
-                                    raw_text = response.text
-                                    parsed_eval = parse_llm_json_response(raw_text)
-                                    if isinstance(parsed_eval, dict) and len(parsed_eval) > 0:
-                                        print(f"[EVALUATOR SUCCESS] Evaluated in {round(time.time() - eval_loop_start, 1)}s with '{model_name}'! Score: {parsed_eval.get('overall_score')}")
-                                        _LAST_EVAL_TRACE.append({
-                                            "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
-                                            "status": "success",
-                                            "key_slot": key_idx + 1,
-                                            "key_masked": f"{current_key[:6]}...{current_key[-4:]}" if len(current_key) > 10 else "***",
-                                            "model": model_name,
-                                            "score": parsed_eval.get("overall_score"),
-                                            "elapsed": round(time.time() - eval_loop_start, 2)
-                                        })
-                                        record_gemini_model_outcome(model_name, True)
-                                        if "directive_compliance" in parsed_eval and not parsed_eval["directive_compliance"].get("directive"):
-                                            parsed_eval["directive_compliance"]["directive"] = directive_info["directive"]
-                                        actual_page_count = len(uploaded_page_previews) if uploaded_page_previews else (len(multimodal_parts) if multimodal_parts else 1)
-                                        parsed_eval["pages"] = uploaded_page_previews
-                                        parsed_eval["total_pages"] = max(actual_page_count, int(parsed_eval.get("total_pages") or 0))
-                                        try:
-                                            evaluation_result = normalize_evaluation_data(parsed_eval, max_marks, question, detected_paper, medium=medium)
-                                        except Exception as norm_err:
-                                            import traceback
-                                            print(f"[EVALUATOR RECOVERY] normalize_evaluation_data error: {norm_err}. Retaining raw parsed evaluation.\n{traceback.format_exc()}")
-                                            evaluation_result = parsed_eval
-                                        if isinstance(evaluation_result, dict) and actual_page_count > 0:
-                                            evaluation_result["total_pages"] = max(actual_page_count, int(evaluation_result.get("total_pages") or 0))
-                                            evaluation_result["pages"] = uploaded_page_previews
-                                        break
-                            except Exception as ge:
-                                err_s = str(ge)
-                                print(f"[EVALUATOR NOTICE] Key {key_idx+1} on '{model_name}': {err_s[:150]}")
-                                _LAST_EVAL_TRACE.append({
-                                    "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
-                                    "key_slot": key_idx + 1,
-                                    "key_masked": f"{current_key[:6]}...{current_key[-4:]}" if len(current_key) > 10 else "***",
-                                    "model": model_name,
-                                    "error": err_s[:250],
-                                    "elapsed": round(time.time() - eval_loop_start, 2)
-                                })
-                                record_gemini_model_outcome(model_name, False, err_s)
-                                err_low = err_s.lower()
-
-                                # 1. Terminal API key failure: key is revoked/invalid/forbidden -> skip to next key
-                                if any(k_err in err_low for k_err in [
-                                    "api_key_invalid", "invalid api key", "permission_denied",
-                                    "unauthenticated", "forbidden"
-                                ]):
-                                    print(f"[EVALUATOR] Key {key_idx+1} is invalid/unauthorized. Skipping remaining models on this key.")
-                                    break
-
-                                # 2. Rate-limits (429, resource_exhausted, quota):
-                                is_quota_hit = any(k_err in err_low for k_err in [
-                                    "429", "resource_exhausted", "quota", "rate limit", "too many requests"
-                                ])
-                                if is_quota_hit:
-                                    record_gemini_key_cooldown(current_key, 60.0)
-                                    # If separate configured projects / alternate keys are available, failover immediately!
-                                    if len(keys_to_try) > 1 and key_idx < len(keys_to_try) - 1:
-                                        print(f"[EVALUATOR] Key {key_idx+1} hit quota limit. Instantly rotating to alternate project key...")
-                                        break
-                                    # If this is the only key, pause with upstream-guided or bounded delay to avoid firing rapid bursts
-                                    quota_wait = 3.5
-                                    hint_match = re.search(r"(?:retry\s+after|wait|reset\s+in)\s*[:=]?\s*(\d+(?:\.\d+)?)\s*(?:s|sec|seconds)?", err_s, re.IGNORECASE)
-                                    if hint_match:
-                                        try:
-                                            hint_sec = float(hint_match.group(1))
-                                            if 0.5 <= hint_sec <= 8.0:
-                                                quota_wait = hint_sec + 0.5
-                                        except Exception:
-                                            pass
-                                    await asyncio.sleep(quota_wait)
-                                    continue
-
-                                # 3. Transient provider load errors (503, 504, unavailable, deadline, timeout):
-                                if any(k_err in err_low for k_err in ["503", "504", "unavailable", "deadline", "timeout"]):
-                                    record_gemini_key_cooldown(current_key, 30.0)
-                                    if len(keys_to_try) > 1 and key_idx < len(keys_to_try) - 1:
-                                        print(f"[EVALUATOR] Key {key_idx+1} encountered transient provider error/timeout. Rotating immediately to alternate key...")
-                                        break
-                                    await asyncio.sleep(1.5)
-                                    continue
-
-                                continue
-
-                        if evaluation_result:
-                            break
-
-                    if not evaluation_result:
-                        print("[EVALUATOR ENGINE] Gemini models could not complete evaluation across active keys — returning clean guard notice.")
-                        return JSONResponse(
-                            status_code=503,
-                            content={
+                    if not keys_to_try:
+                        return 503, {
                                 "status": "service_unavailable",
                                 "error_type": "evaluator_busy",
-                                "title": "Evaluator Node Notice",
-                                "message": "AI evaluator models are currently experiencing high traffic or quota saturation across available keys. To protect evaluation authenticity, generic estimates are not provided.",
+                                "title": "Evaluator Server Notice",
+                                "message": "AI evaluation nodes are currently initializing. Please try again in 30 seconds.",
                                 "warning": "🛡️ Zero Credits Deducted: Your daily evaluation limit is 100% intact.",
-                                "action_hint": "Please click 'Evaluate Copy' again in a few moments, or enter your personal Gemini API key in Settings for immediate dedicated access.",
+                                "action_hint": "Please click 'Evaluate Copy' in a moment.",
                                 "credits_deducted": 0
                             }
+                    else:
+                        current_affairs_context = await get_dynamic_grounded_context(question, detected_paper)
+                        evaluator_prompt_text = build_evaluation_prompt(
+                            question=question,
+                            paper_key=detected_paper,
+                            max_marks=max_marks,
+                            directive_info=directive_info,
+                            previous_question=prev_q,
+                            current_affairs_context=current_affairs_context,
+                            previous_evaluation=prev_eval_dict,
+                            medium=medium
                         )
 
-        # AI Vision Blank Sheet Verification Check
-        is_ai_blank = bool(evaluation_result.get("is_blank_sheet")) or (
-            evaluation_result.get("percentile_verdict") == "Unattempted / Blank Copy"
-        ) or (
-            float(evaluation_result.get("overall_score", 0.0)) == 0.0 and
-            not (evaluation_result.get("transcribed_text") or "").strip()
-        )
-        if is_ai_blank:
-            blank_reason = evaluation_result.get("blank_sheet_reason") or "No candidate handwritten answer was found on the uploaded pages."
-            return JSONResponse(
-                status_code=400,
-                content={
-                    "status": "blank_sheet",
-                    "error_type": "blank_sheet",
-                    "title": "Blank / Unwritten Answer Sheet Detected",
-                    "message": f"The uploaded copy appears to be blank ({blank_reason}). Our examiners cannot evaluate an empty page.",
-                    "warning": "⚠️ Zero Credits Deducted: No evaluation was performed. Please upload your actual handwritten answer copy.",
-                    "action_hint": "Please upload a clear photograph or PDF of your handwritten answer sheet to receive your marks and feedback.",
-                    "credits_deducted": 0
-                }
+                        gen_config = types.GenerateContentConfig(
+                            temperature=0.0,
+                            top_p=1.0,
+                            top_k=1,
+                            seed=20260925,
+                            response_mime_type="application/json",
+                            max_output_tokens=8192
+                        )
+
+                        from evaluator_engine import (
+                            create_fast_gemini_client,
+                            get_active_gemini_models,
+                            record_gemini_model_outcome,
+                            execute_gemini_with_resilience,
+                            record_gemini_key_cooldown,
+                        )
+
+                        contents_payload = (multimodal_parts + [evaluator_prompt_text]) if multimodal_parts else [evaluator_prompt_text]
+                        eval_loop_start = time.time()
+                        print(f"[EVALUATOR] Starting evaluation with {len(keys_to_try)} keys, {len(multimodal_parts)} uploaded pages.")
+
+                        # Multi-key resilience: when multiple keys across projects are configured,
+                        # failover instantly across keys (0ms in-key retry delay) rather than repeatedly retrying an exhausted key
+                        eff_retries = 1 if len(keys_to_try) > 1 else 2
+                        fast_quota_exit = (len(keys_to_try) > 1)
+
+                        # Evaluate using active Gemini models with automatic instant rotation across keys/projects
+                        for key_idx, current_key in enumerate(keys_to_try):
+                            if time.time() - eval_loop_start > 120:
+                                print(f"[EVALUATOR] Overall evaluation timeout reached (85s). Halting loop.")
+                                break
+                            try:
+                                client = create_fast_gemini_client(current_key, timeout_ms=45000)
+                            except Exception as ce:
+                                print(f"[EVALUATOR] Client creation failed for key {key_idx+1}: {ce}")
+                                _LAST_EVAL_TRACE.append({
+                                    "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
+                                    "status": "client_error",
+                                    "key_slot": key_idx + 1,
+                                    "key_masked": f"{current_key[:6]}...{current_key[-4:]}" if len(current_key) > 10 else "***",
+                                    "model": "client_init",
+                                    "error": str(ce)[:250],
+                                    "elapsed": round(time.time() - eval_loop_start, 2)
+                                })
+                                continue
+
+                            active_models = get_active_gemini_models(client)
+                            # Retain full candidate model set (top 6) to preserve output quality across GS English, GS Hindi, and Essay evaluations
+                            models_to_try = active_models[:6] if active_models else [
+                                "gemini-3.5-flash-lite",
+                                "gemini-3.6-flash",
+                                "gemini-flash-lite-latest",
+                                "gemini-3.5-flash",
+                                "gemini-omni-flash-preview",
+                                "gemini-3.1-flash-lite",
+                            ]
+
+                            for model_name in models_to_try:
+                                if time.time() - eval_loop_start > 120:
+                                    print(f"[EVALUATOR] Overall loop approaching 90s timeout. Halting model attempts.")
+                                    break
+                                try:
+                                    print(f"[EVALUATOR] Evaluating copy with model '{model_name}' (Key {key_idx+1}/{len(keys_to_try)})...")
+                                    response = await asyncio.to_thread(
+                                        execute_gemini_with_resilience,
+                                        client=client,
+                                        model=model_name,
+                                        contents=contents_payload,
+                                        config=gen_config,
+                                        max_retries=eff_retries,
+                                        fast_fail_on_quota=fast_quota_exit
+                                    )
+                                    if response and response.text:
+                                        raw_text = response.text
+                                        parsed_eval = parse_llm_json_response(raw_text)
+                                        if isinstance(parsed_eval, dict) and len(parsed_eval) > 0:
+                                            print(f"[EVALUATOR SUCCESS] Evaluated in {round(time.time() - eval_loop_start, 1)}s with '{model_name}'! Score: {parsed_eval.get('overall_score')}")
+                                            _LAST_EVAL_TRACE.append({
+                                                "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
+                                                "status": "success",
+                                                "key_slot": key_idx + 1,
+                                                "key_masked": f"{current_key[:6]}...{current_key[-4:]}" if len(current_key) > 10 else "***",
+                                                "model": model_name,
+                                                "score": parsed_eval.get("overall_score"),
+                                                "elapsed": round(time.time() - eval_loop_start, 2)
+                                            })
+                                            record_gemini_model_outcome(model_name, True)
+                                            if "directive_compliance" in parsed_eval and not parsed_eval["directive_compliance"].get("directive"):
+                                                parsed_eval["directive_compliance"]["directive"] = directive_info["directive"]
+                                            actual_page_count = len(uploaded_page_previews) if uploaded_page_previews else (len(multimodal_parts) if multimodal_parts else 1)
+                                            parsed_eval["pages"] = uploaded_page_previews
+                                            parsed_eval["total_pages"] = max(actual_page_count, int(parsed_eval.get("total_pages") or 0))
+                                            try:
+                                                evaluation_result = normalize_evaluation_data(parsed_eval, max_marks, question, detected_paper, medium=medium)
+                                            except Exception as norm_err:
+                                                import traceback
+                                                print(f"[EVALUATOR RECOVERY] normalize_evaluation_data error: {norm_err}. Retaining raw parsed evaluation.\n{traceback.format_exc()}")
+                                                evaluation_result = parsed_eval
+                                            if isinstance(evaluation_result, dict) and actual_page_count > 0:
+                                                evaluation_result["total_pages"] = max(actual_page_count, int(evaluation_result.get("total_pages") or 0))
+                                                evaluation_result["pages"] = uploaded_page_previews
+                                            break
+                                except Exception as ge:
+                                    err_s = str(ge)
+                                    print(f"[EVALUATOR NOTICE] Key {key_idx+1} on '{model_name}': {err_s[:150]}")
+                                    _LAST_EVAL_TRACE.append({
+                                        "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
+                                        "key_slot": key_idx + 1,
+                                        "key_masked": f"{current_key[:6]}...{current_key[-4:]}" if len(current_key) > 10 else "***",
+                                        "model": model_name,
+                                        "error": err_s[:250],
+                                        "elapsed": round(time.time() - eval_loop_start, 2)
+                                    })
+                                    record_gemini_model_outcome(model_name, False, err_s)
+                                    err_low = err_s.lower()
+
+                                    # 1. Terminal API key failure: key is revoked/invalid/forbidden -> skip to next key
+                                    if any(k_err in err_low for k_err in [
+                                        "api_key_invalid", "invalid api key", "permission_denied",
+                                        "unauthenticated", "forbidden"
+                                    ]):
+                                        print(f"[EVALUATOR] Key {key_idx+1} is invalid/unauthorized. Skipping remaining models on this key.")
+                                        break
+
+                                    # 2. Rate-limits (429, resource_exhausted, quota):
+                                    is_quota_hit = any(k_err in err_low for k_err in [
+                                        "429", "resource_exhausted", "quota", "rate limit", "too many requests"
+                                    ])
+                                    if is_quota_hit:
+                                        record_gemini_key_cooldown(current_key, 60.0)
+                                        # If separate configured projects / alternate keys are available, failover immediately!
+                                        if len(keys_to_try) > 1 and key_idx < len(keys_to_try) - 1:
+                                            print(f"[EVALUATOR] Key {key_idx+1} hit quota limit. Instantly rotating to alternate project key...")
+                                            break
+                                        # If this is the only key, pause with upstream-guided or bounded delay to avoid firing rapid bursts
+                                        quota_wait = 3.5
+                                        hint_match = re.search(r"(?:retry\s+after|wait|reset\s+in)\s*[:=]?\s*(\d+(?:\.\d+)?)\s*(?:s|sec|seconds)?", err_s, re.IGNORECASE)
+                                        if hint_match:
+                                            try:
+                                                hint_sec = float(hint_match.group(1))
+                                                if 0.5 <= hint_sec <= 8.0:
+                                                    quota_wait = hint_sec + 0.5
+                                            except Exception:
+                                                pass
+                                        await asyncio.sleep(quota_wait)
+                                        continue
+
+                                    # 3. Transient provider load errors (503, 504, unavailable, deadline, timeout):
+                                    if any(k_err in err_low for k_err in ["503", "504", "unavailable", "deadline", "timeout"]):
+                                        record_gemini_key_cooldown(current_key, 30.0)
+                                        if len(keys_to_try) > 1 and key_idx < len(keys_to_try) - 1:
+                                            print(f"[EVALUATOR] Key {key_idx+1} encountered transient provider error/timeout. Rotating immediately to alternate key...")
+                                            break
+                                        await asyncio.sleep(1.5)
+                                        continue
+
+                                    continue
+
+                            if evaluation_result:
+                                break
+
+                        if not evaluation_result:
+                            print("[EVALUATOR ENGINE] Gemini models could not complete evaluation across active keys — returning clean guard notice.")
+                            return 503, {
+                                    "status": "service_unavailable",
+                                    "error_type": "evaluator_busy",
+                                    "title": "Evaluator Node Notice",
+                                    "message": "AI evaluator models are currently experiencing high traffic or quota saturation across available keys. To protect evaluation authenticity, generic estimates are not provided.",
+                                    "warning": "🛡️ Zero Credits Deducted: Your daily evaluation limit is 100% intact.",
+                                    "action_hint": "Please click 'Evaluate Copy' again in a few moments, or enter your personal Gemini API key in Settings for immediate dedicated access.",
+                                    "credits_deducted": 0
+                                }
+
+            # AI Vision Blank Sheet Verification Check
+            is_ai_blank = bool(evaluation_result.get("is_blank_sheet")) or (
+                evaluation_result.get("percentile_verdict") == "Unattempted / Blank Copy"
+            ) or (
+                float(evaluation_result.get("overall_score", 0.0)) == 0.0 and
+                not (evaluation_result.get("transcribed_text") or "").strip()
             )
+            if is_ai_blank:
+                blank_reason = evaluation_result.get("blank_sheet_reason") or "No candidate handwritten answer was found on the uploaded pages."
+                return 400, {
+                        "status": "blank_sheet",
+                        "error_type": "blank_sheet",
+                        "title": "Blank / Unwritten Answer Sheet Detected",
+                        "message": f"The uploaded copy appears to be blank ({blank_reason}). Our examiners cannot evaluate an empty page.",
+                        "warning": "⚠️ Zero Credits Deducted: No evaluation was performed. Please upload your actual handwritten answer copy.",
+                        "action_hint": "Please upload a clear photograph or PDF of your handwritten answer sheet to receive your marks and feedback.",
+                        "credits_deducted": 0
+                    }
 
-        final_question = evaluation_result.get("detected_question") or question or "UPSC Mains Question"
+            final_question = evaluation_result.get("detected_question") or question or "UPSC Mains Question"
 
-        # POST-LLM CONTENT & HANDWRITING CANONICAL LOCK
-        # If two accounts upload photos/scans of the same written answer content (>=68% point/text similarity on same question),
-        # lock to the canonical evaluation so marks, rubric breakdown, and margin remarks are 100% identical!
-        if not is_rewrite and os.environ.get("ENABLE_CANONICAL_SCRIPT_LOCK", "false").lower() in ("true", "1"):
-            canonical_post = find_canonical_evaluation_for_script(
-                file_hash=submission_hash,
-                visual_hashes=visual_hashes,
-                question=final_question,
-                transcribed_text=evaluation_result.get("transcribed_text") or "",
-                max_marks=max_marks
-            )
-            if canonical_post and isinstance(canonical_post, dict) and canonical_post.get("overall_score") is not None:
-                evaluation_result = copy.deepcopy(canonical_post)
-                final_question = evaluation_result.get("detected_question") or final_question
-                print(f"[CANONICAL LOCK - POST-LLM CONTENT] Matched written content across accounts -> Score: {evaluation_result.get('overall_score')}/{max_marks}")
+            # POST-LLM CONTENT & HANDWRITING CANONICAL LOCK
+            # If two accounts upload photos/scans of the same written answer content (>=68% point/text similarity on same question),
+            # lock to the canonical evaluation so marks, rubric breakdown, and margin remarks are 100% identical!
+            if not is_rewrite and os.environ.get("ENABLE_CANONICAL_SCRIPT_LOCK", "false").lower() in ("true", "1"):
+                canonical_post = find_canonical_evaluation_for_script(
+                    file_hash=submission_hash,
+                    visual_hashes=visual_hashes,
+                    question=final_question,
+                    transcribed_text=evaluation_result.get("transcribed_text") or "",
+                    max_marks=max_marks
+                )
+                if canonical_post and isinstance(canonical_post, dict) and canonical_post.get("overall_score") is not None:
+                    evaluation_result = copy.deepcopy(canonical_post)
+                    final_question = evaluation_result.get("detected_question") or final_question
+                    print(f"[CANONICAL LOCK - POST-LLM CONTENT] Matched written content across accounts -> Score: {evaluation_result.get('overall_score')}/{max_marks}")
 
-        if visual_hashes:
-            evaluation_result["_meta_visual_hashes"] = visual_hashes
+            if visual_hashes:
+                evaluation_result["_meta_visual_hashes"] = visual_hashes
 
-        # Semantic Rewrite Verification Check
-        if is_rewrite and prev_record:
-            prev_eval_inner = prev_record.get("evaluation") if isinstance(prev_record.get("evaluation"), dict) else {}
-            prev_q_target = prev_eval_inner.get("detected_question") or prev_record.get("question") or baseline_question
-            is_prev_q_generic = not prev_q_target or any(
-                g in prev_q_target.lower()
-                for g in ["extract question printed", "upsc mains answer", "upsc mains question"]
-            )
-            # Check deterministic semantic match on OCR detected question only when prev_q_target is a real question
-            if not is_prev_q_generic and final_question and final_question != "UPSC Mains Question":
-                is_ocr_mismatched, ocr_overlap, ocr_reason = are_questions_semantically_mismatched(prev_q_target, final_question)
-                if is_ocr_mismatched:
-                    return JSONResponse(
-                        status_code=400,
-                        content={
+            # Semantic Rewrite Verification Check
+            if is_rewrite and prev_record:
+                prev_eval_inner = prev_record.get("evaluation") if isinstance(prev_record.get("evaluation"), dict) else {}
+                prev_q_target = prev_eval_inner.get("detected_question") or prev_record.get("question") or baseline_question
+                is_prev_q_generic = not prev_q_target or any(
+                    g in prev_q_target.lower()
+                    for g in ["extract question printed", "upsc mains answer", "upsc mains question"]
+                )
+                # Check deterministic semantic match on OCR detected question only when prev_q_target is a real question
+                if not is_prev_q_generic and final_question and final_question != "UPSC Mains Question":
+                    is_ocr_mismatched, ocr_overlap, ocr_reason = are_questions_semantically_mismatched(prev_q_target, final_question)
+                    if is_ocr_mismatched:
+                        return 400, {
+                                "status": "mismatch",
+                                "error_type": "wrong_answersheet",
+                                "title": "Wrong Answersheet Detected on Page",
+                                "message": f"The handwritten copy addresses an entirely different question ({ocr_reason}) than your baseline question.",
+                                "expected_question": prev_q_target,
+                                "detected_question": final_question,
+                                "warning": "Rewrite evaluations are strictly for improving the original question. No credits were deducted.",
+                                "action_hint": "Please upload the revised draft for your original question, or exit Rewrite Mode to submit this as a new evaluation.",
+                                "credits_deducted": 0
+                            }
+
+                rewrite_audit = evaluation_result.get("rewrite_verification", {})
+                is_same = rewrite_audit.get("is_same_question_topic", True)
+                if not is_same:
+                    # LOOPHOLE BLOCKED: Different question topic uploaded under rewrite mode!
+                    # DO NOT EVALUATE, DO NOT SAVE, DO NOT DEDUCT CREDITS.
+                    reason = rewrite_audit.get("mismatch_reason", "This answer addresses an entirely different prompt.")
+                    return 400, {
                             "status": "mismatch",
                             "error_type": "wrong_answersheet",
-                            "title": "Wrong Answersheet Detected on Page",
-                            "message": f"The handwritten copy addresses an entirely different question ({ocr_reason}) than your baseline question.",
+                            "title": "Wrong Answersheet / Question Mismatch Detected",
+                            "message": f"The uploaded copy is an answer to an entirely different question ({reason}), not a revised draft of your baseline question.",
                             "expected_question": prev_q_target,
                             "detected_question": final_question,
-                            "warning": "Rewrite evaluations are strictly for improving the original question. No credits were deducted.",
+                            "warning": "Rewrite evaluations are strictly for improving the same question. No credits were deducted.",
                             "action_hint": "Please upload the revised draft for your original question, or exit Rewrite Mode to submit this as a new evaluation.",
                             "credits_deducted": 0
                         }
-                    )
 
-            rewrite_audit = evaluation_result.get("rewrite_verification", {})
-            is_same = rewrite_audit.get("is_same_question_topic", True)
-            if not is_same:
-                # LOOPHOLE BLOCKED: Different question topic uploaded under rewrite mode!
-                # DO NOT EVALUATE, DO NOT SAVE, DO NOT DEDUCT CREDITS.
-                reason = rewrite_audit.get("mismatch_reason", "This answer addresses an entirely different prompt.")
-                return JSONResponse(
-                    status_code=400,
-                    content={
-                        "status": "mismatch",
-                        "error_type": "wrong_answersheet",
-                        "title": "Wrong Answersheet / Question Mismatch Detected",
-                        "message": f"The uploaded copy is an answer to an entirely different question ({reason}), not a revised draft of your baseline question.",
-                        "expected_question": prev_q_target,
-                        "detected_question": final_question,
-                        "warning": "Rewrite evaluations are strictly for improving the same question. No credits were deducted.",
-                        "action_hint": "Please upload the revised draft for your original question, or exit Rewrite Mode to submit this as a new evaluation.",
-                        "credits_deducted": 0
-                    }
-                )
+                # Vision Audit Duplicate Check
+                is_identical = rewrite_audit.get("is_identical_copy", False)
+                has_improvements = rewrite_audit.get("improvements_detected", True)
+                if is_identical or not has_improvements:
+                    # Duplicate content: DO NOT SAVE, DO NOT DEDUCT CREDITS
+                    return 400, {
+                            "status": "duplicate",
+                            "error_type": "identical_copy",
+                            "title": "Duplicate Copy — No Improvements Detected",
+                            "message": "Our examiner audit found that this copy has no discernible revisions or structural enhancements compared to your baseline submission.",
+                            "warning": "⚠️ Credit Notice: Re-evaluating unchanged copies defeats the purpose of practice. No credits were deducted.",
+                            "action_hint": "Please incorporate examiner feedback (subheadings, case laws, data points, or diagrams) before submitting again.",
+                            "credits_deducted": 0
+                        }
 
-            # Vision Audit Duplicate Check
-            is_identical = rewrite_audit.get("is_identical_copy", False)
-            has_improvements = rewrite_audit.get("improvements_detected", True)
-            if is_identical or not has_improvements:
-                # Duplicate content: DO NOT SAVE, DO NOT DEDUCT CREDITS
-                return JSONResponse(
-                    status_code=400,
-                    content={
-                        "status": "duplicate",
-                        "error_type": "identical_copy",
-                        "title": "Duplicate Copy — No Improvements Detected",
-                        "message": "Our examiner audit found that this copy has no discernible revisions or structural enhancements compared to your baseline submission.",
-                        "warning": "⚠️ Credit Notice: Re-evaluating unchanged copies defeats the purpose of practice. No credits were deducted.",
-                        "action_hint": "Please incorporate examiner feedback (subheadings, case laws, data points, or diagrams) before submitting again.",
-                        "credits_deducted": 0
-                    }
-                )
+            # Strict Intake Subject & Marks Mismatch Check (Protection against evaluating wrong copies and wasting credits)
+            detected_p = evaluation_result.get("detected_paper") or paper
+            inferred_p = infer_paper_from_question_content(final_question)
+            
+            req_p_norm = paper.replace("-", "").replace(" ", "").upper()
+            det_p_norm = (detected_p or "").replace("-", "").replace(" ", "").upper()
+            inf_p_norm = (inferred_p or "").replace("-", "").replace(" ", "").upper()
 
-        # Strict Intake Subject & Marks Mismatch Check (Protection against evaluating wrong copies and wasting credits)
-        detected_p = evaluation_result.get("detected_paper") or paper
-        inferred_p = infer_paper_from_question_content(final_question)
-        
-        req_p_norm = paper.replace("-", "").replace(" ", "").upper()
-        det_p_norm = (detected_p or "").replace("-", "").replace(" ", "").upper()
-        inf_p_norm = (inferred_p or "").replace("-", "").replace(" ", "").upper()
-
-        det_m = evaluation_result.get("detected_marks")
-        det_m_int = None
-        if det_m is not None:
-            try:
-                det_m_int = int(det_m)
-            except (ValueError, TypeError):
-                det_m_int = None
-        req_m_int = int(max_marks)
-
-        paper_mismatch = False
-        true_detected_paper = paper
-        
-        # Check interdisciplinary academic compatibility across candidate selection, model detection, and heuristic inference
-        det_compat = is_paper_compatible(paper, detected_p, final_question) if (detected_p and det_p_norm in ["GS1", "GS2", "GS3", "GS4", "ESSAY", "OPTIONAL"]) else True
-        inf_compat = is_paper_compatible(paper, inferred_p, final_question) if (inferred_p and inf_p_norm in ["GS1", "GS2", "GS3", "GS4", "ESSAY"]) else True
-        
-        # If the candidate's selected paper is academically compatible with either model detection or heuristic inference,
-        # respect the candidate's choice as legitimate UPSC interdisciplinary overlap (e.g. World Trade in GS1 vs IR in GS2)!
-        if det_compat or inf_compat:
-            paper_mismatch = False
-            true_detected_paper = paper
-            if isinstance(evaluation_result, dict):
-                evaluation_result["is_intake_mismatch"] = False
-                evaluation_result["mismatch_details"] = ""
-                evaluation_result["detected_paper"] = paper
-        else:
-            if det_p_norm and det_p_norm in ["GS1", "GS2", "GS3", "GS4", "ESSAY", "OPTIONAL"] and det_p_norm != req_p_norm:
-                paper_mismatch = True
-                true_detected_paper = detected_p
-            elif inf_p_norm and inf_p_norm in ["GS1", "GS2", "GS3", "GS4", "ESSAY"] and inf_p_norm != req_p_norm:
-                paper_mismatch = True
-                true_detected_paper = inferred_p
-
-        marks_mismatch = False
-        true_detected_marks = req_m_int
-        if det_m_int and det_m_int in [10, 15, 20] and det_m_int != req_m_int:
-            marks_mismatch = True
-            true_detected_marks = det_m_int
-
-        # If user explicitly opted to evaluate under their chosen intake parameters:
-        if force_user_selection:
-            paper_mismatch = False
-            marks_mismatch = False
-            true_detected_paper = paper
-            true_detected_marks = req_m_int
-            if isinstance(evaluation_result, dict):
-                evaluation_result["is_intake_mismatch"] = False
-                evaluation_result["mismatch_details"] = ""
-                evaluation_result["detected_paper"] = paper
-
-        intake_flag = bool(evaluation_result.get("is_intake_mismatch", False)) and (paper_mismatch or marks_mismatch)
-
-        if not is_rewrite and not allow_auto_aligned and not force_user_selection and (paper_mismatch or marks_mismatch or intake_flag):
-            # DO NOT CONSUME CREDITS, DO NOT SAVE MISMATCHED EVALUATION!
-            return JSONResponse(
-                status_code=400,
-                content={
-                    "status": "mismatch",
-                    "error_type": "intake_mismatch",
-                    "title": "Subject / Marks Mismatch Detected",
-                    "message": f"You selected {paper} ({max_marks} Marks), but your uploaded answer booklet is for {true_detected_paper} ({true_detected_marks} Marks).",
-                    "selected_paper": paper,
-                    "selected_marks": req_m_int,
-                    "detected_paper": true_detected_paper,
-                    "detected_marks": true_detected_marks,
-                    "detected_question": final_question,
-                    "warning": f"⚠️ Evaluation Guard: Evaluating a {true_detected_paper} question under {paper} ({max_marks}M) corrupts UPSC marks calibration and percentile analytics. Zero credits were deducted.",
-                    "action_hint": f"Click 'Switch to {true_detected_paper} ({true_detected_marks}M) & Evaluate' to evaluate this copy correctly, or 'Proceed as Selected {paper} ({max_marks}M)' to evaluate under your intake.",
-                    "can_evaluate_as_selected": True,
-                    "credits_deducted": 0
-                }
-            )
-
-        # Supabase Persistent Storage and Record Insertion
-        user_id = user["id"] if (user and user.get("id")) else get_deterministic_user_id(user_email or "guest@upsc.gov.in")
-        public_file_url = None
-        uploaded_storage_urls: List[str] = []
-
-        if raw_files_data:
-            if is_pdf and primary_content:
+            det_m = evaluation_result.get("detected_marks")
+            det_m_int = None
+            if det_m is not None:
                 try:
-                    p_url = upload_file_to_supabase(
+                    det_m_int = int(det_m)
+                except (ValueError, TypeError):
+                    det_m_int = None
+            req_m_int = int(max_marks)
+
+            paper_mismatch = False
+            true_detected_paper = paper
+            
+            # Check interdisciplinary academic compatibility across candidate selection, model detection, and heuristic inference
+            det_compat = is_paper_compatible(paper, detected_p, final_question) if (detected_p and det_p_norm in ["GS1", "GS2", "GS3", "GS4", "ESSAY", "OPTIONAL"]) else True
+            inf_compat = is_paper_compatible(paper, inferred_p, final_question) if (inferred_p and inf_p_norm in ["GS1", "GS2", "GS3", "GS4", "ESSAY"]) else True
+            
+            # If the candidate's selected paper is academically compatible with either model detection or heuristic inference,
+            # respect the candidate's choice as legitimate UPSC interdisciplinary overlap (e.g. World Trade in GS1 vs IR in GS2)!
+            if det_compat or inf_compat:
+                paper_mismatch = False
+                true_detected_paper = paper
+                if isinstance(evaluation_result, dict):
+                    evaluation_result["is_intake_mismatch"] = False
+                    evaluation_result["mismatch_details"] = ""
+                    evaluation_result["detected_paper"] = paper
+            else:
+                if det_p_norm and det_p_norm in ["GS1", "GS2", "GS3", "GS4", "ESSAY", "OPTIONAL"] and det_p_norm != req_p_norm:
+                    paper_mismatch = True
+                    true_detected_paper = detected_p
+                elif inf_p_norm and inf_p_norm in ["GS1", "GS2", "GS3", "GS4", "ESSAY"] and inf_p_norm != req_p_norm:
+                    paper_mismatch = True
+                    true_detected_paper = inferred_p
+
+            marks_mismatch = False
+            true_detected_marks = req_m_int
+            if det_m_int and det_m_int in [10, 15, 20] and det_m_int != req_m_int:
+                marks_mismatch = True
+                true_detected_marks = det_m_int
+
+            # If user explicitly opted to evaluate under their chosen intake parameters:
+            if force_user_selection:
+                paper_mismatch = False
+                marks_mismatch = False
+                true_detected_paper = paper
+                true_detected_marks = req_m_int
+                if isinstance(evaluation_result, dict):
+                    evaluation_result["is_intake_mismatch"] = False
+                    evaluation_result["mismatch_details"] = ""
+                    evaluation_result["detected_paper"] = paper
+
+            intake_flag = bool(evaluation_result.get("is_intake_mismatch", False)) and (paper_mismatch or marks_mismatch)
+
+            if not is_rewrite and not allow_auto_aligned and not force_user_selection and (paper_mismatch or marks_mismatch or intake_flag):
+                # DO NOT CONSUME CREDITS, DO NOT SAVE MISMATCHED EVALUATION!
+                return 400, {
+                        "status": "mismatch",
+                        "error_type": "intake_mismatch",
+                        "title": "Subject / Marks Mismatch Detected",
+                        "message": f"You selected {paper} ({max_marks} Marks), but your uploaded answer booklet is for {true_detected_paper} ({true_detected_marks} Marks).",
+                        "selected_paper": paper,
+                        "selected_marks": req_m_int,
+                        "detected_paper": true_detected_paper,
+                        "detected_marks": true_detected_marks,
+                        "detected_question": final_question,
+                        "warning": f"⚠️ Evaluation Guard: Evaluating a {true_detected_paper} question under {paper} ({max_marks}M) corrupts UPSC marks calibration and percentile analytics. Zero credits were deducted.",
+                        "action_hint": f"Click 'Switch to {true_detected_paper} ({true_detected_marks}M) & Evaluate' to evaluate this copy correctly, or 'Proceed as Selected {paper} ({max_marks}M)' to evaluate under your intake.",
+                        "can_evaluate_as_selected": True,
+                        "credits_deducted": 0
+                    }
+
+            # Supabase Persistent Storage and Record Insertion
+            user_id = user["id"] if (user and user.get("id")) else get_deterministic_user_id(user_email or "guest@upsc.gov.in")
+            public_file_url = None
+            uploaded_storage_urls: List[str] = []
+
+            if raw_files_data:
+                if is_pdf and primary_content:
+                    try:
+                        p_url = upload_file_to_supabase(
+                            user_id=user_id,
+                            file_bytes=primary_content,
+                            file_ext=".pdf",
+                            content_type="application/pdf"
+                        )
+                        if p_url:
+                            uploaded_storage_urls.append(p_url)
+                            public_file_url = p_url
+                    except Exception as se:
+                        print(f"Notice: Supabase storage upload error: {se}")
+                else:
+                    for idx, rfd in enumerate(raw_files_data):
+                        f_bytes = rfd.get("content")
+                        if not f_bytes:
+                            continue
+                        f_name = rfd.get("filename") or f"page_{idx+1}.jpg"
+                        f_ext = os.path.splitext(f_name)[1] or ".jpg"
+                        f_mime = "image/png" if f_ext == ".png" else "image/jpeg"
+                        try:
+                            f_url = upload_file_to_supabase(
+                                user_id=user_id,
+                                file_bytes=f_bytes,
+                                file_ext=f_ext,
+                                content_type=f_mime
+                            )
+                            if f_url:
+                                uploaded_storage_urls.append(f_url)
+                        except Exception as se:
+                            print(f"Notice: Supabase page {idx+1} upload error: {se}")
+                    if uploaded_storage_urls:
+                        public_file_url = uploaded_storage_urls[0]
+            elif primary_content:
+                file_ext = ".pdf" if is_pdf else (os.path.splitext(primary_filename)[1] or ".jpg")
+                mime_type = "application/pdf" if is_pdf else ("image/png" if file_ext == ".png" else "image/jpeg")
+                try:
+                    public_file_url = upload_file_to_supabase(
                         user_id=user_id,
                         file_bytes=primary_content,
-                        file_ext=".pdf",
-                        content_type="application/pdf"
+                        file_ext=file_ext,
+                        content_type=mime_type
                     )
-                    if p_url:
-                        uploaded_storage_urls.append(p_url)
-                        public_file_url = p_url
+                    if public_file_url:
+                        uploaded_storage_urls.append(public_file_url)
                 except Exception as se:
                     print(f"Notice: Supabase storage upload error: {se}")
+
+            if not uploaded_page_previews and public_file_url:
+                uploaded_page_previews = [public_file_url]
+
+            eval_id = None
+            user_info = None
+            final_paper = paper if force_user_selection else (true_detected_paper if (allow_auto_aligned and (paper_mismatch or marks_mismatch)) else (evaluation_result.get("detected_paper") or paper))
+            final_paper_display = evaluation_result.get("detected_paper_display") or final_paper
+            final_max_marks = max_marks if force_user_selection else (true_detected_marks if (allow_auto_aligned and (paper_mismatch or marks_mismatch)) else max_marks)
+
+            if is_rewrite and prev_record:
+                prev_eval_clean = copy.deepcopy(prev_record.get("evaluation") or {})
+                if isinstance(prev_eval_clean, dict):
+                    prev_eval_clean.pop("previous_evaluation", None)
+                    prev_eval_clean.pop("previous_pages", None)
+                    evaluation_result["previous_evaluation"] = prev_eval_clean
+                if prev_record.get("pages"):
+                    evaluation_result["previous_pages"] = prev_record.get("pages")
+                evaluation_result["is_rewrite"] = True
+
+            # POST-LLM ACCOUNT DUPLICATE GUARD:
+            # Deep check after OCR/transcription to catch re-taken photos of identical handwritten answers
+            if user_email:
+                dup_record_post = find_duplicate_evaluation_in_user_account(
+                    email=user_email,
+                    paper=final_paper,
+                    max_marks=final_max_marks,
+                    file_hash=submission_hash,
+                    visual_hashes=visual_hashes,
+                    question=final_question,
+                    transcribed_text=evaluation_result.get("transcribed_text") or ""
+                )
+                if dup_record_post:
+                    prev_id = dup_record_post.get("existing_eval_id")
+                    prev_score = dup_record_post.get("existing_score")
+                    prev_p = dup_record_post.get("existing_paper") or final_paper
+                    prev_m = dup_record_post.get("existing_marks") or final_max_marks
+                    prev_q = dup_record_post.get("existing_question") or final_question
+                    print(f"[DUPLICATE GUARD - POST-LLM] Detected re-upload of evaluated copy for {user_email}: {prev_id} (Score: {prev_score}/{prev_m})")
+                    return 400, {
+                            "status": "duplicate",
+                            "error_type": "identical_copy",
+                            "title": "Duplicate Copy Detected — Script Already Evaluated",
+                            "message": f"This answer sheet contains the same handwritten answers for the question already evaluated in your account ({prev_p}, {prev_m} Marks, Scored {prev_score}/{prev_m}). Re-evaluating unchanged copies defeats the purpose of practice.",
+                            "warning": "🛡️ Zero Credits Deducted: Your daily evaluation limit is 100% intact.",
+                            "action_hint": "Review examiner annotations on your previously evaluated copy, or incorporate feedback before uploading a revised draft.",
+                            "credits_deducted": 0,
+                            "existing_eval_id": prev_id,
+                            "existing_score": prev_score,
+                            "existing_paper": prev_p,
+                            "existing_marks": prev_m,
+                            "existing_question": prev_q,
+                            "expected_paper": prev_p,
+                            "expected_marks": prev_m,
+                            "expected_question": prev_q,
+                            "detected_paper": final_paper,
+                            "detected_marks": final_max_marks,
+                            "detected_question": final_question
+                        }
+
+            effective_eval_email = (user_email or "guest@cookedmains.in").strip().lower()
+            if is_evaluation_fully_completed(evaluation_result, final_question, final_max_marks):
+                overall_score = float(evaluation_result.get("overall_score", 0.0))
+                pct = round((overall_score / final_max_marks) * 100, 1) if final_max_marks > 0 else 0.0
+                eval_id = save_evaluation_record(
+                    email=effective_eval_email,
+                    paper=final_paper,
+                    max_marks=final_max_marks,
+                    question=final_question,
+                    overall_score=overall_score,
+                    percentage=pct,
+                    evaluation_dict=evaluation_result,
+                    pages_list=uploaded_storage_urls if uploaded_storage_urls else uploaded_page_previews,
+                    is_rewrite=is_rewrite,
+                    file_hash=submission_hash,
+                    baseline_eval_id=(baseline_eval_id or (prev_record.get("id") if prev_record else None)) if is_rewrite else None,
+                    file_url=public_file_url
+                )
+                if eval_id:
+                    if user_email:
+                        if not is_rewrite:
+                            use_user_credit(user_email)
+                        else:
+                            use_user_rewrite(user_email)
+                    user_info = get_user(effective_eval_email)
+                    log_platform_activity(
+                        user_email=effective_eval_email,
+                        user_name=(user_info.get("name") if user_info else None) or (user_email.split("@")[0].title() if user_email else "Guest Aspirant"),
+                        action_type="copy_evaluated",
+                        title=f"Evaluated {final_paper} ({final_max_marks}M) — Scored {overall_score}/{final_max_marks}",
+                        detail=f"Q: {(final_question or '')[:85]}",
+                        eval_id=eval_id or ""
+                    )
+                else:
+                    user_info = get_user(effective_eval_email)
             else:
-                for idx, rfd in enumerate(raw_files_data):
-                    f_bytes = rfd.get("content")
-                    if not f_bytes:
-                        continue
-                    f_name = rfd.get("filename") or f"page_{idx+1}.jpg"
-                    f_ext = os.path.splitext(f_name)[1] or ".jpg"
-                    f_mime = "image/png" if f_ext == ".png" else "image/jpeg"
-                    try:
-                        f_url = upload_file_to_supabase(
-                            user_id=user_id,
-                            file_bytes=f_bytes,
-                            file_ext=f_ext,
-                            content_type=f_mime
-                        )
-                        if f_url:
-                            uploaded_storage_urls.append(f_url)
-                    except Exception as se:
-                        print(f"Notice: Supabase page {idx+1} upload error: {se}")
-                if uploaded_storage_urls:
-                    public_file_url = uploaded_storage_urls[0]
-        elif primary_content:
-            file_ext = ".pdf" if is_pdf else (os.path.splitext(primary_filename)[1] or ".jpg")
-            mime_type = "application/pdf" if is_pdf else ("image/png" if file_ext == ".png" else "image/jpeg")
-            try:
-                public_file_url = upload_file_to_supabase(
-                    user_id=user_id,
-                    file_bytes=primary_content,
-                    file_ext=file_ext,
-                    content_type=mime_type
-                )
-                if public_file_url:
-                    uploaded_storage_urls.append(public_file_url)
-            except Exception as se:
-                print(f"Notice: Supabase storage upload error: {se}")
+                print(f"[LOCKER GUARD] Skipped storing dummy/fallback/error evaluation for {effective_eval_email}")
+                user_info = get_user(effective_eval_email)
 
-        if not uploaded_page_previews and public_file_url:
-            uploaded_page_previews = [public_file_url]
+            return 200, {
+                "source": "live_ai",
+                "question": final_question,
+                "detected_question": evaluation_result.get("detected_question"),
+                "paper": final_paper,
+                "paper_display": final_paper_display,
+                "detected_paper_display": final_paper_display,
+                "max_marks": final_max_marks,
+                "evaluation": evaluation_result,
+                "pages": uploaded_page_previews,
+                "file_url": public_file_url,
+                "eval_id": eval_id,
+                "created_at": evaluation_result.get("_meta_created_at") or evaluation_result.get("created_at") or datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                "user": user_info,
+                "user_credits": user_info.get("free_credits") if user_info else None,
+                "daily_quota": get_user_daily_quota(user_email) if user_email else None,
+                "is_rewrite": is_rewrite,
+                "has_been_rewritten": 0,
+                "rewrite_eval_id": None,
+                "baseline_eval_id": (baseline_eval_id or (prev_record.get("id") if prev_record else None)) if is_rewrite else None,
+                "rewrite_warning": rewrite_loophole_warning,
+                "previous_evaluation": prev_record.get("evaluation") if (prev_record and is_rewrite) else None,
+                "previous_pages": prev_record.get("pages") if (prev_record and is_rewrite) else None
+            }
 
-        eval_id = None
-        user_info = None
-        final_paper = paper if force_user_selection else (true_detected_paper if (allow_auto_aligned and (paper_mismatch or marks_mismatch)) else (evaluation_result.get("detected_paper") or paper))
-        final_paper_display = evaluation_result.get("detected_paper_display") or final_paper
-        final_max_marks = max_marks if force_user_selection else (true_detected_marks if (allow_auto_aligned and (paper_mismatch or marks_mismatch)) else max_marks)
 
-        if is_rewrite and prev_record:
-            prev_eval_clean = copy.deepcopy(prev_record.get("evaluation") or {})
-            if isinstance(prev_eval_clean, dict):
-                prev_eval_clean.pop("previous_evaluation", None)
-                prev_eval_clean.pop("previous_pages", None)
-                evaluation_result["previous_evaluation"] = prev_eval_clean
-            if prev_record.get("pages"):
-                evaluation_result["previous_pages"] = prev_record.get("pages")
-            evaluation_result["is_rewrite"] = True
-
-        # POST-LLM ACCOUNT DUPLICATE GUARD:
-        # Deep check after OCR/transcription to catch re-taken photos of identical handwritten answers
-        if user_email:
-            dup_record_post = find_duplicate_evaluation_in_user_account(
-                email=user_email,
-                paper=final_paper,
-                max_marks=final_max_marks,
-                file_hash=submission_hash,
-                visual_hashes=visual_hashes,
-                question=final_question,
-                transcribed_text=evaluation_result.get("transcribed_text") or ""
-            )
-            if dup_record_post:
-                prev_id = dup_record_post.get("existing_eval_id")
-                prev_score = dup_record_post.get("existing_score")
-                prev_p = dup_record_post.get("existing_paper") or final_paper
-                prev_m = dup_record_post.get("existing_marks") or final_max_marks
-                prev_q = dup_record_post.get("existing_question") or final_question
-                print(f"[DUPLICATE GUARD - POST-LLM] Detected re-upload of evaluated copy for {user_email}: {prev_id} (Score: {prev_score}/{prev_m})")
-                return JSONResponse(
-                    status_code=400,
-                    content={
-                        "status": "duplicate",
-                        "error_type": "identical_copy",
-                        "title": "Duplicate Copy Detected — Script Already Evaluated",
-                        "message": f"This answer sheet contains the same handwritten answers for the question already evaluated in your account ({prev_p}, {prev_m} Marks, Scored {prev_score}/{prev_m}). Re-evaluating unchanged copies defeats the purpose of practice.",
-                        "warning": "🛡️ Zero Credits Deducted: Your daily evaluation limit is 100% intact.",
-                        "action_hint": "Review examiner annotations on your previously evaluated copy, or incorporate feedback before uploading a revised draft.",
-                        "credits_deducted": 0,
-                        "existing_eval_id": prev_id,
-                        "existing_score": prev_score,
-                        "existing_paper": prev_p,
-                        "existing_marks": prev_m,
-                        "existing_question": prev_q,
-                        "expected_paper": prev_p,
-                        "expected_marks": prev_m,
-                        "expected_question": prev_q,
-                        "detected_paper": final_paper,
-                        "detected_marks": final_max_marks,
-                        "detected_question": final_question
-                    }
-                )
-
-        effective_eval_email = (user_email or "guest@cookedmains.in").strip().lower()
-        if is_evaluation_fully_completed(evaluation_result, final_question, final_max_marks):
-            overall_score = float(evaluation_result.get("overall_score", 0.0))
-            pct = round((overall_score / final_max_marks) * 100, 1) if final_max_marks > 0 else 0.0
-            eval_id = save_evaluation_record(
-                email=effective_eval_email,
-                paper=final_paper,
-                max_marks=final_max_marks,
-                question=final_question,
-                overall_score=overall_score,
-                percentage=pct,
-                evaluation_dict=evaluation_result,
-                pages_list=uploaded_storage_urls if uploaded_storage_urls else uploaded_page_previews,
-                is_rewrite=is_rewrite,
-                file_hash=submission_hash,
-                baseline_eval_id=(baseline_eval_id or (prev_record.get("id") if prev_record else None)) if is_rewrite else None,
-                file_url=public_file_url
-            )
-            if eval_id:
-                if user_email:
-                    if not is_rewrite:
-                        use_user_credit(user_email)
+        if async_job:
+            _prune_old_gs_eval_jobs()
+            job_id = f"gs_job_{int(time.time())}_{uuid.uuid4().hex[:6]}"
+            _GS_EVAL_JOBS[job_id] = {
+                "status": "processing",
+                "progress": 20,
+                "step": "Reading handwritten pages & calibrating UPSC rubric...",
+                "created_ts": time.time(),
+            }
+            async def _bg_gs_eval_runner():
+                try:
+                    st_code, payload = await _execute_gs_eval_pipeline()
+                    if st_code == 200:
+                        _GS_EVAL_JOBS[job_id].update({"status": "completed", "progress": 100, "step": "Evaluation Complete!", "http_status": 200, "result": payload})
                     else:
-                        use_user_rewrite(user_email)
-                user_info = get_user(effective_eval_email)
-                log_platform_activity(
-                    user_email=effective_eval_email,
-                    user_name=(user_info.get("name") if user_info else None) or (user_email.split("@")[0].title() if user_email else "Guest Aspirant"),
-                    action_type="copy_evaluated",
-                    title=f"Evaluated {final_paper} ({final_max_marks}M) — Scored {overall_score}/{final_max_marks}",
-                    detail=f"Q: {(final_question or '')[:85]}",
-                    eval_id=eval_id or ""
-                )
-            else:
-                user_info = get_user(effective_eval_email)
-        else:
-            print(f"[LOCKER GUARD] Skipped storing dummy/fallback/error evaluation for {effective_eval_email}")
-            user_info = get_user(effective_eval_email)
+                        _GS_EVAL_JOBS[job_id].update({"status": "guard", "progress": 100, "http_status": st_code, "guard": payload})
+                except Exception as bg_err:
+                    import traceback
+                    traceback.print_exc()
+                    _GS_EVAL_JOBS[job_id].update({"status": "error", "http_status": 500, "detail": f"Evaluation Error: {str(bg_err)}"})
+                finally:
+                    release_process_memory()
+            asyncio.create_task(_bg_gs_eval_runner())
+            return {
+                "is_async_job": True,
+                "job_id": job_id,
+                "status": "processing",
+                "progress": 20,
+                "step": "Reading handwritten pages & calibrating UPSC rubric...",
+            }
 
-        return {
-            "source": "live_ai",
-            "question": final_question,
-            "detected_question": evaluation_result.get("detected_question"),
-            "paper": final_paper,
-            "paper_display": final_paper_display,
-            "detected_paper_display": final_paper_display,
-            "max_marks": final_max_marks,
-            "evaluation": evaluation_result,
-            "pages": uploaded_page_previews,
-            "file_url": public_file_url,
-            "eval_id": eval_id,
-            "created_at": evaluation_result.get("_meta_created_at") or evaluation_result.get("created_at") or datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-            "user": user_info,
-            "user_credits": user_info.get("free_credits") if user_info else None,
-            "daily_quota": get_user_daily_quota(user_email) if user_email else None,
-            "is_rewrite": is_rewrite,
-            "has_been_rewritten": 0,
-            "rewrite_eval_id": None,
-            "baseline_eval_id": (baseline_eval_id or (prev_record.get("id") if prev_record else None)) if is_rewrite else None,
-            "rewrite_warning": rewrite_loophole_warning,
-            "previous_evaluation": prev_record.get("evaluation") if (prev_record and is_rewrite) else None,
-            "previous_pages": prev_record.get("pages") if (prev_record and is_rewrite) else None
-        }
+        st_code, payload = await _execute_gs_eval_pipeline()
+        if st_code != 200:
+            return JSONResponse(status_code=st_code, content=payload)
+        return payload
 
     except HTTPException:
         raise

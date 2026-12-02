@@ -1346,6 +1346,7 @@ window.executeRewriteEvaluation = async function() {
   }
   if (state.apiKey) fd.append("api_key", state.apiKey);
   if (state.user && state.user.email) fd.append("user_email", state.user.email);
+  fd.append("async_job", "true");
 
   state.uploadedFiles.forEach(f => fd.append("files", f));
 
@@ -1377,7 +1378,28 @@ window.executeRewriteEvaluation = async function() {
       throw new Error(parsed.message || "Re-evaluation failed.");
     }
 
-    const data = parsed.data;
+    let data = parsed.data;
+    if (data.is_async_job && data.job_id && String(data.job_id).startsWith("gs_job_")) {
+      const polled = await window.pollGsEvalJob(data.job_id);
+      if (!polled.ok) {
+        if (polled.isQuotaExceeded) {
+          stopForensicProgress();
+          if (sLoader) sLoader.classList.add("hidden");
+          if (mLoader) mLoader.classList.add("hidden");
+          alert(polled.message);
+          return;
+        }
+        if (polled.guardModal) {
+          stopForensicProgress();
+          if (sLoader) sLoader.classList.add("hidden");
+          if (mLoader) mLoader.classList.add("hidden");
+          window.showGuardModal(polled.guardModal);
+          return;
+        }
+        throw new Error(polled.message || "Re-evaluation failed.");
+      }
+      data = polled.data;
+    }
 
     // Success! Render rewritten evaluation with mark recovery metrics
     const baselineEvalSnapshot = state.previousEvaluation || state.originalEvaluation || state.currentEvaluation;
@@ -10712,6 +10734,7 @@ window.runEvaluation = async function(allowAutoAligned = false, forceUserSelecti
     state.uploadedFiles.forEach(file => {
       formData.append("files", file);
     });
+    formData.append("async_job", "true");
 
     // Pass custom essay page range if user specified one
     if (state.paper === "ESSAY" || state.selectedPaperTab === "Essay") {
@@ -10744,7 +10767,24 @@ window.runEvaluation = async function(allowAutoAligned = false, forceUserSelecti
         throw new Error(parsed.message || "Evaluation failed.");
       }
 
-      const data = parsed.data;
+      let data = parsed.data;
+
+      // Asynchronous background GS/Optional evaluation job (eliminates 504 Gateway Timeout)
+      if (data.is_async_job && data.job_id && String(data.job_id).startsWith("gs_job_")) {
+        const polled = await window.pollGsEvalJob(data.job_id);
+        if (!polled.ok) {
+          if (polled.isQuotaExceeded) {
+            alert(polled.message);
+            return;
+          }
+          if (polled.guardModal) {
+            window.showGuardModal(polled.guardModal);
+            return;
+          }
+          throw new Error(polled.message || "Evaluation failed.");
+        }
+        data = polled.data;
+      }
 
       // Check if this is an asynchronous background essay job
       if (data.is_async_job || (data.status === "processing" && data.job_id)) {
@@ -10877,6 +10917,49 @@ evaluateBtn.addEventListener("click", () => window.runEvaluation(false));
 // =========================================================================
 // ASYNC ESSAY EVALUATION PIPELINE CONTROLLER (POLLING, RETRY, RECOVERY)
 // =========================================================================
+
+window.pollGsEvalJob = async function(jobId) {
+  const maxAttempts = 90; // up to ~180s
+  const signal = window.currentEvaluationController ? window.currentEvaluationController.signal : undefined;
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    if (signal && signal.aborted) {
+      const abortErr = new Error("Aborted");
+      abortErr.name = "AbortError";
+      throw abortErr;
+    }
+    await new Promise(r => setTimeout(r, 2000));
+    const res = await fetch(`/api/eval-job/${encodeURIComponent(jobId)}`, { signal });
+    if (!res.ok) {
+      if (res.status === 404) {
+        return { ok: false, message: "Evaluation job expired on server. Zero credits deducted — please retry." };
+      }
+      continue;
+    }
+    const job = await res.json();
+    if (job.status === "processing") {
+      const stepEl = document.getElementById("loadingStep") || document.getElementById("studioLoadingStep");
+      if (stepEl && job.step) stepEl.textContent = job.step;
+      continue;
+    }
+    if (job.status === "completed" && job.result) {
+      return { ok: true, data: job.result };
+    }
+    if (job.status === "guard" && job.guard) {
+      const g = job.guard;
+      if (job.http_status === 429) {
+        return { ok: false, isQuotaExceeded: true, message: g.message || g.detail || "Daily quota reached." };
+      }
+      if (g.error_type) {
+        return { ok: false, guardModal: g };
+      }
+      return { ok: false, message: g.message || g.detail || "Evaluation could not be completed. Zero credits deducted." };
+    }
+    if (job.status === "error") {
+      return { ok: false, message: job.detail || "Evaluation failed on server. Zero credits deducted." };
+    }
+  }
+  return { ok: false, message: "Evaluation took longer than expected. Zero credits deducted — please retry." };
+};
 
 window.pollEssayJob = async function(jobId) {
   // Stop simulation timer so backend authoritative progress runs the UI

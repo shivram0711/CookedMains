@@ -12628,8 +12628,14 @@ def get_active_gemini_models(client: Any = None, force_refresh: bool = False) ->
     return ordered
 
 
-def create_fast_gemini_client(api_key: str, timeout_ms: Any = None) -> Any:
-    """Creates a standard genai.Client without deadline conflicts so evaluations succeed reliably across all official Google endpoints."""
+def create_fast_gemini_client(api_key: str, timeout_ms: Any = 45000) -> Any:
+    """Creates a genai.Client with bounded HTTP timeout so stalled endpoints fail over cleanly instead of hanging."""
+    if timeout_ms:
+        try:
+            t_ms = int(timeout_ms)
+            return genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=t_ms))
+        except TypeError:
+            pass
     return genai.Client(api_key=api_key)
 
 
