@@ -4825,7 +4825,7 @@
     try {
       const [resPyqs, resCa, resOther, resAi] = await Promise.all([
         fetch('/static/data/prelims_pyqs.json?v=1795622969418'),
-        fetch('/static/data/current_affairs_pyqs.json?v=1796194575670'),
+        fetch('/static/data/current_affairs_pyqs.json?v=1796195102916'),
         fetch('/static/data/upsc_other_exams_pyqs.json?v=20261123v2'),
         fetch('/static/data/ai_mock_questions_2026.json?v=20261123v2')
       ]);
@@ -6497,8 +6497,21 @@ function renderPlayerDistractorDeepDive(q) {
 
           '<!-- Question Text -->' +
           '<div class="text-xs sm:text-sm font-medium text-slate-900 dark:text-slate-100 leading-relaxed">' +
-            escapeHtml(q.question_text) +
+            escapeHtml((STATE.language === 'hi' && q.question_text_hi) ? q.question_text_hi : q.question_text) +
           '</div>' +
+
+          (Array.isArray(q.options) && q.options.length > 0 ? (
+            '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">' +
+              ((STATE.language === 'hi' && Array.isArray(q.options_hi) && q.options_hi.length === q.options.length) ? q.options_hi : q.options).map(function (optText, optIdx) {
+                return (
+                  '<button type="button" onclick="window.testMistakeOptionInline(\'' + q.id + '\', ' + optIdx + ')" class="text-left px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-950/60 hover:border-amber-500/60 hover:bg-amber-500/5 text-xs text-slate-800 dark:text-slate-200 flex items-start gap-2 transition cursor-pointer">' +
+                    '<span class="font-mono font-bold text-amber-600 dark:text-amber-400 shrink-0">(' + letters[optIdx] + ')</span>' +
+                    '<span class="leading-snug">' + escapeHtml(optText) + '</span>' +
+                  '</button>'
+                );
+              }).join('') +
+            '</div>'
+          ) : '') +
 
           '<!-- Inline Feedback -->' +
           '<div id="inlineFeedback_' + q.id + '"></div>' +
@@ -8135,7 +8148,7 @@ function renderPlayerDistractorDeepDive(q) {
   async function ensureCaQuestionsLoaded() {
     if (STATE.ca_pyqs && STATE.ca_pyqs.length > 0) return STATE.ca_pyqs;
     try {
-      const res = await fetch('/static/data/current_affairs_pyqs.json?v=1796194575670');
+      const res = await fetch('/static/data/current_affairs_pyqs.json?v=1796195102916');
       if (res.ok) {
         STATE.ca_pyqs = await res.json();
         if (!STATE.pyqMap) STATE.pyqMap = {};
