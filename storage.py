@@ -186,9 +186,8 @@ def perform_clean_slate_reset(force: bool = False) -> Dict[str, Any]:
 
 
 def _seed_vault_if_empty(cursor) -> None:
-    """Restores baseline evaluated copies, activity logs, and visitor sessions ONLY if Supabase is unavailable and database is fresh."""
-    if _supabase_available():
-        return
+    """Disabled: never inject dummy/seed records into SQLite or Supabase."""
+    return
     try:
         seed_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "seed_vault_data.json")
         if not os.path.exists(seed_path):
@@ -497,6 +496,97 @@ def cleanup_expired_guest_sessions(max_age_hours: float = 12.0) -> Dict[str, Any
 
 
 def _ensure_core_registered_users():
+    """Disabled: never inject hardcoded seed users."""
+    return
+
+
+def _ensure_core_evaluations_and_activity():
+    """Disabled: never inject hardcoded/dummy evaluations, activity logs, or sessions."""
+    return
+
+
+def _purge_legacy_seed_rows():
+    """Removes hardcoded dummy/seed records from local SQLite and Supabase without touching real user data."""
+    dummy_emails = (
+        "aspirant@cookedmains.in",
+        "aspirant@cookedmains.com",
+        "guest@cookedmains.in",
+        "candidate@test.com",
+        "essay_mock_tester@upsc.in",
+    )
+    seed_eval_ids: List[str] = []
+    seed_act_ids: List[str] = []
+    seed_sess_ids: List[str] = []
+    try:
+        from seed_all_evals import build_core_evals, build_core_sessions
+        evs, acts = build_core_evals()
+        seed_eval_ids = [str(e[0]) for e in evs if e and e[0]]
+        seed_act_ids = [str(a[0]) for a in acts if a and a[0]]
+        seed_sess_ids = [str(s[0]) for s in build_core_sessions() if s and s[0]]
+    except Exception:
+        pass
+
+    # 1. Clean local SQLite
+    try:
+        conn = get_db()
+        cursor = conn.cursor()
+        placeholders = ",".join("?" for _ in dummy_emails)
+        cursor.execute(f"DELETE FROM evaluations WHERE LOWER(user_email) IN ({placeholders})", dummy_emails)
+        cursor.execute(f"DELETE FROM users WHERE LOWER(email) IN ({placeholders})", dummy_emails)
+        cursor.execute(f"DELETE FROM activity_logs WHERE LOWER(user_email) IN ({placeholders})", dummy_emails)
+        cursor.execute(f"DELETE FROM user_sessions WHERE LOWER(user_email) IN ({placeholders})", dummy_emails)
+        for chunk_start in range(0, len(seed_eval_ids), 200):
+            chunk = seed_eval_ids[chunk_start:chunk_start + 200]
+            ph = ",".join("?" for _ in chunk)
+            cursor.execute(f"DELETE FROM evaluations WHERE id IN ({ph})", chunk)
+        for chunk_start in range(0, len(seed_act_ids), 200):
+            chunk = seed_act_ids[chunk_start:chunk_start + 200]
+            ph = ",".join("?" for _ in chunk)
+            cursor.execute(f"DELETE FROM activity_logs WHERE id IN ({ph})", chunk)
+        for chunk_start in range(0, len(seed_sess_ids), 200):
+            chunk = seed_sess_ids[chunk_start:chunk_start + 200]
+            ph = ",".join("?" for _ in chunk)
+            cursor.execute(f"DELETE FROM user_sessions WHERE id IN ({ph})", chunk)
+        conn.commit()
+        conn.close()
+    except Exception as sql_e:
+        print(f"Notice: local seed purge notice: {sql_e}")
+
+    # 2. Clean Supabase only if dummy rows are actually present (1 lightweight check)
+    if _supabase_available():
+        try:
+            check = supabase.table("evaluations").select("id").in_("user_email", list(dummy_emails)).limit(1).execute()
+            has_dummy = bool(check and check.data)
+            if not has_dummy and seed_eval_ids:
+                check2 = supabase.table("evaluations").select("id").in_("id", seed_eval_ids[:10]).limit(1).execute()
+                has_dummy = bool(check2 and check2.data)
+            if has_dummy:
+                supabase.table("evaluations").delete().in_("user_email", list(dummy_emails)).execute()
+                supabase.table("activity_logs").delete().in_("user_email", list(dummy_emails)).execute()
+                supabase.table("user_sessions").delete().in_("user_email", list(dummy_emails)).execute()
+                supabase.table("users").delete().in_("email", list(dummy_emails)).execute()
+                for i in range(0, len(seed_eval_ids), 50):
+                    supabase.table("evaluations").delete().in_("id", seed_eval_ids[i:i + 50]).execute()
+                for i in range(0, len(seed_act_ids), 50):
+                    supabase.table("activity_logs").delete().in_("id", seed_act_ids[i:i + 50]).execute()
+                for i in range(0, len(seed_sess_ids), 50):
+                    supabase.table("user_sessions").delete().in_("id", seed_sess_ids[i:i + 50]).execute()
+                print("[PURGE] Removed legacy seed/dummy rows from Supabase.")
+        except Exception as supa_e:
+            print(f"Notice: Supabase seed purge notice: {supa_e}")
+
+
+def init_db():
+    """Initializes SQLite tables for users, single evaluations, and full 20-question test series. Never wipes existing real data or injects fake data."""
+    try:
+        _init_db_tables()
+        _purge_legacy_seed_rows()
+        cleanup_expired_guest_sessions(12.0)
+    except Exception as _db_err:
+        print(f"Notice: init_db safe notice: {_db_err}")
+
+
+def _legacy_disabled_ensure_core_registered_users():
     """Guarantees genuine registered aspirants are ALWAYS permanently preserved in local SQLite across restarts."""
     try:
         conn = get_db()
@@ -582,16 +672,6 @@ def _ensure_core_evaluations_and_activity():
         conn.close()
     except Exception as e:
         print(f"Notice: core evaluations check: {e}")
-
-def init_db():
-    """Initializes SQLite tables for users, single evaluations, and full 20-question test series. Never wipes existing data."""
-    try:
-        _init_db_tables()
-        _ensure_core_registered_users()
-        _ensure_core_evaluations_and_activity()
-        cleanup_expired_guest_sessions(12.0)
-    except Exception as _db_err:
-        print(f"Notice: init_db safe notice: {_db_err}")
 
 def _init_db_tables():
     conn = get_db()
@@ -4493,27 +4573,7 @@ def sync_supabase_to_sqlite(force: bool = False) -> Dict[str, Any]:
             except Exception:
                 pass
 
-        # If Supabase has zero users and zero evaluations, auto-seed it from current local database
-        if len(user_rows) == 0 and len(eval_rows) == 0:
-            try:
-                push_res = push_sqlite_to_supabase()
-                print(f'[SUPABASE AUTO-SEED] Cloud was empty, seeded from SQLite: {push_res}')
-                user_rows = _safe_supabase_eval_select(
-                    "id, user_id, evaluation_json, created_at",
-                    filter_col="question_title",
-                    filter_val="__USER_ACCOUNT_PROFILE__",
-                    limit=300
-                )
-                eval_rows = _safe_supabase_eval_select(
-                    "id, user_id, question_title, file_url, total_marks, evaluation_json, created_at",
-                    filter_col=None,
-                    filter_val=None,
-                    neq_col="question_title",
-                    neq_val="__USER_ACCOUNT_PROFILE__",
-                    limit=80
-                )
-            except Exception as se_err:
-                print(f'Auto-seed Supabase notice: {se_err}')
+        # Disabled: never auto-push local SQLite seed rows into a clean Supabase project.
 
         user_id_to_email: Dict[str, str] = {}
         email_to_user_id: Dict[str, str] = {}
