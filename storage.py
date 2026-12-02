@@ -1705,10 +1705,9 @@ def upload_file_to_supabase(user_id: str, file_bytes: bytes, file_ext: str = ".p
         clean_ext = file_ext if file_ext.startswith(".") else f".{file_ext}"
 
         # Storage Capacity Optimization:
-        # 1. Optimizes smartphone camera photos before storage upload so raw 5-10MB images become crisp ~75KB JPEGs.
-        # This increases the 1 GB bucket capacity to 13,000+ student answer pages and speeds up transfers.
+        # 1. Optimizes smartphone camera photos before storage upload so raw 5-10MB images become crisp ~45KB JPEGs.
         if clean_ext.lower() in [".jpg", ".jpeg", ".png", ".webp"] or "image" in str(content_type).lower():
-            if HAS_PIL and Image is not None and len(file_bytes) > 120000:
+            if HAS_PIL and Image is not None and len(file_bytes) > 65000:
                 try:
                     from PIL import ImageOps
                     img = Image.open(io.BytesIO(file_bytes))
@@ -1717,35 +1716,40 @@ def upload_file_to_supabase(user_id: str, file_bytes: bytes, file_ext: str = ".p
                     except Exception:
                         pass
                     img = img.convert("RGB")
-                    if max(img.size) > 1280:
+                    if max(img.size) > 1150:
                         resample_filter = getattr(getattr(Image, "Resampling", None), "LANCZOS", getattr(Image, "LANCZOS", 1))
-                        img.thumbnail((1280, 1280), resample_filter)
+                        img.thumbnail((1150, 1150), resample_filter)
                     buf = io.BytesIO()
-                    img.save(buf, format="JPEG", quality=75, optimize=True)
+                    img.save(buf, format="JPEG", quality=68, optimize=True)
+                    img.close()
                     file_bytes = buf.getvalue()
                     clean_ext = ".jpg"
                     content_type = "image/jpeg"
                 except Exception as comp_err:
                     print(f"Notice: Image storage compression fallback: {comp_err}")
 
-        # 2. Re-compresses raw 15-25MB CamScanner/scanner PDFs to ~250-350KB
-        # Expands 1GB Supabase storage bucket from ~50 copies to 4,000+ copies with 98% egress reduction.
+        # 2. Re-compresses raw 15-25MB CamScanner/scanner PDFs to ~180-250KB with strict 512MB RAM cleanup
         elif clean_ext.lower() == ".pdf" or "pdf" in str(content_type).lower() or (len(file_bytes) > 4 and file_bytes[:4] == b"%PDF"):
-            if len(file_bytes) > 350000:
+            if len(file_bytes) > 250000:
                 try:
+                    import gc
                     import pypdfium2 as pdfium
                     if HAS_PIL and Image is not None:
                         pdf_doc = pdfium.PdfDocument(file_bytes)
                         compressed_pages = []
                         try:
-                            # Standard UPSC answer copy is 2-15 pages; cap at 25 to prevent memory spikes
+                            # Standard UPSC answer copy is 2-15 pages; cap at 20 to stay well under 512MB RAM
                             for page_idx, page in enumerate(pdf_doc):
-                                if page_idx >= 25:
+                                if page_idx >= 20:
                                     break
                                 page_img = page.render(scale=1.0).to_pil().convert("RGB")
-                                if max(page_img.size) > 1100:
+                                try:
+                                    page.close()
+                                except Exception:
+                                    pass
+                                if max(page_img.size) > 1024:
                                     resample_filter = getattr(getattr(Image, "Resampling", None), "LANCZOS", getattr(Image, "LANCZOS", 1))
-                                    page_img.thumbnail((1100, 1100), resample_filter)
+                                    page_img.thumbnail((1024, 1024), resample_filter)
                                 compressed_pages.append(page_img)
                             if compressed_pages:
                                 pdf_buf = io.BytesIO()
@@ -1756,8 +1760,8 @@ def upload_file_to_supabase(user_id: str, file_bytes: bytes, file_ext: str = ".p
                                     format="PDF",
                                     save_all=True,
                                     append_images=rest_p,
-                                    resolution=100.0,
-                                    quality=72,
+                                    resolution=96.0,
+                                    quality=65,
                                     optimize=True
                                 )
                                 comp_bytes = pdf_buf.getvalue()
@@ -1767,12 +1771,14 @@ def upload_file_to_supabase(user_id: str, file_bytes: bytes, file_ext: str = ".p
                                     except Exception:
                                         pass
                                 del compressed_pages
+                                gc.collect()
                                 if len(comp_bytes) > 1000 and len(comp_bytes) < len(file_bytes):
                                     file_bytes = comp_bytes
                                     clean_ext = ".pdf"
                                     content_type = "application/pdf"
                         finally:
                             pdf_doc.close()
+                            gc.collect()
                 except Exception as pdf_comp_err:
                     print(f"Notice: PDF storage re-compression fallback: {pdf_comp_err}")
 
@@ -5224,6 +5230,11 @@ def get_admin_dashboard_stats(force_sync: bool = False) -> Dict[str, Any]:
     }
 
 
+_ADMIN_ASPIRANTS_CACHE: Dict[str, Any] = {"ts": 0.0, "data": None}
+_ADMIN_EVAL_FEED_CACHE: Dict[str, Any] = {"ts": 0.0, "data": None}
+_ADMIN_EVAL_STATS_CACHE: Dict[str, Any] = {"ts": 0.0, "data": None}
+
+
 def _extract_prelims_stats_from_dossier(ev_json: Any) -> Dict[str, Any]:
     """Extracts Prelims MCQ count, accuracy, mock count, mistakes count, and last active timestamp from dossier."""
     if isinstance(ev_json, str):
@@ -5295,14 +5306,19 @@ def get_all_aspirants_admin(search: Optional[str] = None) -> List[Dict[str, Any]
     except Exception:
         pass
 
+    if not (search and search.strip()):
+        if _ADMIN_ASPIRANTS_CACHE["data"] is not None and (time.time() - _ADMIN_ASPIRANTS_CACHE["ts"]) < 90:
+            return _ADMIN_ASPIRANTS_CACHE["data"]
+
     if _supabase_available():
         try:
-            r_users = supabase.table("users").select("*").order("created_at", desc=True).limit(1000).execute()
-            r_evals = supabase.table("evaluations").select("id, user_id, user_email, percentage, overall_score, total_marks, max_marks, created_at, question, question_title, evaluation_json").limit(2000).execute()
+            r_users = supabase.table("users").select("id, email, name, plan_tier, free_credits, free_rewrites, target_year, optional_subject, is_pro, created_at").order("created_at", desc=True).limit(1000).execute()
+            r_evals = supabase.table("evaluations").select("id, user_id, user_email, percentage, overall_score, total_marks, max_marks, created_at, question, question_title").neq("question_title", "__USER_PRELIMS_DOSSIER__").neq("question_title", "__USER_ACCOUNT_PROFILE__").limit(2000).execute()
+            r_dossiers = supabase.table("evaluations").select("id, user_id, user_email, question, question_title, evaluation_json").in_("question_title", ["__USER_PRELIMS_DOSSIER__", "__USER_ACCOUNT_PROFILE__"]).limit(500).execute()
             r_pres = supabase.table("user_presence").select("*").execute()
             r_sess = None
             try:
-                r_sess = supabase.table("user_sessions").select("user_email, user_name, last_active_at, current_view, target_year, optional_subject").eq("is_authenticated", 1).order("last_active_at", desc=True).limit(500).execute()
+                r_sess = supabase.table("user_sessions").select("user_email, user_name, last_active_at, current_view, target_year, optional_subject").eq("is_authenticated", 1).order("last_active_at", desc=True).limit(200).execute()
             except Exception:
                 r_sess = None
 
@@ -5342,7 +5358,7 @@ def get_all_aspirants_admin(search: Optional[str] = None) -> List[Dict[str, Any]
             evals_by_email: Dict[str, Dict[str, Dict[str, Any]]] = {}
             prelims_by_email: Dict[str, Dict[str, Any]] = dict(sqlite_prelims)
 
-            for ev in (r_evals.data or []):
+            for ev in ((r_dossiers.data or []) + (r_evals.data or [])):
                 q_txt = str(ev.get("question") or ev.get("question_title") or "")
                 ev_json = ev.get("evaluation_json") or {}
                 if isinstance(ev_json, str):
@@ -5441,6 +5457,9 @@ def get_all_aspirants_admin(search: Optional[str] = None) -> List[Dict[str, Any]
                     result_list.append(u)
 
                 result_list.sort(key=lambda x: (1 if x.get("is_online") else 0, x.get("_sort_ts", 0)), reverse=True)
+                if not (search and search.strip()):
+                    _ADMIN_ASPIRANTS_CACHE["ts"] = time.time()
+                    _ADMIN_ASPIRANTS_CACHE["data"] = result_list
                 return result_list
         except Exception as se:
             print(f"Supabase aspirants read fallback: {se}")
@@ -5598,8 +5617,8 @@ def get_admin_evaluations_feed(
         try:
             user_lookup = _build_supabase_user_lookup()
             q = supabase.table("evaluations").select(
-                "id, user_id, user_email, created_at, paper, max_marks, total_marks, question, question_title, overall_score, percentage, is_rewrite, evaluation_json"
-            ).neq("question_title", "__USER_ACCOUNT_PROFILE__").order("created_at", desc=True).limit(min(int(limit), 1000))
+                "id, user_id, user_email, created_at, paper, max_marks, total_marks, question, question_title, overall_score, percentage, is_rewrite"
+            ).neq("question_title", "__USER_ACCOUNT_PROFILE__").neq("question_title", "__USER_PRELIMS_DOSSIER__").order("created_at", desc=True).limit(min(int(limit), 500))
             res = q.execute()
             if res and res.data is not None:
                 rows = []
@@ -5735,6 +5754,8 @@ def get_admin_evaluations_feed(
 
 def get_admin_evaluations_stats() -> Dict[str, Any]:
     """Returns aggregated evaluation counts grouped by subject category and date ranges."""
+    if _ADMIN_EVAL_STATS_CACHE["data"] is not None and (time.time() - _ADMIN_EVAL_STATS_CACHE["ts"]) < 90:
+        return _ADMIN_EVAL_STATS_CACHE["data"]
     stats: Dict[str, Any] = {
         "total": 0,
         "by_subject": {
@@ -5789,6 +5810,8 @@ def get_admin_evaluations_stats() -> Dict[str, Any]:
                     if c_str[:10] >= month_s:
                         stats["by_date"]["this_month"] += 1
                 stats["by_subject"]["all"] = stats["total"]
+                _ADMIN_EVAL_STATS_CACHE["ts"] = time.time()
+                _ADMIN_EVAL_STATS_CACHE["data"] = stats
                 return stats
         except Exception as se:
             print(f"Supabase eval stats fallback: {se}")
@@ -5881,8 +5904,8 @@ def get_admin_activity_stream(limit: int = 60) -> List[Dict[str, Any]]:
         try:
             user_lookup = _build_supabase_user_lookup()
             r_ev = supabase.table("evaluations").select(
-                "id, user_id, user_email, created_at, paper, max_marks, total_marks, question, question_title, overall_score, evaluation_json"
-            ).neq("question_title", "__USER_ACCOUNT_PROFILE__").order("created_at", desc=True).limit(35).execute()
+                "id, user_id, user_email, created_at, paper, max_marks, total_marks, question, question_title, overall_score"
+            ).neq("question_title", "__USER_ACCOUNT_PROFILE__").neq("question_title", "__USER_PRELIMS_DOSSIER__").order("created_at", desc=True).limit(35).execute()
             for raw_er in (r_ev.data or []):
                 q_raw = str(raw_er.get("question") or raw_er.get("question_title") or "Answer Sheet")
                 if q_raw in ("__USER_ACCOUNT_PROFILE__", "__USER_PRELIMS_DOSSIER__") or q_raw.startswith("__SYSTEM_") or "Courage is resistance" in q_raw:
