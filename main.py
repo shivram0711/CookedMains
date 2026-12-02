@@ -197,60 +197,35 @@ SAMPLE_DATASETS = get_sample_datasets()
 _last_supabase_ping_ts: float = 0.0
 
 def _execute_supabase_activity_ping() -> Dict[str, Any]:
-    """Executes real database & REST API queries against Supabase (uivzorhuqsdiaarlmbhv) so Supabase never pauses the project for 7-day inactivity."""
+    """Executes a single lightweight 1-row SELECT against Supabase at most once every 48h to prevent 7-day inactivity pause with <2 KB/month egress."""
     global _last_supabase_ping_ts
-    _last_supabase_ping_ts = time.time()
-    result = {"db_queried": False, "rest_pinged": False, "project_url": supabase_url}
+    now = time.time()
+    if _last_supabase_ping_ts > 0 and (now - _last_supabase_ping_ts) < 172800:
+        return {"status": "throttled", "next_ping_in_sec": round(172800 - (now - _last_supabase_ping_ts), 1)}
+    _last_supabase_ping_ts = now
+    result = {"db_queried": False, "project_url": supabase_url}
     try:
-        try:
-            from storage import is_supabase_circuit_broken
-            if is_supabase_circuit_broken():
-                return {"status": "circuit_broken", "reason": "Supabase quota circuit broken"}
-        except Exception:
-            pass
+        from storage import is_supabase_circuit_broken, mark_supabase_circuit_broken
+        if is_supabase_circuit_broken():
+            return {"status": "circuit_broken", "reason": "Supabase quota circuit broken"}
         if supabase is not None:
-            # 1. Execute a real PostgreSQL SELECT query via PostgREST
             supabase.table("evaluations").select("id").limit(1).execute()
             result["db_queried"] = True
-            # 2. Also touch Supabase Storage bucket list to register multi-service activity
+    except Exception as e:
+        err_low = str(e).lower()
+        if any(term in err_low for term in ["402", "payment required", "restricted", "over quota", "fair use"]):
             try:
-                supabase.storage.list_buckets()
+                mark_supabase_circuit_broken(f"Quota restricted: {e}", cooldown_seconds=1800.0)
             except Exception:
                 pass
-    except Exception as e:
         result["db_error"] = str(e)
-
-    # 3. Always send a direct HTTP request to the project REST & Auth endpoints (uivzorhuqsdiaarlmbhv)
-    try:
-        import urllib.error
-        target_base = (supabase_url or "https://uivzorhuqsdiaarlmbhv.supabase.co").rstrip("/")
-        headers = {"User-Agent": "CookedMains-SupabaseKeepAlive/1.0"}
-        if supabase_key:
-            headers["apikey"] = supabase_key
-            headers["Authorization"] = f"Bearer {supabase_key}"
-        for path in ("/rest/v1/", "/auth/v1/health"):
-            try:
-                req = urllib.request.Request(f"{target_base}{path}", headers=headers)
-                with urllib.request.urlopen(req, timeout=8) as resp:
-                    if resp.status < 500:
-                        result["rest_pinged"] = True
-            except urllib.error.HTTPError as he:
-                if he.code < 500:
-                    result["rest_pinged"] = True
-    except Exception:
-        pass
     return result
 
 async def _self_keep_alive_loop():
-    """Background task that pings Render and executes a real Supabase database query every 10 minutes to prevent Render spin-down and Supabase 7-day inactivity pause."""
-    # Run an immediate Supabase activity query & SQLite cloud hydration 5 seconds after startup
+    """Background task that keeps Render awake every 10 minutes and runs lightweight Supabase sync/keepalive without burning egress."""
     await asyncio.sleep(5)
     try:
-        await asyncio.to_thread(_execute_supabase_activity_ping)
-    except Exception:
-        pass
-    try:
-        await asyncio.to_thread(sync_supabase_to_sqlite, True)
+        await asyncio.to_thread(sync_supabase_to_sqlite, False)
     except Exception as se:
         print(f"Startup Supabase sync notice: {se}")
 
@@ -266,8 +241,9 @@ async def _self_keep_alive_loop():
                         return resp.status
                 await asyncio.to_thread(_ping)
 
-            # 2. Execute real Supabase database query so Supabase never marks project inactive (lightweight 50-byte ping)
-            await asyncio.to_thread(_execute_supabase_activity_ping)
+            # 2. Keep Supabase active at most once every 48 hours (1-row ID select)
+            if time.time() - _last_supabase_ping_ts > 172800:
+                await asyncio.to_thread(_execute_supabase_activity_ping)
 
             # 3. Auto-clean expired unauthenticated guest bounce sessions (>12h old)
             await asyncio.to_thread(cleanup_expired_guest_sessions, 12.0)
@@ -314,8 +290,8 @@ async def _startup_keep_alive():
 @app.head("/api/health")
 async def health_check():
     """24/7 Health Check, UptimeRobot & Supabase Keep-Alive Heartbeat Endpoint."""
-    # If more than 25 minutes have elapsed since the last Supabase database query, trigger one in the background
-    if time.time() - _last_supabase_ping_ts > 1500:
+    # If more than 48 hours have elapsed since the last Supabase database query, trigger one in the background
+    if time.time() - _last_supabase_ping_ts > 172800:
         asyncio.create_task(asyncio.to_thread(_execute_supabase_activity_ping))
     return {
         "status": "healthy",
@@ -1814,10 +1790,13 @@ async def api_user_history(response: Response, email: Optional[str] = None, user
     if valid_rows:
         return valid_rows
 
-    # 2. Supabase Fallback only if SQLite had zero rows (e.g. cold start)
-    if supabase and user_id:
+    # 2. Supabase Fallback only if SQLite had zero rows (e.g. cold start) and circuit is not broken
+    from storage import is_supabase_circuit_broken, mark_supabase_circuit_broken
+    if supabase and user_id and not is_supabase_circuit_broken():
         try:
-            res = supabase.table("evaluations").select("*").eq("user_id", user_id).order("created_at", desc=True).execute()
+            res = supabase.table("evaluations").select(
+                "id, user_id, question_title, file_url, total_marks, evaluation_json, created_at"
+            ).eq("user_id", user_id).order("created_at", desc=True).limit(30).execute()
             if res and res.data:
                 rows_clean = []
                 for r in res.data:
@@ -1828,6 +1807,9 @@ async def api_user_history(response: Response, email: Optional[str] = None, user
                         rows_clean.append(formatted)
                 return rows_clean
         except Exception as e:
+            err_low = str(e).lower()
+            if any(term in err_low for term in ["402", "payment required", "restricted", "over quota", "fair use"]):
+                mark_supabase_circuit_broken(f"Quota restricted: {e}", cooldown_seconds=1800.0)
             print(f"Supabase /locker query error: {e}")
 
     return []

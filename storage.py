@@ -971,7 +971,7 @@ def _safe_supabase_insert(table_name: str, payload: Dict[str, Any]) -> Optional[
         except Exception as e:
             err_msg = str(e).lower()
             if any(term in err_msg for term in ["402", "payment required", "restricted", "over quota", "fair use"]):
-                mark_supabase_circuit_broken(f"Quota restricted: {e}", cooldown_seconds=60.0)
+                mark_supabase_circuit_broken(f"Quota restricted: {e}", cooldown_seconds=1800.0)
                 return None
             stripped_any = False
             for col_cand in ["id", "question_title", "total_marks", "question", "max_marks", "file_url", "pages_json", "user_email", "paper", "thumbnail"]:
@@ -1010,7 +1010,10 @@ def _safe_supabase_eval_select(
     if alt_cols != columns or alt_filter != filter_col or alt_neq != neq_col:
         queries_to_try.append((alt_cols, alt_filter, alt_neq))
     
-    queries_to_try.append(("id, user_id, evaluation_json, created_at", alt_filter, alt_neq))
+    if "evaluation_json" in columns:
+        queries_to_try.append(("id, user_id, evaluation_json, created_at", alt_filter, alt_neq))
+    else:
+        queries_to_try.append(("id, user_id, created_at", alt_filter, alt_neq))
 
     for cols, f_col, n_col in queries_to_try:
         try:
@@ -1028,7 +1031,7 @@ def _safe_supabase_eval_select(
         except Exception as e:
             err_low = str(e).lower()
             if any(term in err_low for term in ["402", "payment required", "restricted", "over quota", "fair use"]):
-                mark_supabase_circuit_broken(f"Quota restricted: {e}", cooldown_seconds=60.0)
+                mark_supabase_circuit_broken(f"Quota restricted: {e}", cooldown_seconds=1800.0)
                 return []
             if "42703" in str(e) or "does not exist" in str(e):
                 continue
@@ -2219,10 +2222,12 @@ def get_user_evaluations(email: str) -> List[Dict[str, Any]]:
 
     merged_by_id: Dict[str, Dict[str, Any]] = {}
 
-    # 2. Supabase Fallback only if SQLite had zero rows for this user
-    if supabase and user and user.get("id"):
+    # 2. Supabase Fallback only if SQLite had zero rows for this user (and circuit is healthy)
+    if _supabase_available() and user and user.get("id"):
         try:
-            res = supabase.table("evaluations").select("*").eq("user_id", user["id"]).order("created_at", desc=True).execute()
+            res = supabase.table("evaluations").select(
+                "id, user_id, question_title, file_url, total_marks, evaluation_json, created_at"
+            ).eq("user_id", user["id"]).order("created_at", desc=True).limit(30).execute()
             if res and res.data:
                 conn_bf = get_db()
                 cur_bf = conn_bf.cursor()
@@ -4419,15 +4424,17 @@ def sync_supabase_to_sqlite(force: bool = False) -> Dict[str, Any]:
         missing_ids = [str(r.get("id")) for r in eval_headers if str(r.get("id")) and str(r.get("id")) not in local_eval_ids]
         
         eval_rows = []
-        # Batch-fetch missing full evaluations in chunks of 50
-        for i in range(0, len(missing_ids), 50):
-            batch_ids = missing_ids[i:i+50]
+        # EGRESS GUARD: On normal startup/sync, do NOT bulk-download evaluation_json for all historical rows
+        # (on ephemeral containers, bulk downloading evaluation_json on every deploy burns gigabytes of egress).
+        # Instead, individual user lockers/copies lazy-load from Supabase on demand and cache into SQLite.
+        if force and missing_ids:
+            recent_missing = missing_ids[:30]
             try:
                 r_batch = _safe_supabase_eval_select(
                     "id, user_id, question_title, file_url, total_marks, evaluation_json, created_at",
                     in_col="id",
-                    in_vals=batch_ids,
-                    limit=len(batch_ids)
+                    in_vals=recent_missing,
+                    limit=len(recent_missing)
                 )
                 if r_batch:
                     eval_rows.extend(r_batch)
@@ -4865,9 +4872,9 @@ def push_sqlite_to_supabase() -> Dict[str, Any]:
     }
 
 def get_admin_dashboard_stats(force_sync: bool = False) -> Dict[str, Any]:
-    if force_sync:
+    if force_sync and not is_supabase_circuit_broken():
         try:
-            sync_supabase_to_sqlite(force=True)
+            sync_supabase_to_sqlite(force=False)
         except Exception as se:
             print(f"Admin stats Supabase sync notice: {se}")
 
