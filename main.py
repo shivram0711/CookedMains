@@ -2947,7 +2947,7 @@ async def evaluate_answer(
                 print(f"[CANONICAL LOCK - PRE-LLM] Matched identical/similar handwritten script across accounts -> Score: {evaluation_result.get('overall_score')}/{max_marks}")
 
         async def _execute_gs_eval_pipeline():
-            nonlocal evaluation_result
+            nonlocal evaluation_result, uploaded_page_previews
             if evaluation_result is None:
                 async with _SERVER_EVAL_SEMAPHORE:
                     keys_to_try = get_active_gemini_keys(api_key)
@@ -3407,7 +3407,7 @@ async def evaluate_answer(
                     print(f"Notice: Supabase storage upload error: {se}")
 
             if not uploaded_page_previews and public_file_url:
-                uploaded_page_previews = [public_file_url]
+                uploaded_page_previews.append(public_file_url)
 
             eval_id = None
             user_info = None
