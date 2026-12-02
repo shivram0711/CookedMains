@@ -1579,7 +1579,7 @@
       if (format === 'full') {
         launchBtnText.textContent = 'Launch Full 100-Q PYQ Mock (120m)';
       } else if (format === 'ai_mock') {
-        launchBtnText.textContent = 'Launch 2026 AI Mock (' + qCount + ' Qs · ' + durationMins + 'm)';
+        launchBtnText.textContent = 'Launch 2027 Pattern Mock (' + qCount + ' Qs · ' + durationMins + 'm)';
       } else if (format === 'weakness') {
         launchBtnText.textContent = 'Launch Mistake Drill (15 Qs)';
       } else {
@@ -1678,7 +1678,7 @@
       targetCount = sampleQuestions.length;
       durationMins = Math.max(5, Math.round(targetCount * 1.2));
     } else if (format === 'ai_mock') {
-      title = '2026 UPSC AI Mock (' + targetCount + ' Qs · ' + durationMins + 'm)';
+      title = '2027 Pattern Mock (' + targetCount + ' Qs · ' + durationMins + 'm)';
       const scope = options.scope || 'full';
       const caBlend = options.caBlend || 'standard';
       let caTarget = 0;
@@ -1688,7 +1688,7 @@
 
       const staticTarget = targetCount - caTarget;
 
-      // 1. Collect CA questions if requested
+      // 1. Collect CA / IR questions if requested
       if (caTarget > 0 && STATE.ca_pyqs && STATE.ca_pyqs.length > 0) {
         const caMonths = [];
         document.querySelectorAll('.ai-mock-month-check:checked').forEach(function (cb) { caMonths.push(cb.value); });
@@ -1699,7 +1699,8 @@
         sampleQuestions = sampleQuestions.concat(shuffleArray(filteredCa.length > 0 ? filteredCa : STATE.ca_pyqs).slice(0, caTarget));
       }
 
-      // 2. Collect Static 2026 AI Mock questions
+      // 2. Collect Static 2027 Pattern Mock questions calibrated to 2026 GS Paper I structure
+      //    (Heavy coded statements & inference stems, max ~2 "how many pairs" questions, 2026 subject mix)
       if (staticTarget > 0) {
         let aiPool = (STATE.ai_mock_questions || []).slice();
         if (scope === 'topic' && options.topicQuery) {
@@ -1710,17 +1711,62 @@
             });
             if (tMatches.length > 0) aiPool = tMatches;
           }
+        } else if (scope === 'sectional' && selectedSubjects.length > 0 && !selectedSubjects.includes('all')) {
+          const sMatches = aiPool.filter(function (q) {
+            const qs = (q.subject || '').toLowerCase();
+            return selectedSubjects.some(function (s) { return qs.indexOf(s.toLowerCase().split('&')[0].trim()) !== -1; });
+          });
+          if (sMatches.length > 0) aiPool = sMatches;
         }
 
-        sampleQuestions = sampleQuestions.concat(shuffleArray(aiPool).slice(0, staticTarget));
+        const isHowManyQ = function (q) {
+          return /how\s+many\s+of\s+the\s+above/i.test(q.question_text || '');
+        };
+        const is2026CodedOrInference = function (q) {
+          const txt = q.question_text || '';
+          return /consider\s+the\s+following\s+statements|statement[- ]i|match\s+list|inference|which\s+of\s+the\s+following\s+conclusions/i.test(txt);
+        };
 
-        // If more static questions needed to reach staticTarget, blend high-yield PYQs
+        const nonHowMany = shuffleArray(aiPool.filter(function (q) { return !isHowManyQ(q); }));
+        const prioritized = nonHowMany.filter(is2026CodedOrInference).concat(nonHowMany.filter(function (q) { return !is2026CodedOrInference(q); }));
+        const cappedHowMany = shuffleArray(aiPool.filter(isHowManyQ)).slice(0, 2);
+        const orderedPool = prioritized.concat(cappedHowMany);
+
+        if (scope === 'full') {
+          // 2026 GS Paper I subject weights (Economy ~19%, History/Culture ~20%, S&T ~15%, Polity ~12%, Geo ~11%, Env ~9%, IR/CA ~14%)
+          const quotas2026 = {
+            'History & Culture': Math.round(staticTarget * 0.22),
+            'Economy': Math.round(staticTarget * 0.21),
+            'Science & Technology': Math.round(staticTarget * 0.17),
+            'Polity & Governance': Math.round(staticTarget * 0.15),
+            'Geography': Math.round(staticTarget * 0.14),
+            'Environment & Ecology': Math.round(staticTarget * 0.11)
+          };
+          Object.keys(quotas2026).forEach(function (sub) {
+            const qNeed = quotas2026[sub];
+            const subPool = orderedPool.filter(function (q) {
+              return q.subject && q.subject.toLowerCase().indexOf(sub.toLowerCase().split('&')[0].trim()) !== -1 &&
+                !sampleQuestions.some(function (sq) { return sq.id === q.id; });
+            });
+            sampleQuestions = sampleQuestions.concat(subPool.slice(0, qNeed));
+          });
+        }
+
+        if (sampleQuestions.length < targetCount) {
+          const remStatic = targetCount - sampleQuestions.length;
+          const extra = orderedPool.filter(function (q) {
+            return !sampleQuestions.some(function (sq) { return sq.id === q.id; });
+          }).slice(0, remStatic);
+          sampleQuestions = sampleQuestions.concat(extra);
+        }
+
+        // If more static questions needed to reach targetCount, blend high-yield coded/inference PYQs
         if (sampleQuestions.length < targetCount && STATE.pyqs) {
           const remaining = targetCount - sampleQuestions.length;
-          const pad = shuffleArray(STATE.pyqs.filter(function (q) {
-            return !sampleQuestions.some(function (sq) { return sq.id === q.id; });
-          })).slice(0, remaining);
-          sampleQuestions = sampleQuestions.concat(pad);
+          const padPool = shuffleArray(STATE.pyqs.filter(function (q) {
+            return !isHowManyQ(q) && !sampleQuestions.some(function (sq) { return sq.id === q.id; });
+          }));
+          sampleQuestions = sampleQuestions.concat(padPool.slice(0, remaining));
         }
       }
     } else if (format === 'weakness' || (selectedSubjects.length === 1 && selectedSubjects[0] === 'adaptive')) {
@@ -1752,12 +1798,12 @@
 
       const staticTarget = targetCount;
       const blueprintQuotas = {
-        'Environment & Ecology': Math.round(staticTarget * 0.20),
-        'Polity & Governance': Math.round(staticTarget * 0.18),
-        'Economy': Math.round(staticTarget * 0.17),
-        'History & Culture': Math.round(staticTarget * 0.16),
+        'History & Culture': Math.round(staticTarget * 0.20),
+        'Economy': Math.round(staticTarget * 0.19),
+        'Science & Technology': Math.round(staticTarget * 0.16),
+        'Polity & Governance': Math.round(staticTarget * 0.15),
         'Geography': Math.round(staticTarget * 0.15),
-        'Science & Technology': Math.round(staticTarget * 0.14)
+        'Environment & Ecology': Math.round(staticTarget * 0.15)
       };
 
       Object.keys(blueprintQuotas).forEach(function (sub) {
@@ -4779,7 +4825,7 @@
     try {
       const [resPyqs, resCa, resOther, resAi] = await Promise.all([
         fetch('/static/data/prelims_pyqs.json?v=1795622969418'),
-        fetch('/static/data/current_affairs_pyqs.json?v=1795944154376'),
+        fetch('/static/data/current_affairs_pyqs.json?v=1796194575670'),
         fetch('/static/data/upsc_other_exams_pyqs.json?v=20261123v2'),
         fetch('/static/data/ai_mock_questions_2026.json?v=20261123v2')
       ]);
@@ -8089,7 +8135,7 @@ function renderPlayerDistractorDeepDive(q) {
   async function ensureCaQuestionsLoaded() {
     if (STATE.ca_pyqs && STATE.ca_pyqs.length > 0) return STATE.ca_pyqs;
     try {
-      const res = await fetch('/static/data/current_affairs_pyqs.json?v=1795944154376');
+      const res = await fetch('/static/data/current_affairs_pyqs.json?v=1796194575670');
       if (res.ok) {
         STATE.ca_pyqs = await res.json();
         if (!STATE.pyqMap) STATE.pyqMap = {};
