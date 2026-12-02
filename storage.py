@@ -1058,6 +1058,9 @@ def _get_supabase_account_profile(user_id: str) -> Optional[Dict[str, Any]]:
         pass
     return None
 
+_DEVICE_LOOKUP_CACHE: Dict[str, str] = {}
+_DEVICE_LOOKUP_CACHE_TS: float = 0.0
+
 def _find_supabase_account_by_device_id(device_id: str) -> Optional[str]:
     """Checks if a device_id is already bound to an existing account in Supabase or SQLite."""
     clean_dev = (device_id or "").strip()
@@ -1075,7 +1078,12 @@ def _find_supabase_account_by_device_id(device_id: str) -> Optional[str]:
         pass
     conn.close()
 
-    if supabase:
+    global _DEVICE_LOOKUP_CACHE, _DEVICE_LOOKUP_CACHE_TS
+    if clean_dev in _DEVICE_LOOKUP_CACHE:
+        return _DEVICE_LOOKUP_CACHE[clean_dev]
+
+    if _supabase_available() and (time.time() - _DEVICE_LOOKUP_CACHE_TS) > 300.0:
+        _DEVICE_LOOKUP_CACHE_TS = time.time()
         try:
             dev_rows = _safe_supabase_eval_select("evaluation_json", filter_col="question_title", filter_val="__USER_ACCOUNT_PROFILE__", limit=250)
             if dev_rows:
@@ -1086,8 +1094,10 @@ def _find_supabase_account_by_device_id(device_id: str) -> Optional[str]:
                             ev = json.loads(ev)
                         except Exception:
                             ev = {}
-                    if ev.get("_meta_device_id") == clean_dev and ev.get("email"):
-                        return canonicalize_email(ev["email"])
+                    if ev.get("_meta_device_id") and ev.get("email"):
+                        _DEVICE_LOOKUP_CACHE[str(ev["_meta_device_id"])] = canonicalize_email(ev["email"])
+                if clean_dev in _DEVICE_LOOKUP_CACHE:
+                    return _DEVICE_LOOKUP_CACHE[clean_dev]
         except Exception:
             pass
     return None
@@ -4419,7 +4429,7 @@ def sync_supabase_to_sqlite(force: bool = False) -> Dict[str, Any]:
             filter_val=None,
             neq_col="question_title",
             neq_val="__USER_ACCOUNT_PROFILE__",
-            limit=2500
+            limit=500
         )
         missing_ids = [str(r.get("id")) for r in eval_headers if str(r.get("id")) and str(r.get("id")) not in local_eval_ids]
         
