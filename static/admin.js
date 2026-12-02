@@ -506,12 +506,35 @@ async function runAiModelHealth() {
     const res = await adminFetch("/api/admin/model-health?all_keys=1", { cache: "no-store" });
     const data = await res.json();
     if (!box) return;
-    const keysCount = data.keys_detected_count ?? (data.keys ? data.keys.length : 0);
-    const activeOk = data.api_working ? "text-emerald-400" : "text-rose-400";
+    const keysCount = data.keys_detected_count ?? data.active_keys_count ?? (data.keys_summary ? data.keys_summary.length : 0);
+    const isWorking = data.api_working ?? (data.status === "healthy");
+    const activeOk = isWorking ? "text-emerald-400" : "text-rose-400";
+    const activeModel = data.active_model || data.champion_working_model || data.chosen_model_tested_across_keys || data.model || "unknown";
+    const activeLat = data.latency_ms != null ? `${data.latency_ms}ms` : "?ms";
+
+    const keysHtml = Array.isArray(data.keys_summary) && data.keys_summary.length > 0
+      ? `<div class="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-1.5">` + data.keys_summary.map(k => {
+          const ok = k.status === "ACTIVE";
+          return `<div class="px-2 py-1 rounded bg-slate-900 border ${ok ? 'border-emerald-500/30 text-emerald-300' : 'border-rose-500/30 text-rose-300'} flex items-center justify-between gap-2 text-[10px] font-mono">
+            <span>Key #${k.slot} (${escapeHtml(k.key || '')})</span>
+            <span class="truncate">${ok ? '✅ ACTIVE' : ('❌ ' + escapeHtml(k.error || k.status || 'FAILED'))}</span>
+          </div>`;
+        }).join("") + `</div>`
+      : "";
+
+    const modelsHtml = Array.isArray(data.models_tested_on_key_1) && data.models_tested_on_key_1.length > 0
+      ? `<div class="mt-2 flex flex-wrap gap-1.5">` + data.models_tested_on_key_1.map(m => {
+          const ok = m.status === "ACTIVE";
+          return `<span class="px-2 py-0.5 rounded text-[10px] font-mono border ${ok ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300' : 'bg-rose-500/10 border-rose-500/30 text-rose-300'}">${escapeHtml(m.model)}: ${ok ? (m.latency + 's') : escapeHtml(m.error || 'FAIL')}</span>`;
+        }).join("") + `</div>`
+      : "";
+
     box.innerHTML = `
-      <div class="${activeOk} font-bold">${data.api_working ? "✅ AI Engine Healthy" : "⚠️ AI Engine Issue"} (${keysCount} keys detected)</div>
-      <div class="text-slate-300">Active Model: <span class="text-amber-300">${escapeHtml(data.active_model || data.model || "unknown")}</span> • Latency: ${data.latency_ms ?? "?"}ms</div>
+      <div class="${activeOk} font-bold">${isWorking ? "✅ AI Engine Healthy" : "⚠️ AI Engine Issue"} (${keysCount} keys detected)</div>
+      <div class="text-slate-300">Active Model: <span class="text-amber-300">${escapeHtml(activeModel)}</span> • Latency: ${activeLat}</div>
       ${data.message ? `<div class="text-slate-400">${escapeHtml(data.message)}</div>` : ""}
+      ${modelsHtml}
+      ${keysHtml}
     `;
   } catch (err) {
     if (box) box.innerHTML = `<div class="text-rose-400">❌ Health check failed: ${escapeHtml(err.message)}</div>`;
@@ -539,9 +562,11 @@ async function loadEvalTrace() {
     }
     box.innerHTML = attempts.slice(-15).reverse().map(a => {
       const ok = a.status === "success" || a.ok;
+      const keyLbl = a.key_label || (a.key_slot ? `Key #${a.key_slot} (${a.key_masked || ''})` : (a.key_masked || "key"));
+      const latTxt = a.latency_ms ? (a.latency_ms + "ms") : (a.elapsed != null ? (a.elapsed + "s") : "");
       return `<div class="p-2 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-between gap-2">
-        <span class="${ok ? "text-emerald-400" : "text-rose-400"} truncate">${escapeHtml(a.model || "gemini")} • ${escapeHtml(a.key_label || "key")}</span>
-        <span class="text-slate-400 shrink-0">${a.latency_ms ? a.latency_ms + "ms" : ""} ${escapeHtml(a.error || a.status || "")}</span>
+        <span class="${ok ? "text-emerald-400" : "text-rose-400"} truncate">${escapeHtml(a.model || "gemini")} • ${escapeHtml(keyLbl)}</span>
+        <span class="text-slate-400 shrink-0">${latTxt} ${escapeHtml(a.error || a.status || "")}</span>
       </div>`;
     }).join("");
   } catch (err) {

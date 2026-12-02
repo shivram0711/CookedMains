@@ -439,9 +439,14 @@ async def get_model_health(all_keys: int = 0, auth: bool = Depends(verify_admin_
                 k_res["error"] = "429_quota" if "429" in err_k or "quota" in err_k.lower() else ("404_not_found" if "404" in err_k else err_k[:80])
             keys_summary.append(k_res)
 
+        first_lat = next((m.get("latency") for m in tested_models_report if m.get("status") == "ACTIVE"), None)
         return {
             "status": "healthy" if overall_working else "issues_detected",
+            "api_working": bool(overall_working),
+            "keys_detected_count": len(keys),
             "active_keys_count": len(keys),
+            "active_model": champion_working_model or chosen_m,
+            "latency_ms": int(round(first_lat * 1000)) if first_lat is not None else None,
             "champion_working_model": champion_working_model,
             "chosen_model_tested_across_keys": chosen_m,
             "models_tested_on_key_1": tested_models_report,
@@ -2982,6 +2987,15 @@ async def evaluate_answer(
                             client = create_fast_gemini_client(current_key, timeout_ms=65000)
                         except Exception as ce:
                             print(f"[EVALUATOR] Client creation failed for key {key_idx+1}: {ce}")
+                            _LAST_EVAL_TRACE.append({
+                                "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
+                                "status": "client_error",
+                                "key_slot": key_idx + 1,
+                                "key_masked": f"{current_key[:6]}...{current_key[-4:]}" if len(current_key) > 10 else "***",
+                                "model": "client_init",
+                                "error": str(ce)[:250],
+                                "elapsed": round(time.time() - eval_loop_start, 2)
+                            })
                             continue
 
                         active_models = get_active_gemini_models(client)
