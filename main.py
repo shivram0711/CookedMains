@@ -401,8 +401,8 @@ async def get_model_health(all_keys: int = 0, auth: bool = Depends(verify_admin_
 
         tested_models_report = []
         champion_working_model = None
-        c0 = create_fast_gemini_client(keys[0], timeout_ms=5000)
-        for m_cand in candidate_models[:8]:
+        c0 = create_fast_gemini_client(keys[0])
+        for m_cand in candidate_models[:6]:
             t0 = time.time()
             try:
                 r_cand = c0.models.generate_content(
@@ -412,32 +412,39 @@ async def get_model_health(all_keys: int = 0, auth: bool = Depends(verify_admin_
                 lat = round(time.time() - t0, 2)
                 if r_cand and r_cand.text:
                     tested_models_report.append({"model": m_cand, "status": "ACTIVE", "latency": lat, "response": r_cand.text.strip()[:20]})
-                    if not champion_working_model:
-                        champion_working_model = m_cand
+                    champion_working_model = m_cand
+                    break
             except Exception as e_cand:
                 lat = round(time.time() - t0, 2)
                 err_s = str(e_cand)
                 err_short = "429_quota" if "429" in err_s or "quota" in err_s.lower() else ("404_not_found" if "404" in err_s else err_s[:80])
                 tested_models_report.append({"model": m_cand, "status": "FAILED", "latency": lat, "error": err_short})
 
-        # Test each key against the first working model (or gemini-3.5-flash-lite)
+        # Test each key in parallel against the first working model (fast & low-memory on 512MB instances)
         chosen_m = champion_working_model or (tested_models_report[0]["model"] if tested_models_report else "gemini-3.5-flash-lite")
-        keys_summary = []
-        for i, k in enumerate(keys):
+
+        def _probe_single_key(idx_k):
+            i, k = idx_k
             masked = f"{k[:6]}...{k[-4:]}" if len(k) > 10 else f"Key_{i+1}"
             k_res = {"slot": i + 1, "key": masked, "status": "unknown"}
             try:
-                ck = create_fast_gemini_client(k, timeout_ms=4000)
+                ck = create_fast_gemini_client(k)
                 rk = ck.models.generate_content(model=chosen_m, contents="Ping. Respond: OK")
                 if rk and rk.text:
                     k_res["status"] = "ACTIVE"
                     k_res["response"] = rk.text.strip()[:20]
-                    overall_working = True
             except Exception as ek:
                 err_k = str(ek)
                 k_res["status"] = "FAILED"
                 k_res["error"] = "429_quota" if "429" in err_k or "quota" in err_k.lower() else ("404_not_found" if "404" in err_k else err_k[:80])
-            keys_summary.append(k_res)
+            return k_res
+
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            keys_summary = list(pool.map(_probe_single_key, enumerate(keys)))
+        overall_working = any(k.get("status") == "ACTIVE" for k in keys_summary)
+        import gc as _gc
+        _gc.collect()
 
         first_lat = next((m.get("latency") for m in tested_models_report if m.get("status") == "ACTIVE"), None)
         return {
