@@ -1446,6 +1446,9 @@
                     <p id="dropzoneSubtitle" class="text-[11px] text-slate-500 dark:text-slate-400">
                       Auto-detects margins, question number, and word limits
                     </p>
+                    <p id="dropzoneSizeGuidance" class="text-[10.5px] font-medium text-amber-600 dark:text-amber-400/90 pt-0.5">
+                      Recommended ≤ 5 MB (max 15 MB) • Clear JPG/PNG or PDF pages (large images auto-compress)
+                    </p>
                   </div>
                 </div>
 
@@ -1463,6 +1466,15 @@
                     <i data-lucide="camera" class="w-4 h-4 text-indigo-500 shrink-0"></i>
                     <span>Camera</span>
                   </label>
+                </div>
+              </div>
+
+              <!-- File Size Warning / Rejection Banner -->
+              <div id="uploadSizeWarningBanner" class="hidden mt-2 p-2.5 rounded-xl border text-left text-[11px] leading-snug flex items-start gap-2" onclick="event.stopPropagation()">
+                <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0 mt-0.5"></i>
+                <div class="flex-1">
+                  <p id="uploadSizeWarningTitle" class="font-bold"></p>
+                  <p id="uploadSizeWarningText" class="opacity-90"></p>
                 </div>
               </div>
 
@@ -4941,7 +4953,7 @@
     </div>
   </div>
 
-  <script src="/static/app.js?v=20261129_v4" fetchpriority="high"></script>
+  <script src="/static/app.js?v=20261202_v1" fetchpriority="high"></script>
   <script src="/static/home-cinematic.js?v=20261130_v1"></script>
   <script src="/static/essay-evaluation.js?v=20261016_v4" defer fetchpriority="low"></script>
   <script src="/static/home_ev_simulator.js?v=20261116" defer fetchpriority="low"></script>

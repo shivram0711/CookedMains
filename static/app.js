@@ -4365,6 +4365,9 @@ window.cancelUploadedAnswersheet = function() {
 
   setAnswersheetLockedState(false);
   updateViewer();
+  if (typeof updateUploadSizeWarning === 'function') {
+    updateUploadSizeWarning("clear");
+  }
 
   if (typeof window.showAppToast === 'function') {
     window.showAppToast("Answer booklet cleared. Ready for new upload.");
@@ -4484,8 +4487,80 @@ if (dropzone) {
   });
 }
 
+function updateUploadSizeWarning(mode, title = "", text = "") {
+  const banner = document.getElementById("uploadSizeWarningBanner");
+  const titleEl = document.getElementById("uploadSizeWarningTitle");
+  const textEl = document.getElementById("uploadSizeWarningText");
+  if (!banner || !titleEl || !textEl) return;
+
+  if (mode === "clear") {
+    banner.classList.add("hidden");
+    banner.classList.remove(
+      "bg-red-500/10", "border-red-500/40", "text-red-700", "dark:text-red-300",
+      "bg-amber-500/10", "border-amber-500/40", "text-amber-700", "dark:text-amber-300"
+    );
+    titleEl.textContent = "";
+    textEl.textContent = "";
+    return;
+  }
+
+  banner.classList.remove(
+    "hidden",
+    "bg-red-500/10", "border-red-500/40", "text-red-700", "dark:text-red-300",
+    "bg-amber-500/10", "border-amber-500/40", "text-amber-700", "dark:text-amber-300"
+  );
+
+  if (mode === "error") {
+    banner.classList.add("bg-red-500/10", "border-red-500/40", "text-red-700", "dark:text-red-300");
+  } else {
+    banner.classList.add("bg-amber-500/10", "border-amber-500/40", "text-amber-700", "dark:text-amber-300");
+  }
+
+  titleEl.textContent = title;
+  textEl.textContent = text;
+  if (window.lucide) lucide.createIcons();
+}
+
 async function handleFiles(files, isAppend = false) {
   if (!files || files.length === 0) return;
+
+  const rawList = Array.from(files);
+  const MAX_SINGLE_FILE_BYTES = 15 * 1024 * 1024; // 15 MB hard cap per file
+  const MAX_BATCH_BYTES = 25 * 1024 * 1024;       // 25 MB hard cap per batch
+  const WARN_FILE_BYTES = 5 * 1024 * 1024;        // 5 MB recommended threshold
+
+  const oversizedFile = rawList.find(f => (f.size || 0) > MAX_SINGLE_FILE_BYTES);
+  const totalRawBytes = rawList.reduce((acc, f) => acc + (f.size || 0), 0);
+
+  if (oversizedFile || totalRawBytes > MAX_BATCH_BYTES) {
+    if (cameraFileInput) cameraFileInput.value = "";
+    if (galleryFileInput) galleryFileInput.value = "";
+    if (fileInput) fileInput.value = "";
+    if (pdfFileInput) pdfFileInput.value = "";
+
+    const badMB = ((oversizedFile ? oversizedFile.size : totalRawBytes) / (1024 * 1024)).toFixed(1);
+    const errTitle = oversizedFile
+      ? `File too large (${badMB} MB) — Maximum 15 MB allowed`
+      : `Selection too large (${badMB} MB) — Maximum 25 MB per batch`;
+    const errText = "Please compress your PDF or upload fewer/smaller pages (recommended ≤ 5 MB) for fast evaluation.";
+    updateUploadSizeWarning("error", errTitle, errText);
+    if (typeof window.showAppToast === "function") {
+      window.showAppToast(`⚠ ${errTitle}. ${errText}`);
+    }
+    return;
+  }
+
+  if (totalRawBytes > WARN_FILE_BYTES || rawList.some(f => (f.size || 0) > WARN_FILE_BYTES)) {
+    const totalMB = (totalRawBytes / (1024 * 1024)).toFixed(1);
+    updateUploadSizeWarning(
+      "warn",
+      `Large answer sheet (${totalMB} MB) — Optimizing for upload`,
+      "Recommended size is ≤ 5 MB for fastest evaluation. Images are auto-compressed; large PDFs may take longer."
+    );
+  } else if (!isAppend) {
+    updateUploadSizeWarning("clear");
+  }
+
   state.activeSampleId = null; // User is uploading their own
   
   // Show immediate loading status
@@ -4514,7 +4589,6 @@ async function handleFiles(files, isAppend = false) {
   }
 
   // Compress images in parallel before saving & uploading
-  const rawList = Array.from(files);
   // Clear input values immediately so subsequent camera captures always trigger change event
   if (cameraFileInput) cameraFileInput.value = "";
   if (galleryFileInput) galleryFileInput.value = "";
