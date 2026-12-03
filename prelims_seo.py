@@ -508,6 +508,30 @@ def _classify_history_subhub(q: Dict[str, Any]) -> str:
     return "other"
 
 
+def _subject_to_slug(q: Dict[str, Any]) -> str:
+    """Maps a PYQ question's subject (and History sub-hub) to its canonical /prelims/{slug} URL."""
+    subj = str(q.get("subject") or "").strip()
+    if subj in ("History & Culture", "History"):
+        sub_k = _classify_history_subhub(q)
+        if sub_k in ("modern-history", "ancient-history", "medieval-history", "art-and-culture"):
+            return sub_k
+        return "history"
+    low = subj.lower()
+    if "polity" in low:
+        return "polity"
+    if "economy" in low or "economic" in low:
+        return "economy"
+    if "environment" in low or "ecology" in low:
+        return "environment"
+    if "geography" in low:
+        return "geography"
+    if "science" in low or "tech" in low:
+        return "science-and-tech"
+    if "current" in low or "ir" in low or "international" in low:
+        return "current-affairs"
+    return "pyqs"
+
+
 def _render_forensic_breakdown_html(q: Dict[str, Any]) -> str:
     """
     Renders the Forensic Option-by-Option Breakdown & Traps + Detailed Explanation + Reference
@@ -896,7 +920,7 @@ def get_prelims_seo_page(slug: str) -> Optional[str]:
     # Check if single authentic question ID (e.g. 2026-q001, q_2024_p1_1, etc.)
     matching_q = next((q for q in all_questions if str(q.get("id", "")).lower() == raw_slug), None)
     if matching_q:
-        return render_question_page(matching_q)
+        return render_question_page(matching_q, all_questions)
 
     return None
 
@@ -1266,10 +1290,16 @@ def render_subject_page(meta: Dict[str, Any], questions: List[Dict[str, Any]]) -
               <span class="px-2.5 py-1 rounded-md text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">{sub_topic}</span>
               <span class="px-2.5 py-1 rounded-md text-xs font-semibold border {diff_color}">{difficulty}</span>
             </div>
-            <a href="/prelims?subject={meta['slug']}&qid={q_id}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-amber-700 dark:text-amber-300 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 transition">
-              <span>🎯 Solve in Focus Mode</span>
-              <span>→</span>
-            </a>
+            <div class="flex flex-wrap items-center gap-2">
+              <a href="/prelims/question/{q_id}" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition">
+                <span>Full Solution</span>
+                <span>→</span>
+              </a>
+              <a href="/prelims?subject={meta['slug']}&qid={q_id}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-amber-700 dark:text-amber-300 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 transition">
+                <span>🎯 Solve in Focus Mode</span>
+                <span>→</span>
+              </a>
+            </div>
           </div>
 
           <p class="text-slate-900 dark:text-slate-100 font-medium text-base leading-relaxed mb-5">
@@ -1699,9 +1729,14 @@ def render_year_page(year: int, questions: List[Dict[str, Any]]) -> str:
               <span class="px-2.5 py-1 rounded text-xs font-bold bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/30">{subject}</span>
               <span class="text-xs text-slate-400">{sub_topic}</span>
             </div>
-            <a href="/prelims?year={year}&qid={q_id}" class="text-xs font-semibold text-amber-700 dark:text-amber-300 hover:text-amber-200">
-              Solve in Focus Mode →
-            </a>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <a href="/prelims/question/{q_id}" class="text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-amber-700 dark:hover:text-amber-400">
+                Full Solution →
+              </a>
+              <a href="/prelims?year={year}&qid={q_id}" class="text-xs font-semibold text-amber-700 dark:text-amber-300 hover:text-amber-500">
+                Solve in Focus Mode →
+              </a>
+            </div>
           </div>
 
           <p class="text-slate-900 dark:text-slate-100 font-medium text-base leading-relaxed mb-4">
@@ -2104,7 +2139,7 @@ def render_year_page(year: int, questions: List[Dict[str, Any]]) -> str:
 </html>'''
 
 
-def render_question_page(q: Dict[str, Any]) -> str:
+def render_question_page(q: Dict[str, Any], all_questions: Optional[List[Dict[str, Any]]] = None) -> str:
     """Renders a standalone semantic QAPage for an individual UPSC past question."""
     qid = html.escape(str(q.get("id", "")))
     year = q.get("year", "2024")
@@ -2185,7 +2220,23 @@ def render_question_page(q: Dict[str, Any]) -> str:
           </a>
         </div>"""
 
-    subject_slug = q.get("subject", "").lower().replace(" & ", "-").replace(" ", "-")
+    subject_slug = _subject_to_slug(q)
+    prev_next_html = ""
+    if all_questions:
+        cur_id_low = str(q.get("id", "")).lower()
+        cur_idx = next((i for i, item in enumerate(all_questions) if str(item.get("id", "")).lower() == cur_id_low), -1)
+        if cur_idx != -1:
+            prev_q = all_questions[cur_idx - 1] if cur_idx > 0 else None
+            next_q = all_questions[cur_idx + 1] if cur_idx + 1 < len(all_questions) else None
+            prev_link = (
+                f'<a href="/prelims/question/{html.escape(str(prev_q.get("id", "")))}" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-semibold transition">← Previous ({html.escape(str(prev_q.get("id", "")))})</a>'
+                if prev_q else "<span></span>"
+            )
+            next_link = (
+                f'<a href="/prelims/question/{html.escape(str(next_q.get("id", "")))}" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-semibold transition">Next ({html.escape(str(next_q.get("id", "")))}) →</a>'
+                if next_q else "<span></span>"
+            )
+            prev_next_html = f'<div class="flex items-center justify-between gap-3 flex-wrap pt-2">{prev_link}{next_link}</div>'
 
     return f"""<!DOCTYPE html>
 <html lang="en" class="dark">
@@ -2243,14 +2294,20 @@ def render_question_page(q: Dict[str, Any]) -> str:
 
   <main class="flex-1 max-w-4xl mx-auto px-4 py-8 w-full flex flex-col gap-6">
     <nav class="flex items-center gap-2 text-xs font-mono text-slate-500 flex-wrap" aria-label="Breadcrumb">
-      <a href="/" class="hover:text-slate-700 dark:text-slate-300">Home</a>
+      <a href="/" class="hover:text-slate-700 dark:hover:text-slate-300">Home</a>
       <span>/</span>
-      <a href="/prelims/pyqs" class="hover:text-slate-700 dark:text-slate-300">Prelims PYQs</a>
+      <a href="/prelims/pyqs" class="hover:text-slate-700 dark:hover:text-slate-300">Prelims PYQs</a>
       <span>/</span>
-      <a href="/prelims/pyqs/{subject_slug}" class="hover:text-slate-700 dark:text-slate-300">{subject}</a>
+      <a href="/prelims/pyqs/{year}" class="hover:text-slate-700 dark:hover:text-slate-300">Prelims {year}</a>
+      <span>/</span>
+      <a href="/prelims/{subject_slug}" class="hover:text-slate-700 dark:hover:text-slate-300">{subject}</a>
       <span>/</span>
       <span class="text-amber-700 dark:text-amber-400 font-semibold">{qid}</span>
     </nav>
+
+    <h1 class="text-lg sm:text-xl font-black text-slate-900 dark:text-white leading-snug">
+      UPSC Prelims {year} {subject}: {escaped_headline}
+    </h1>
 
     <div class="p-6 sm:p-7 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col gap-5 shadow-2xl">
       <div class="flex items-center justify-between flex-wrap gap-2 pb-3 border-b border-slate-200 dark:border-slate-800">
@@ -2273,6 +2330,8 @@ def render_question_page(q: Dict[str, Any]) -> str:
       {_render_forensic_breakdown_html(q)}
 
       {mains_html}
+
+      {prev_next_html}
 
       <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between flex-wrap gap-3">
         <span class="text-xs text-slate-400">Want to test under exam timer?</span>
