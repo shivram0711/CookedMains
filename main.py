@@ -3029,7 +3029,7 @@ async def evaluate_answer(
                                 })
                                 continue
 
-                            active_models = get_active_gemini_models(client)
+                            active_models = get_active_gemini_models(None)
                             # Retain full candidate model set (top 6) to preserve output quality across GS English, GS Hindi, and Essay evaluations
                             models_to_try = active_models[:6] if active_models else [
                                 "gemini-3.5-flash-lite",
@@ -3371,24 +3371,29 @@ async def evaluate_answer(
                     except Exception as se:
                         print(f"Notice: Supabase storage upload error: {se}")
                 else:
-                    for idx, rfd in enumerate(raw_files_data):
+                    async def _upload_page_task(idx: int, rfd: Dict[str, Any]):
                         f_bytes = rfd.get("content")
                         if not f_bytes:
-                            continue
+                            return None
                         f_name = rfd.get("filename") or f"page_{idx+1}.jpg"
                         f_ext = os.path.splitext(f_name)[1] or ".jpg"
                         f_mime = "image/png" if f_ext == ".png" else "image/jpeg"
                         try:
-                            f_url = upload_file_to_supabase(
+                            return await asyncio.to_thread(
+                                upload_file_to_supabase,
                                 user_id=user_id,
                                 file_bytes=f_bytes,
                                 file_ext=f_ext,
                                 content_type=f_mime
                             )
-                            if f_url:
-                                uploaded_storage_urls.append(f_url)
                         except Exception as se:
                             print(f"Notice: Supabase page {idx+1} upload error: {se}")
+                            return None
+
+                    upload_results = await asyncio.gather(*[
+                        _upload_page_task(idx, rfd) for idx, rfd in enumerate(raw_files_data)
+                    ])
+                    uploaded_storage_urls.extend([u for u in upload_results if u])
                     if uploaded_storage_urls:
                         public_file_url = uploaded_storage_urls[0]
             elif primary_content:

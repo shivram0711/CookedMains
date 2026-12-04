@@ -10993,7 +10993,7 @@ evaluateBtn.addEventListener("click", () => window.runEvaluation(false));
 // =========================================================================
 
 window.pollGsEvalJob = async function(jobId) {
-  const maxAttempts = 90; // up to ~180s
+  const maxAttempts = 120; // up to ~170s
   const signal = window.currentEvaluationController ? window.currentEvaluationController.signal : undefined;
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
     if (signal && signal.aborted) {
@@ -11001,7 +11001,8 @@ window.pollGsEvalJob = async function(jobId) {
       abortErr.name = "AbortError";
       throw abortErr;
     }
-    await new Promise(r => setTimeout(r, 2000));
+    const pollDelayMs = attempt < 25 ? 1000 : 1500;
+    await new Promise(r => setTimeout(r, pollDelayMs));
     const res = await fetch(`/api/eval-job/${encodeURIComponent(jobId)}`, { signal });
     if (!res.ok) {
       if (res.status === 404) {
