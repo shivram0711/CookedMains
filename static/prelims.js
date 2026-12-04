@@ -2902,15 +2902,19 @@
 
     const trustBadge = document.getElementById('playerSourceTrustBadge');
     if (trustBadge) {
-      if (q.upsc_official_key) {
+      const rawTrust = String(q.upsc_official_key || '').trim();
+      const leaksAnswer = /\boption\b|\bkey\s*[:(\-]|\banswer\s*[:(\-]|\([A-D]\)|^[A-D]$/i.test(rawTrust);
+      if (STATE.isExamMode && !STATE.isReviewMode) {
+        trustBadge.classList.add('hidden');
+      } else if (rawTrust && !leaksAnswer) {
         trustBadge.classList.remove('hidden');
-        trustBadge.textContent = '✓ ' + q.upsc_official_key;
+        trustBadge.textContent = '✓ ' + rawTrust;
       } else if (q.source_tag) {
         trustBadge.classList.remove('hidden');
         trustBadge.textContent = '✓ Sourced: ' + q.source_tag;
       } else {
         trustBadge.classList.remove('hidden');
-        trustBadge.textContent = '✓ Verified from Official UPSC Key';
+        trustBadge.textContent = '✓ Verified Official Source';
       }
     }
 
