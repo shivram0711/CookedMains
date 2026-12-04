@@ -1639,8 +1639,8 @@ def render_subject_page(meta: Dict[str, Any], questions: List[Dict[str, Any]]) -
 
 def render_year_page(year: int, questions: List[Dict[str, Any]]) -> str:
     """Renders year-specific UPSC Prelims solved question paper."""
-    title = f"UPSC Prelims {year} Question Paper with Official Keys & Explanations | CookedMains"
-    description = f"Complete UPSC CSE Prelims {year} General Studies Paper 1 solved question paper. Official answer key, elimination traps, and subject-wise breakdown."
+    title = f"UPSC Question Paper {year} Prelims (IAS Pre Solved Paper & Official Key) | CookedMains"
+    description = f"Solve the complete UPSC CSE Prelims {year} question paper (IAS General Studies Paper 1) with official answer keys, option-by-option breakdown, trap analysis & PDF print."
     canonical_url = f"https://cookedmains.com/prelims/pyqs/{year}"
     count = len(questions)
 
@@ -2046,8 +2046,11 @@ def render_year_page(year: int, questions: List[Dict[str, Any]]) -> str:
 
   <main class="max-w-5xl mx-auto px-4 py-8">
     <div class="mb-6 p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 light-card">
-      <h1 class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white mb-2">UPSC Prelims {year} Solved Paper</h1>
-      <p class="text-slate-700 dark:text-slate-300 text-sm mb-4">Official questions with official keys, references, and trap analysis.</p>
+      <div class="flex flex-wrap items-start justify-between gap-3 mb-2">
+        <h1 class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">UPSC Question Paper {year} — Prelims Solved Paper</h1>
+        <button type="button" onclick="window.print()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition cursor-pointer shrink-0">🖨️ Save {year} Paper PDF</button>
+      </div>
+      <p class="text-slate-700 dark:text-slate-300 text-sm mb-4">Official IAS Prelims {year} preliminary question paper with verified keys, option-by-option breakdown, references, and trap analysis.</p>
       <div class="flex flex-wrap gap-1.5">
         {''.join(year_links)}
       </div>
