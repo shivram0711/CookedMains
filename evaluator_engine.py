@@ -2058,7 +2058,7 @@ OUTPUT FORMAT: Return ONLY a valid JSON object matching this exact schema:
   "detected_question": "{question}",
   "detected_paper": "{detected_paper}",
   "max_marks": {max_marks},
-  "overall_score": 4.5,
+  "overall_score": <float_sum_of_sub_part_step_marking_between_0_and_{max_marks}>, // NEVER copy a fixed number! Compute strictly as the sum of awarded marks in sub_part_step_marking (e.g., for 10M: 2.0-3.5 weak, 4.0-5.0 competitive, 5.5-7.0 topper; for 15M: 3.5-5.0 weak, 5.5-7.5 competitive, 8.0-9.5 topper; for 20M: 5.0-7.0 weak, 7.5-10.0 competitive, 10.5-13.0 topper)
   "percentile_verdict": "प्रतिस्पर्धी प्रयास (शीर्ष 15% अंक)",
   "executive_summary": "परीक्षक का संक्षिप्त 2-पंक्ति सारांश: मुख्य शक्ति एवं सुधार हेतु सबसे महत्वपूर्ण क्षेत्र को स्पष्ट करता हुआ।",
   "fatal_blunders_alert": {{
@@ -2387,15 +2387,15 @@ OUTPUT FORMAT: Return ONLY a valid JSON object matching this exact schema:
     }}
   ],
   "rubric_scores": {{
-    "intro_score": 1.0,
+    "intro_score": <float_0_to_{rubric_i_max}>,
     "intro_max": {rubric_i_max},
-    "core_demand_score": 2.0,
+    "core_demand_score": <float_0_to_{rubric_c_max}>,
     "core_demand_max": {rubric_c_max},
-    "value_add_score": 0.5,
+    "value_add_score": <float_0_to_{rubric_v_max}>,
     "value_add_max": {rubric_v_max},
-    "presentation_score": 0.5,
+    "presentation_score": <float_0_to_{rubric_p_max}>,
     "presentation_max": {rubric_p_max},
-    "conclusion_score": 0.5,
+    "conclusion_score": <float_0_to_{rubric_co_max}>,
     "conclusion_max": {rubric_co_max}
   }},
   "directive_compliance": {{
@@ -4052,7 +4052,7 @@ Generate strictly valid JSON matching this schema:
   "mismatch_details": "", // Explanation of discrepancy if detected
   "is_blank_sheet": false, // Set true ONLY if copy is blank / contains no candidate handwriting
   "blank_sheet_reason": "", // Reason if blank (e.g. 'Uploaded sheet contains no student answer text')
-  "overall_score": 4.5, // DYNAMIC float between 0.0 and {max_marks}.0 calculated strictly on authentic script quality (e.g. 2.5 poor, 3.5 average, 4.5 competitive, 6.0 topper)
+  "overall_score": <float_sum_of_sub_part_step_marking_between_0_and_{max_marks}>, // NEVER default to 4.5! Compute strictly as the exact sum of sub_part_step_marking awarded marks (10M: 2.0-3.5 weak, 4.0-5.0 competitive, 5.5-7.0 topper | 15M: 3.5-5.0 weak, 5.5-7.5 competitive, 8.0-9.5 topper | 20M: 5.0-7.0 weak, 7.5-10.0 competitive, 10.5-13.0 topper)
   "max_marks": {max_marks},
   "percentile_verdict": "e.g. Competitive Attempt (Top 15% Score) or Average Attempt or Topper Bracket",
   "executive_summary": "Brief 2-sentence diagnostic highlighting **core strength** and **critical omission** in bold.",
@@ -4086,7 +4086,7 @@ Generate strictly valid JSON matching this schema:
     "directive_action_rule": "Exact exam rule for this command word"
   }},
   "micro_marking_arithmetic": {{
-    "formula_display": "Intro (1.0/{rubric_i_max}) + Core (2.0/{rubric_c_max}) + Value (0.5/{rubric_v_max}) + Presentation (0.5/{rubric_p_max}) + Conclusion (0.5/{rubric_co_max}) = 4.5 / {max_marks}.0",
+    "formula_display": "Intro (<i_aw>/{rubric_i_max}) + Core (<c_aw>/{rubric_c_max}) + Value (<v_aw>/{rubric_v_max}) + Presentation (<p_aw>/{rubric_p_max}) + Conclusion (<co_aw>/{rubric_co_max}) = <overall_score> / {max_marks}.0",
     "is_mathematically_verified": true
   }},
   "keyword_toolkit_title": "Core Scientific Concepts & Technical Vocabulary (Missing Keywords)", // DYNAMIC title tailored to question's paper and domain: e.g. "Core Scientific Concepts & Technical Vocabulary" for Geo/Env/S&T; "Constitutional Articles, Doctrines & Judgments" for Polity/Law; "Economic Concepts, Policy Frameworks & Metrics" for Economy; "Essential Thinkers, Philosophies & Ethical Frameworks" for Ethics/Optional; "Historical Sources, Eras & Historiographical Concepts" for History. NEVER output "Thinker" for physical geography, science, or general questions!
@@ -4123,15 +4123,15 @@ Generate strictly valid JSON matching this schema:
     "gap": "Key directive lacuna with **specific missing element**."
   }},
   "rubric_scores": {{
-    "intro_score": 1.0,
+    "intro_score": <float_0_to_{rubric_i_max}>,
     "intro_max": {rubric_i_max},
-    "core_demand_score": 2.0,
+    "core_demand_score": <float_0_to_{rubric_c_max}>,
     "core_demand_max": {rubric_c_max},
-    "value_add_score": 0.5,
+    "value_add_score": <float_0_to_{rubric_v_max}>,
     "value_add_max": {rubric_v_max},
-    "presentation_score": 0.5,
+    "presentation_score": <float_0_to_{rubric_p_max}>,
     "presentation_max": {rubric_p_max},
-    "conclusion_score": 0.5,
+    "conclusion_score": <float_0_to_{rubric_co_max}>,
     "conclusion_max": {rubric_co_max}
   }},
   // CRITICAL MANDATE: The sum of intro_score + core_demand_score + value_add_score + presentation_score + conclusion_score MUST EXACTLY EQUAL overall_score! There must be ZERO discrepancy.
