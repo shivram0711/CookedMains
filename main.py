@@ -3015,7 +3015,7 @@ async def evaluate_answer(
                                 print(f"[EVALUATOR] Overall evaluation timeout reached (150s). Halting loop.")
                                 break
                             try:
-                                client = create_fast_gemini_client(current_key, timeout_ms=60000)
+                                client = create_fast_gemini_client(current_key, timeout_ms=75000)
                             except Exception as ce:
                                 print(f"[EVALUATOR] Client creation failed for key {key_idx+1}: {ce}")
                                 _LAST_EVAL_TRACE.append({
@@ -3032,12 +3032,12 @@ async def evaluate_answer(
                             active_models = get_active_gemini_models(None)
                             # Retain full candidate model set (top 6) to preserve output quality across GS English, GS Hindi, and Essay evaluations
                             models_to_try = active_models[:6] if active_models else [
-                                "gemini-3.5-flash-lite",
-                                "gemini-flash-lite-latest",
+                                "gemini-3-flash-preview",
                                 "gemini-3.6-flash",
                                 "gemini-3.5-flash",
+                                "gemini-3.5-flash-lite",
+                                "gemini-flash-lite-latest",
                                 "gemini-omni-flash-preview",
-                                "gemini-3.1-flash-lite",
                             ]
 
                             for model_name in models_to_try:

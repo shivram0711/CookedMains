@@ -12606,14 +12606,14 @@ def get_active_gemini_models(client: Any = None, force_refresh: bool = False) ->
             else:
                 ready_discovered.append(dm)
 
-    # 3. Top production models priority (Real Google Gemini official models: ultra-fast, robust multimodal vision)
+    # 3. Top production models priority (Full-capacity Flash first for serious UPSC evaluation, Flash-Lite as fast resilient fallback)
     top_models_priority = [
-        "gemini-3.5-flash-lite",
+        "gemini-3-flash-preview",
         "gemini-3.6-flash",
-        "gemini-flash-lite-latest",
         "gemini-3.5-flash",
+        "gemini-3.5-flash-lite",
+        "gemini-flash-lite-latest",
         "gemini-omni-flash-preview",
-        "gemini-3.1-flash-lite",
     ]
     for tm in reversed(top_models_priority):
         if tm in ready_discovered:
@@ -12624,12 +12624,12 @@ def get_active_gemini_models(client: Any = None, force_refresh: bool = False) ->
 
     # 4. Static priority list acts as guaranteed fallback
     static_priority = [
-        "gemini-3.5-flash-lite",
+        "gemini-3-flash-preview",
         "gemini-3.6-flash",
-        "gemini-flash-lite-latest",
         "gemini-3.5-flash",
+        "gemini-3.5-flash-lite",
+        "gemini-flash-lite-latest",
         "gemini-omni-flash-preview",
-        "gemini-3.1-flash-lite",
     ]
     for m in static_priority:
         if m not in _INACTIVE_GEMINI_MODELS and m not in ordered:
