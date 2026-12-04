@@ -1437,7 +1437,7 @@ def build_hindi_evaluation_prompt(
     rubric_c_max = d2_m
     rubric_v_max = d3_m
     rubric_p_max = round(d4_m * 0.5, 1)
-    rubric_co_max = round(d4_m - rubric_p_max, 1)
+    rubric_co_max = d4_m
 
     if max_marks >= 15:
         hindi_prompt_visual_annotations_example = f'''    {{{{
@@ -2714,7 +2714,7 @@ def build_evaluation_prompt(
     rubric_c_max = d2_m
     rubric_v_max = d3_m
     rubric_p_max = round(d4_m * 0.5, 1)
-    rubric_co_max = round(d4_m - rubric_p_max, 1)
+    rubric_co_max = d4_m
 
     if max_marks >= 15:
         eng_prompt_visual_annotations_example = f'''    {{{{
@@ -11411,13 +11411,25 @@ def _enforce_canonical_mathematical_reconciliation(data: Dict[str, Any], max_mar
             rubric_scores = data.get("rubric_scores") if isinstance(data.get("rubric_scores"), dict) else {}
             conc_audit = data.get("conclusion_audit") if isinstance(data.get("conclusion_audit"), dict) else {}
             conc_target_max = float(rubric_scores.get("conclusion_max") or (1.0 if max_m == 10 else (1.5 if max_m == 15 else 2.0)))
+            if conc_target_max < 1.0 and max_m >= 10:
+                conc_target_max = 1.0 if max_m == 10 else (1.5 if max_m == 15 else 2.0)
             sum_existing_aw = sum(float(s.get("awarded", 0.0) or 0.0) for s in steps if isinstance(s, dict))
             raw_os_float = float(raw_overall) if (raw_overall is not None and raw_overall != "") else 0.0
-            if raw_os_float > 0 and sum_existing_aw >= raw_os_float:
+            is_conc_unwritten = bool(data.get("is_incomplete_answer")) or bool(conc_audit.get("is_unwritten"))
+            existing_conc_score = float(
+                conc_audit.get("score")
+                if conc_audit.get("score") is not None
+                else (rubric_scores.get("conclusion_score") if rubric_scores.get("conclusion_score") is not None else 0.0)
+            )
+            if is_conc_unwritten:
+                conc_target_aw = 0.0
+            elif existing_conc_score > 0:
+                conc_target_aw = min(conc_target_max, existing_conc_score)
+            elif raw_os_float > 0 and sum_existing_aw >= raw_os_float:
                 conc_target_aw = 0.0
             else:
                 rem_for_conc = max(0.0, raw_os_float - sum_existing_aw) if raw_os_float > 0 else (0.5 if max_m == 10 else 1.0)
-                conc_target_aw = float(rubric_scores.get("conclusion_score") if rubric_scores.get("conclusion_score") is not None else (conc_audit.get("score") if conc_audit.get("score") is not None else min(conc_target_max, rem_for_conc)))
+                conc_target_aw = min(conc_target_max, rem_for_conc)
             conc_quote = str(conc_audit.get("current_critique") or conc_audit.get("model_conclusion_rewrite") or ("समापन संश्लेषण का निष्पक्ष मूल्यांकन।" if is_hindi else "Closing synthesis evaluated.")).strip()
 
             conc_step = {
@@ -11619,6 +11631,12 @@ def _enforce_canonical_mathematical_reconciliation(data: Dict[str, Any], max_mar
         # Conclusion marks MUST be identical between Step Marking and Rubric
         conc_aw = round(float(conc_step.get("awarded", 0.0) or 0.0), 1)
         conc_max = round(float(conc_step.get("max", 1.5) or 1.5), 1)
+        if conc_aw == 0.0 and not bool(data.get("is_incomplete_answer")):
+            c_aud = data.get("conclusion_audit") if isinstance(data.get("conclusion_audit"), dict) else {}
+            c_aud_sc = float(c_aud.get("score") or 0.0)
+            if not bool(c_aud.get("is_unwritten")) and c_aud_sc > 0.0:
+                conc_aw = min(conc_max, round(c_aud_sc, 1))
+                conc_step["awarded"] = conc_aw
         rubric["conclusion_score"] = conc_aw
         rubric["conclusion_max"] = conc_max
 

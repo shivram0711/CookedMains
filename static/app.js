@@ -14229,6 +14229,16 @@ function renderEvaluation(evalData) {
   const concEarned = parseFloat(rScores.conclusion_score) || 0;
   const concMaxVal = parseFloat(rScores.conclusion_max) || (parseInt(evalData.max_marks || 10, 10) === 15 ? 2.0 : 1.5);
   const isConcFullMarks = !conc.is_unwritten && concEarned > 0 && concEarned >= concMaxVal - 0.09;
+  const concFbLabelEl = document.getElementById("conclusionFeedbackMistakesLabel");
+  if (concFbLabelEl) {
+    const isConcGood = !conc.is_unwritten && concEarned > 0 && concEarned >= concMaxVal * 0.6;
+    concFbLabelEl.textContent = isConcGood
+      ? (isHindi ? "परीक्षक मूल्यांकन (Examiner Assessment):" : "Examiner Assessment:")
+      : (isHindi ? "परीक्षक प्रतिपुष्टि एवं कमियां (Feedback & Mistakes):" : "Feedback & Mistakes:");
+    concFbLabelEl.className = isConcGood
+      ? "text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400"
+      : "text-[11px] font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400";
+  }
   const isHeatwaveConcCopy = false;
 
   const concValSecEl = document.getElementById("conclusionValueAddSection");
