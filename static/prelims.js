@@ -2447,21 +2447,57 @@
     const letters = ['A', 'B', 'C', 'D'];
     const correctIdx = q.correct_index;
 
-    // ENGINE 1: Check for pre-computed bespoke option analysis
+    // ENGINE 1: Check for pre-computed bespoke option analysis (Array or Object map)
     if (Array.isArray(q.option_analysis) && q.option_analysis.length === q.options.length) {
       return q.option_analysis.map(function (item, idx) {
         const isCorrect = (idx === correctIdx);
+        const diagText = item.diagnosis || item.verdict || '';
+        const statusLabel = item.label || (isCorrect ? 'Official UPSC Key' : (item.status && item.status !== 'Incorrect' ? item.status : 'Examiner Distractor'));
         return {
-          letter: letters[idx] || item.letter,
+          letter: letters[idx] || item.letter || item.option,
           optionText: q.options[idx],
           isCorrect: isCorrect,
-          label: item.label || (isCorrect ? 'Official UPSC Key' : 'Examiner Distractor'),
+          label: statusLabel,
           badgeType: isCorrect ? 'correct' : (item.badge_type || 'trap'),
-          diagnosis: item.diagnosis || '',
+          diagnosis: diagText,
           examinerCraft: item.examiner_craft || '',
           mentalFilter: item.mental_filter || ''
         };
       });
+    }
+    if (q.option_analysis && !Array.isArray(q.option_analysis) && typeof q.option_analysis === 'object') {
+      return q.options.map(function (optText, idx) {
+        const letter = letters[idx] || String.fromCharCode(65 + idx);
+        const isCorrect = (idx === correctIdx);
+        const rawDiag = q.option_analysis['Option ' + letter] || q.option_analysis[letter] || q.option_analysis['option_' + letter.toLowerCase()] || '';
+        if (rawDiag) {
+          return {
+            letter: letter,
+            optionText: optText,
+            isCorrect: isCorrect,
+            label: isCorrect ? 'Official UPSC Key' : 'Examiner Distractor',
+            badgeType: isCorrect ? 'correct' : 'trap',
+            diagnosis: String(rawDiag),
+            examinerCraft: '',
+            mentalFilter: ''
+          };
+        }
+        return null;
+      }).filter(Boolean).length === q.options.length ? q.options.map(function (optText, idx) {
+        const letter = letters[idx] || String.fromCharCode(65 + idx);
+        const isCorrect = (idx === correctIdx);
+        const rawDiag = q.option_analysis['Option ' + letter] || q.option_analysis[letter] || q.option_analysis['option_' + letter.toLowerCase()] || '';
+        return {
+          letter: letter,
+          optionText: optText,
+          isCorrect: isCorrect,
+          label: isCorrect ? 'Official UPSC Key' : 'Examiner Distractor',
+          badgeType: isCorrect ? 'correct' : 'trap',
+          diagnosis: String(rawDiag),
+          examinerCraft: '',
+          mentalFilter: ''
+        };
+      }) : [];
     }
 
     // Check if question is a statement combination (e.g. "1 and 2 only", "2 and 3", "1, 2 and 3")
@@ -8054,45 +8090,129 @@ function renderPlayerDistractorDeepDive(q) {
     }
 
     var letters = ['A', 'B', 'C', 'D'];
+    if (!STATE.caDisplayedCount) STATE.caDisplayedCount = 30;
+    if (!STATE.caSelectedAnswers) STATE.caSelectedAnswers = {};
+    if (!STATE.caExpandedQuestions) STATE.caExpandedQuestions = new Set();
 
-    feedList.innerHTML = questions.slice(0, 30).map(function (q) {
+    var visibleQuestions = questions.slice(0, STATE.caDisplayedCount);
+
+    feedList.innerHTML = visibleQuestions.map(function (q) {
+      var selectedIdx = STATE.caSelectedAnswers[q.id];
+      var hasAnswered = (selectedIdx !== undefined && selectedIdx !== null);
+      var isExpanded = hasAnswered || STATE.caExpandedQuestions.has(q.id);
+
       return (
-        '<div class="light-card p-5 sm:p-6 rounded-2xl bg-slate-900 border border-slate-800 shadow-md flex flex-col gap-3 transition-all hover:border-slate-700">' +
-          '<div class="flex items-center justify-between gap-2 flex-wrap border-b border-slate-800/80 pb-2.5">' +
+        '<div class="light-card p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-md flex flex-col gap-3.5 transition-all hover:border-slate-300 dark:hover:border-slate-700" id="ca-card-' + q.id + '">' +
+          '<div class="flex items-center justify-between gap-2 flex-wrap border-b border-slate-200 dark:border-slate-800/80 pb-2.5">' +
             '<div class="flex items-center gap-2 flex-wrap">' +
-              '<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 text-[10px] font-black uppercase font-mono">' + escapeHtml(q.month) + '</span>' +
-              '<span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px] font-bold font-mono">' + escapeHtml(q.subject) + '</span>' +
-              (q.difficulty ? '<span class="px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 text-[10px] font-bold font-mono">' + escapeHtml(q.difficulty) + '</span>' : '') +
+              '<span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 text-[10px] font-black uppercase font-mono">' + escapeHtml(q.month) + '</span>' +
+              '<span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[10px] font-bold font-mono">' + escapeHtml(q.subject) + '</span>' +
+              (q.sub_topic ? '<span class="px-2 py-0.5 rounded bg-blue-500/10 text-blue-700 dark:text-blue-400 text-[10px] font-mono">' + escapeHtml(q.sub_topic) + '</span>' : '') +
+              (q.difficulty ? '<span class="px-2 py-0.5 rounded bg-amber-500/10 text-amber-700 dark:text-amber-400 text-[10px] font-bold font-mono">' + escapeHtml(q.difficulty) + '</span>' : '') +
             '</div>' +
-            '<button type="button" onclick="window.startPracticeWithSingleQuestion(STATE.pyqMap[\'' + q.id + '\'])" class="px-3 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500 text-emerald-300 hover:text-slate-950 text-xs font-bold transition cursor-pointer flex items-center gap-1">' +
-              '<span>Solve in Focus Player →</span>' +
+            '<button type="button" data-qid="' + escapeHtml(q.id) + '" class="ca-solve-one-btn px-3 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500 text-emerald-700 dark:text-emerald-300 hover:text-slate-950 text-xs font-bold transition cursor-pointer flex items-center gap-1">' +
+              '<span>🎯 Solve in Focus Player →</span>' +
             '</button>' +
           '</div>' +
 
-          '<p class="text-xs sm:text-sm font-semibold text-slate-100 whitespace-pre-line leading-relaxed">' +
+          '<p class="text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 whitespace-pre-line leading-relaxed">' +
             escapeHtml(q.question_text) +
           '</p>' +
 
-          '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">' +
-            q.options.map(function (opt, oIdx) {
+          '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">' +
+            (q.options || []).map(function (opt, oIdx) {
+              var isOfficial = isExpanded && (oIdx === q.correct_index);
+              var isUserWrong = hasAnswered && (oIdx === selectedIdx) && (oIdx !== q.correct_index);
+              var optCls = 'light-inner-box bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800/80 text-slate-800 dark:text-slate-300 hover:border-amber-500/60 hover:bg-amber-500/5';
+              var badgeCls = 'bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-200';
+              var statusPill = '';
+              if (isOfficial) {
+                optCls = 'bg-emerald-500/10 border-emerald-500/60 text-emerald-950 dark:text-emerald-200 font-semibold ring-1 ring-emerald-500/30';
+                badgeCls = 'bg-emerald-500 text-slate-950 font-black';
+                statusPill = '<span class="ml-auto text-[10px] font-black uppercase text-emerald-700 dark:text-emerald-400 bg-emerald-500/20 px-1.5 py-0.5 rounded shrink-0">Correct ✓</span>';
+              } else if (isUserWrong) {
+                optCls = 'bg-rose-500/10 border-rose-500/60 text-rose-950 dark:text-rose-200 ring-1 ring-rose-500/30';
+                badgeCls = 'bg-rose-500 text-white font-black';
+                statusPill = '<span class="ml-auto text-[10px] font-black uppercase text-rose-700 dark:text-rose-400 bg-rose-500/20 px-1.5 py-0.5 rounded shrink-0">Your Choice ✗</span>';
+              }
               return (
-                '<div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800/80 text-xs text-slate-300 flex items-start gap-2">' +
-                  '<span class="w-5 h-5 rounded-md bg-slate-800 text-slate-200 font-mono font-black flex items-center justify-center text-[10px] shrink-0">' + letters[oIdx] + '</span>' +
-                  '<span class="leading-relaxed">' + escapeHtml(opt) + '</span>' +
-                '</div>'
+                '<button type="button" data-qid="' + escapeHtml(q.id) + '" data-oidx="' + oIdx + '" class="ca-opt-btn text-left p-3 rounded-xl border text-xs flex items-start gap-2.5 transition-all cursor-pointer ' + optCls + '">' +
+                  '<span class="w-5 h-5 rounded-md font-mono font-black flex items-center justify-center text-[10px] shrink-0 mt-0.5 ' + badgeCls + '">' + (letters[oIdx] || String.fromCharCode(65 + oIdx)) + '</span>' +
+                  '<span class="flex-1 leading-relaxed">' + escapeHtml(opt) + '</span>' +
+                  statusPill +
+                '</button>'
               );
             }).join('') +
           '</div>' +
 
           (q.static_root ? (
-            '<div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between text-xs">' +
-              '<span class="text-amber-400 font-mono text-[11px] font-bold">🏛️ Static Root Concept:</span>' +
-              '<span class="text-slate-300 text-[11px]">' + escapeHtml(q.static_root) + '</span>' +
+            '<div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 flex-wrap text-xs">' +
+              '<span class="text-amber-700 dark:text-amber-400 font-mono text-[11px] font-bold">🏛️ Static Root Concept:</span>' +
+              '<span class="text-slate-700 dark:text-slate-300 text-[11px]">' + escapeHtml(q.static_root) + '</span>' +
             '</div>'
           ) : '') +
+
+          '<div class="flex items-center justify-between gap-2 pt-1">' +
+            '<button type="button" data-qid="' + escapeHtml(q.id) + '" class="ca-toggle-exp-btn text-xs font-bold text-amber-600 dark:text-amber-400 hover:text-amber-700 dark:hover:text-amber-300 flex items-center gap-1.5 cursor-pointer">' +
+              '<span>' + (isExpanded ? '▲ Hide Answer &amp; Forensic Explanation' : '▼ 🧠 Check Answer &amp; Forensic Explanation') + '</span>' +
+            '</button>' +
+          '</div>' +
+
+          '<div class="' + (isExpanded ? '' : 'hidden') + ' pt-1" id="ca-drawer-' + escapeHtml(q.id) + '">' +
+            (isExpanded ? renderVaultDrawerContent(q) : '') +
+          '</div>' +
         '</div>'
       );
-    }).join('') + (questions.length > 30 ? '<div class="text-center text-xs text-slate-400 font-mono py-2">Showing 30 of ' + questions.length + ' questions. Launch mock simulator to practice complete sets.</div>' : '');
+    }).join('') + (questions.length > visibleQuestions.length ? (
+      '<div class="flex justify-center py-3">' +
+        '<button type="button" id="caLoadMoreBtn" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs shadow-md transition cursor-pointer">' +
+          'Load More Questions (' + visibleQuestions.length + ' of ' + questions.length + ')' +
+        '</button>' +
+      '</div>'
+    ) : '');
+
+    if (!feedList.dataset.caBound) {
+      feedList.dataset.caBound = '1';
+      feedList.addEventListener('click', function (ev) {
+        var solveBtn = ev.target.closest('.ca-solve-one-btn');
+        if (solveBtn) {
+          var qId = solveBtn.getAttribute('data-qid');
+          var targetQ = (STATE.pyqMap && STATE.pyqMap[qId]) || (STATE.ca_pyqs || []).find(function (item) { return item.id === qId; });
+          if (targetQ) {
+            window.startPracticeWithSingleQuestion(targetQ);
+          } else {
+            showToast('Loading question into Focus Player...');
+          }
+          return;
+        }
+        var optBtn = ev.target.closest('.ca-opt-btn');
+        if (optBtn) {
+          var oqId = optBtn.getAttribute('data-qid');
+          var oIdx = parseInt(optBtn.getAttribute('data-oidx'), 10);
+          STATE.caSelectedAnswers[oqId] = oIdx;
+          STATE.caExpandedQuestions.add(oqId);
+          renderCaFeedQuestions();
+          return;
+        }
+        var toggleBtn = ev.target.closest('.ca-toggle-exp-btn');
+        if (toggleBtn) {
+          var tqId = toggleBtn.getAttribute('data-qid');
+          if (STATE.caExpandedQuestions.has(tqId)) {
+            STATE.caExpandedQuestions.delete(tqId);
+            delete STATE.caSelectedAnswers[tqId];
+          } else {
+            STATE.caExpandedQuestions.add(tqId);
+          }
+          renderCaFeedQuestions();
+          return;
+        }
+        var loadMore = ev.target.closest('#caLoadMoreBtn');
+        if (loadMore) {
+          STATE.caDisplayedCount = (STATE.caDisplayedCount || 30) + 30;
+          renderCaFeedQuestions();
+        }
+      });
+    }
   }
 
   window.filterCaByMonth = function (month) {
