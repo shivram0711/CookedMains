@@ -1268,7 +1268,11 @@ def _upsert_supabase_user_row(user_dict: Dict[str, Any]) -> None:
         try:
             supabase.table("users").upsert(payload, on_conflict="id").execute()
         except Exception:
-            pass
+            try:
+                minimal_payload = {"id": uid, "email": em, "name": payload["name"]}
+                supabase.table("users").upsert(minimal_payload, on_conflict="email").execute()
+            except Exception:
+                pass
 
 def get_or_create_user(email: str, name: Optional[str] = None, avatar: Optional[str] = None) -> Dict[str, Any]:
     """Retrieves an existing user or registers a new aspirant with canonical email, deterministic UUID, and Supabase sync."""
@@ -5372,17 +5376,62 @@ def get_all_aspirants_admin(search: Optional[str] = None) -> List[Dict[str, Any]
 
     if _supabase_available():
         try:
-            r_users = supabase.table("users").select("id, email, name, plan_tier, free_credits, free_rewrites, target_year, optional_subject, is_pro, created_at").order("created_at", desc=True).limit(1000).execute()
-            r_evals = supabase.table("evaluations").select("id, user_id, user_email, percentage, overall_score, total_marks, max_marks, created_at, question, question_title").neq("question_title", "__USER_PRELIMS_DOSSIER__").neq("question_title", "__USER_ACCOUNT_PROFILE__").limit(2000).execute()
-            r_dossiers = supabase.table("evaluations").select("id, user_id, user_email, question, question_title, evaluation_json").in_("question_title", ["__USER_PRELIMS_DOSSIER__", "__USER_ACCOUNT_PROFILE__"]).limit(500).execute()
-            r_pres = supabase.table("user_presence").select("*").execute()
+            r_users_data = []
+            try:
+                r_users = supabase.table("users").select("*").limit(1000).execute()
+                r_users_data = r_users.data or []
+            except Exception:
+                try:
+                    r_users = supabase.table("users").select("id, email, name").limit(1000).execute()
+                    r_users_data = r_users.data or []
+                except Exception:
+                    r_users_data = []
+
+            r_evals_data = []
+            try:
+                r_evals_data = _safe_supabase_eval_select(
+                    "id, user_id, question_title, total_marks, created_at",
+                    neq_col="question_title",
+                    neq_val="__USER_ACCOUNT_PROFILE__",
+                    limit=2000
+                )
+            except Exception:
+                r_evals_data = []
+
+            r_dossiers_data = []
+            try:
+                r_dossiers_data.extend(_safe_supabase_eval_select(
+                    "id, user_id, question_title, evaluation_json, created_at",
+                    filter_col="question_title",
+                    filter_val="__USER_ACCOUNT_PROFILE__",
+                    limit=500
+                ))
+            except Exception:
+                pass
+            try:
+                r_dossiers_data.extend(_safe_supabase_eval_select(
+                    "id, user_id, question_title, evaluation_json, created_at",
+                    filter_col="question_title",
+                    filter_val="__USER_PRELIMS_DOSSIER__",
+                    limit=500
+                ))
+            except Exception:
+                pass
+
+            r_pres_data = []
+            try:
+                r_pres = supabase.table("user_presence").select("*").execute()
+                r_pres_data = r_pres.data or []
+            except Exception:
+                r_pres_data = []
+
             r_sess = None
             try:
                 r_sess = supabase.table("user_sessions").select("*").order("last_active_at", desc=True).limit(500).execute()
             except Exception:
                 r_sess = None
 
-            pres_map = {str(p.get("key") or "").lower(): p for p in (r_pres.data or [])}
+            pres_map = {str(p.get("key") or "").lower(): p for p in r_pres_data}
             now_ts = time.time()
             for pk, pv in _LIVE_PRESENCE_MAP.items():
                 if pk not in pres_map or float(pv.get("last_seen_ts") or 0) > float(pres_map[pk].get("last_seen_ts") or 0):
@@ -5409,7 +5458,7 @@ def get_all_aspirants_admin(search: Optional[str] = None) -> List[Dict[str, Any]
                     base["optional_subject"] = base.get("optional_subject") or "PSIR"
                     aspirants_map[em] = base
 
-            for u in (r_users.data or []):
+            for u in r_users_data:
                 _ensure_aspirant(u.get("email"), u.get("name") or "", u.get("id") or "", u)
 
             for su in sqlite_users:
@@ -5418,7 +5467,7 @@ def get_all_aspirants_admin(search: Optional[str] = None) -> List[Dict[str, Any]
             evals_by_email: Dict[str, Dict[str, Dict[str, Any]]] = {}
             prelims_by_email: Dict[str, Dict[str, Any]] = dict(sqlite_prelims)
 
-            for ev in ((r_dossiers.data or []) + (r_evals.data or [])):
+            for ev in (r_dossiers_data + r_evals_data):
                 q_txt = str(ev.get("question") or ev.get("question_title") or "")
                 ev_json = ev.get("evaluation_json") or {}
                 if isinstance(ev_json, str):
@@ -5590,6 +5639,37 @@ def get_all_aspirants_admin(search: Optional[str] = None) -> List[Dict[str, Any]
         d["daily_remaining_today"] = quota.get("daily_eval_remaining", max(0, 15 - used_today))
         d["avg_percentage"] = float(d.get("avg_percentage") or 0.0)
         result_list.append(d)
+
+    # Merge any genuine signed-in session emails from local SQLite if not already in SQLite users
+    seen_sqlite_emails = {str(x.get("email") or "").strip().lower() for x in result_list}
+    term_fb = (search or "").strip().lower()
+    for sr in sqlite_sessions:
+        sem = str(sr.get("user_email") or "").strip().lower()
+        if not sem or "@" not in sem or "guest" in sem or is_dummy_or_demo_email(sem) or sem in seen_sqlite_emails:
+            continue
+        sname = str(sr.get("user_name") or sem.split("@")[0].title()).strip()
+        if term_fb and term_fb not in sem and term_fb not in sname.lower():
+            continue
+        seen_sqlite_emails.add(sem)
+        result_list.append({
+            "id": get_deterministic_user_id(sem),
+            "email": sem,
+            "name": sname,
+            "plan_tier": "free",
+            "free_credits": 15,
+            "free_rewrites": 5,
+            "target_year": sr.get("target_year") or "2026",
+            "optional_subject": sr.get("optional_subject") or "PSIR",
+            "is_online": False,
+            "current_view": "Offline",
+            "last_seen_display": _format_ist_display(sr.get("last_active_at")),
+            "created_at_display": _format_ist_display(sr.get("started_at") or sr.get("last_active_at"), date_only=True),
+            "evaluations_count": 0,
+            "avg_percentage": 0.0,
+            "daily_used_today": 0,
+            "daily_limit": 15,
+            "daily_remaining_today": 15,
+        })
 
     # Sort online users to the very top, then most recently active
     result_list.sort(key=lambda x: (1 if x.get("is_online") else 0, str(x.get("last_seen_display") or "")), reverse=True)
