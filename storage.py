@@ -1241,6 +1241,35 @@ def _save_supabase_account_profile(user_dict: Dict[str, Any], device_id: Optiona
     except Exception as e:
         print(f"Notice: Supabase account profile sync notice: {e}")
 
+def _upsert_supabase_user_row(user_dict: Dict[str, Any]) -> None:
+    """Persists a genuine aspirant directly into the Supabase `users` table so counts and lists survive redeploys."""
+    if not _supabase_available() or not user_dict:
+        return
+    em = canonicalize_email(user_dict.get("email") or "")
+    if not em or "@" not in em or em.startswith("__") or is_dummy_or_demo_email(em) or "guest" in em:
+        return
+    uid = str(user_dict.get("id") or get_deterministic_user_id(em)).strip()
+    ist_now = (datetime.utcnow() + timedelta(hours=5, minutes=30)).strftime("%Y-%m-%d %H:%M:%S")
+    payload = {
+        "id": uid,
+        "email": em,
+        "name": str(user_dict.get("name") or em.split("@")[0].title()).strip(),
+        "plan_tier": str(user_dict.get("plan_tier") or "free"),
+        "free_credits": int(user_dict.get("free_credits") if user_dict.get("free_credits") is not None else 15),
+        "free_rewrites": int(user_dict.get("free_rewrites") if user_dict.get("free_rewrites") is not None else 5),
+        "target_year": str(user_dict.get("target_year") or "2026"),
+        "optional_subject": str(user_dict.get("optional_subject") or "PSIR"),
+        "is_pro": int(user_dict.get("is_pro") if user_dict.get("is_pro") is not None else 1),
+        "created_at": str(user_dict.get("created_at") or ist_now),
+    }
+    try:
+        supabase.table("users").upsert(payload, on_conflict="email").execute()
+    except Exception:
+        try:
+            supabase.table("users").upsert(payload, on_conflict="id").execute()
+        except Exception:
+            pass
+
 def get_or_create_user(email: str, name: Optional[str] = None, avatar: Optional[str] = None) -> Dict[str, Any]:
     """Retrieves an existing user or registers a new aspirant with canonical email, deterministic UUID, and Supabase sync."""
     email = canonicalize_email(email or "guest@upsc.gov.in")
@@ -1342,6 +1371,11 @@ def get_or_create_user(email: str, name: Optional[str] = None, avatar: Optional[
     }
     if not supa_prof:
         _save_supabase_account_profile(res_user)
+    _upsert_supabase_user_row(res_user)
+    try:
+        _ADMIN_ASPIRANTS_CACHE["ts"] = 0.0
+    except Exception:
+        pass
     return res_user
 
 def _check_gmail_already_registered(clean_email: str) -> Optional[Dict[str, Any]]:
@@ -4051,6 +4085,14 @@ def record_user_heartbeat(
                         INSERT OR IGNORE INTO users (id, email, name, avatar, free_credits, is_pro, free_rewrites, target_year, optional_subject, created_at)
                         VALUES (?, ?, ?, ?, 15, 1, 5, ?, ?, ?)
                     """, (det_id, clean_email, display_name, f"https://api.dicebear.com/7.x/bottts/svg?seed={clean_email}", t_year, o_subj, ist_now))
+                    _upsert_supabase_user_row({
+                        "id": det_id,
+                        "email": clean_email,
+                        "name": display_name,
+                        "target_year": t_year,
+                        "optional_subject": o_subj,
+                        "created_at": ist_now,
+                    })
             except Exception:
                 pass
 
@@ -4948,6 +4990,11 @@ def push_sqlite_to_supabase() -> Dict[str, Any]:
     }
 
 def get_admin_dashboard_stats(force_sync: bool = False) -> Dict[str, Any]:
+    if force_sync:
+        try:
+            _ADMIN_ASPIRANTS_CACHE["ts"] = 0.0
+        except Exception:
+            pass
     if force_sync and not is_supabase_circuit_broken():
         try:
             sync_supabase_to_sqlite(force=False)
@@ -5027,6 +5074,12 @@ def get_admin_dashboard_stats(force_sync: bool = False) -> Dict[str, Any]:
 
     total_evals = max(total_evals, supa_eval_count)
     total_aspirants = max(total_aspirants, supa_user_count)
+    try:
+        merged_aspirants = get_all_aspirants_admin()
+        if merged_aspirants:
+            total_aspirants = max(total_aspirants, len(merged_aspirants))
+    except Exception:
+        pass
 
     evals_today = 0
     eval_users_today_set = set()
@@ -5285,6 +5338,7 @@ def get_all_aspirants_admin(search: Optional[str] = None) -> List[Dict[str, Any]
     # Preload SQLite prelims_progress & users for merging
     sqlite_prelims: Dict[str, Dict[str, Any]] = {}
     sqlite_users: List[Dict[str, Any]] = []
+    sqlite_sessions: List[Dict[str, Any]] = []
     try:
         s_conn = get_db()
         s_cur = s_conn.cursor()
@@ -5300,6 +5354,12 @@ def get_all_aspirants_admin(search: Optional[str] = None) -> List[Dict[str, Any]
             s_cur.execute("SELECT * FROM users")
             for ur in s_cur.fetchall():
                 sqlite_users.append(dict(ur))
+        except Exception:
+            pass
+        try:
+            s_cur.execute("SELECT user_email, user_name, started_at, last_active_at, current_view, target_year, optional_subject FROM user_sessions WHERE user_email LIKE '%@%' ORDER BY last_active_at DESC LIMIT 500")
+            for sr in s_cur.fetchall():
+                sqlite_sessions.append(dict(sr))
         except Exception:
             pass
         s_conn.close()
@@ -5318,7 +5378,7 @@ def get_all_aspirants_admin(search: Optional[str] = None) -> List[Dict[str, Any]
             r_pres = supabase.table("user_presence").select("*").execute()
             r_sess = None
             try:
-                r_sess = supabase.table("user_sessions").select("user_email, user_name, last_active_at, current_view, target_year, optional_subject").eq("is_authenticated", 1).order("last_active_at", desc=True).limit(200).execute()
+                r_sess = supabase.table("user_sessions").select("*").order("last_active_at", desc=True).limit(500).execute()
             except Exception:
                 r_sess = None
 
@@ -5406,14 +5466,15 @@ def get_all_aspirants_admin(search: Optional[str] = None) -> List[Dict[str, Any]
                         "created_at": ev.get("created_at")
                     }
 
-            if r_sess and r_sess.data:
-                for sr in r_sess.data:
+            all_sess_rows = list((r_sess.data or []) if r_sess else []) + sqlite_sessions
+            if all_sess_rows:
+                for sr in all_sess_rows:
                     sem = str(sr.get("user_email") or "").strip().lower()
-                    if sem and "@" in sem and not is_dummy_or_demo_email(sem):
+                    if sem and "@" in sem and "guest" not in sem and not is_dummy_or_demo_email(sem):
                         _ensure_aspirant(sem, sr.get("user_name") or "", "", {
                             "target_year": sr.get("target_year") or "2026",
                             "optional_subject": sr.get("optional_subject") or "PSIR",
-                            "created_at": sr.get("last_active_at")
+                            "created_at": sr.get("started_at") or sr.get("last_active_at")
                         })
 
             if aspirants_map:
