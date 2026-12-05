@@ -46,9 +46,11 @@ except ImportError:
     HAS_PIL = False
 
 try:
-    from prelims_seo import get_prelims_seo_page
+    from prelims_seo import get_prelims_seo_page, get_question_canonical_slug
 except Exception as _e_seo:
     def get_prelims_seo_page(slug: str):
+        return None
+    def get_question_canonical_slug(qid_or_slug: str):
         return None
 
 # Load .env file if present
@@ -583,7 +585,10 @@ async def prelims_page():
 
 @app.api_route("/prelims/question/{qid}", methods=["GET", "HEAD"])
 @app.api_route("/prelims/pyq/{qid}", methods=["GET", "HEAD"])
-async def prelims_single_question_page(qid: str):
+async def prelims_single_question_page(request: Request, qid: str):
+    canonical_slug = get_question_canonical_slug(qid)
+    if canonical_slug and (qid.strip().lower() != canonical_slug or request.url.path.startswith("/prelims/pyq/")):
+        return RedirectResponse(url=f"/prelims/question/{canonical_slug}", status_code=301)
     seo_html = get_prelims_seo_page(qid)
     if seo_html:
         return HTMLResponse(

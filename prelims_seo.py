@@ -883,6 +883,50 @@ def load_pyqs() -> List[Dict[str, Any]]:
     return _QUESTIONS_CACHE
 
 
+def build_question_slug(q: Dict[str, Any]) -> str:
+    """Builds a clean, SEO-friendly URL slug like '2011-q001-at-present-scientists-can-determine...'."""
+    qid = str(q.get("id", "")).strip().lower()
+    raw_text = str(q.get("question_text", "") or "").strip()
+    if not raw_text:
+        return qid
+    cleaned = re.sub(r"[^a-z0-9]+", "-", raw_text.lower()).strip("-")
+    if len(cleaned) > 72:
+        cut = cleaned[:72]
+        if "-" in cut:
+            cut = cut.rsplit("-", 1)[0]
+        cleaned = cut.strip("-")
+    return f"{qid}-{cleaned}" if (qid and cleaned) else (qid or cleaned)
+
+
+def _find_question_by_slug(raw_slug: str, all_questions: List[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+    """Matches exact question ID, full question slug, or '{qid}-...' prefix."""
+    s = raw_slug.strip().lower()
+    if not s:
+        return None
+    for q in all_questions:
+        qid = str(q.get("id", "")).strip().lower()
+        if qid == s or build_question_slug(q) == s:
+            return q
+    # Prefix match for '{qid}-anything' (e.g. truncated or older slug)
+    best_match = None
+    best_len = -1
+    for q in all_questions:
+        qid = str(q.get("id", "")).strip().lower()
+        if qid and s.startswith(f"{qid}-") and len(qid) > best_len:
+            best_match = q
+            best_len = len(qid)
+    return best_match
+
+
+def get_question_canonical_slug(qid_or_slug: str) -> Optional[str]:
+    """Returns canonical slug for a question ID or slug, or None if not found."""
+    all_questions = load_pyqs()
+    if not all_questions:
+        return None
+    q = _find_question_by_slug(qid_or_slug, all_questions)
+    return build_question_slug(q) if q else None
+
+
 def get_prelims_seo_page(slug: str) -> Optional[str]:
     """
     Returns full pre-rendered HTML for a given subject slug or 4-digit year.
@@ -917,8 +961,8 @@ def get_prelims_seo_page(slug: str) -> Optional[str]:
         filtered = [q for q in all_questions if q.get("year") == year_num]
         return render_year_page(year_num, filtered)
 
-    # Check if single authentic question ID (e.g. 2026-q001, q_2024_p1_1, etc.)
-    matching_q = next((q for q in all_questions if str(q.get("id", "")).lower() == raw_slug), None)
+    # Check if single authentic question ID or descriptive question slug
+    matching_q = _find_question_by_slug(raw_slug, all_questions)
     if matching_q:
         return render_question_page(matching_q, all_questions)
 
@@ -1291,7 +1335,7 @@ def render_subject_page(meta: Dict[str, Any], questions: List[Dict[str, Any]]) -
               <span class="px-2.5 py-1 rounded-md text-xs font-semibold border {diff_color}">{difficulty}</span>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <a href="/prelims/question/{q_id}" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition">
+              <a href="/prelims/question/{html.escape(build_question_slug(q))}" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition">
                 <span>Full Solution</span>
                 <span>→</span>
               </a>
@@ -1730,7 +1774,7 @@ def render_year_page(year: int, questions: List[Dict[str, Any]]) -> str:
               <span class="text-xs text-slate-400">{sub_topic}</span>
             </div>
             <div class="flex flex-wrap items-center gap-2.5">
-              <a href="/prelims/question/{q_id}" class="text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-amber-700 dark:hover:text-amber-400">
+              <a href="/prelims/question/{html.escape(build_question_slug(q))}" class="text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-amber-700 dark:hover:text-amber-400">
                 Full Solution →
               </a>
               <a href="/prelims?year={year}&qid={q_id}" class="text-xs font-semibold text-amber-700 dark:text-amber-300 hover:text-amber-500">
@@ -2158,7 +2202,8 @@ def render_question_page(q: Dict[str, Any], all_questions: Optional[List[Dict[st
     
     title = f"UPSC Prelims {year} {subject}: {escaped_headline} | Official Answer Key & Solution"
     description = f"Practice this authentic UPSC Prelims {year} {subject} question on {sub_topic}. Verified with official UPSC answer key, Topper elimination trap analysis, and standard references."
-    canonical_url = f"https://cookedmains.com/prelims/question/{qid}"
+    q_slug = build_question_slug(q)
+    canonical_url = f"https://cookedmains.com/prelims/question/{q_slug}"
     
     options = q.get("options", [])
     correct_opt = str(q.get("correct_option", "A")).upper()
@@ -2232,11 +2277,11 @@ def render_question_page(q: Dict[str, Any], all_questions: Optional[List[Dict[st
             prev_q = all_questions[cur_idx - 1] if cur_idx > 0 else None
             next_q = all_questions[cur_idx + 1] if cur_idx + 1 < len(all_questions) else None
             prev_link = (
-                f'<a href="/prelims/question/{html.escape(str(prev_q.get("id", "")))}" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-semibold transition">← Previous ({html.escape(str(prev_q.get("id", "")))})</a>'
+                f'<a href="/prelims/question/{html.escape(build_question_slug(prev_q))}" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-semibold transition">← Previous ({html.escape(str(prev_q.get("id", "")))})</a>'
                 if prev_q else "<span></span>"
             )
             next_link = (
-                f'<a href="/prelims/question/{html.escape(str(next_q.get("id", "")))}" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-semibold transition">Next ({html.escape(str(next_q.get("id", "")))}) →</a>'
+                f'<a href="/prelims/question/{html.escape(build_question_slug(next_q))}" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-semibold transition">Next ({html.escape(str(next_q.get("id", "")))}) →</a>'
                 if next_q else "<span></span>"
             )
             prev_next_html = f'<div class="flex items-center justify-between gap-3 flex-wrap pt-2">{prev_link}{next_link}</div>'
