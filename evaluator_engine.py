@@ -7843,27 +7843,91 @@ def normalize_evaluation_data(data: Dict[str, Any], max_marks: int = 10, questio
                 return True
         return False
 
+    def _anchor_target_to_real_sheet(raw_tgt: str, ex_text: str = "") -> str:
+        tgt_clean = str(raw_tgt or "").strip()
+        is_generic = (
+            not tgt_clean
+            or re.search(r'body section|core analytical sub-heading|sectoral growth bottlenecks|beside social indicators|3d city & infrastructure|challenges & spatial accuracy', tgt_clean, re.I)
+        )
+        # Collect real candidate headings from point_by_point_audit and sub_part_step_marking
+        real_anchors = []
+        for pt in (data.get("point_by_point_audit") or []):
+            if isinstance(pt, dict):
+                lbl = str(pt.get("title") or pt.get("point_label") or "").strip()
+                pg = str(pt.get("page") or pt.get("page_number") or "").strip()
+                if lbl and not re.search(r'^(intro|introduction|conclusion)$', lbl, re.I):
+                    real_anchors.append((pg or "2", lbl, str(pt.get("what_you_wrote") or "")))
+        for st in (data.get("sub_part_step_marking") or []):
+            if isinstance(st, dict):
+                lbl = str(st.get("step_label") or "").strip()
+                lbl = re.sub(r'^(?:\d+[\.\)]\s*|part\s*[a-z0-9]\s*[-—:]\s*|मुख्य भाग\s*[-—:]\s*)+', '', lbl, flags=re.I).strip()
+                if lbl and not re.search(r'intro|context|conclusion', lbl, re.I):
+                    real_anchors.append(("2", lbl, ""))
+
+        if not real_anchors:
+            return tgt_clean or "Page 2 • Body Section"
+
+        # If target already quotes a real candidate heading, keep it
+        if not is_generic:
+            tgt_low = tgt_clean.lower()
+            for _, lbl, _ in real_anchors:
+                words = [w for w in re.findall(r'[a-z0-9]{4,}', lbl.lower())]
+                if any(w in tgt_low for w in words):
+                    return tgt_clean
+
+        # Match best real heading to the recommendation text
+        ex_low = str(ex_text or "").lower()
+        best_pg, best_lbl = real_anchors[-1][0], real_anchors[-1][1]
+        best_score = -1
+        for pg, lbl, wrote in real_anchors:
+            words = set(re.findall(r'[a-z0-9]{4,}', (lbl + " " + wrote).lower()))
+            score = sum(1 for w in words if w in ex_low)
+            if score > best_score:
+                best_score = score
+                best_pg, best_lbl = pg, lbl
+        pg_num = re.sub(r'[^0-9]', '', str(best_pg)) or "2"
+        return f"Page {pg_num} • Under '{best_lbl}'"
+
     raw_cur_exs = ca_va.get("current_examples")
     if isinstance(raw_cur_exs, list) and len(raw_cur_exs) > 0:
         clean_cur_exs = [ex for ex in raw_cur_exs if isinstance(ex, dict) and not _is_item_already_written_by_student(ex)]
         if len(clean_cur_exs) > 0:
+            for ex in clean_cur_exs:
+                ex["paragraph_target"] = _anchor_target_to_real_sheet(ex.get("paragraph_target", ""), ex.get("recommended_insertion", ""))
             ca_va["current_examples"] = clean_cur_exs
         else:
-            # Fallback to authentic, non-generic discipline-specific anchors
-            if any(k in q_low for k in ["ai", "drone", "gis", "remote sensing", "aerial", "locational", "planning"]):
+            # Fallback to authentic, non-generic discipline-specific anchors (strict word boundaries)
+            if re.search(r'\b(?:drone|drones|gis|geospatial|remote sensing|aerial mapping|3d city|geodesy|survey of india)\b', q_low):
                 ca_va["current_examples"] = [
                     {
                         "example_title": "PM Gati Shakti National Master Plan (NMP)",
-                        "paragraph_target": "Page 2 • Under 3D City & Infrastructure Models",
+                        "paragraph_target": _anchor_target_to_real_sheet("Page 2", "PM Gati Shakti GIS"),
                         "current_weakness": "Descriptive discussion lacking coordination across multi-modal geospatial infrastructure layers.",
                         "recommended_insertion": "Integrate the **PM Gati Shakti NMP GIS platform** with 1,400+ layers across 44 ministries for synchronized multi-modal infrastructure and locational planning.",
                         "marks_gain": "+0.5 to +1.0 Mark"
                     },
                     {
                         "example_title": "Survey of India CORS Network (Centimeter-Level Geodesy)",
-                        "paragraph_target": "Page 3 • Under Challenges & Spatial Accuracy",
+                        "paragraph_target": _anchor_target_to_real_sheet("Page 2", "Survey of India CORS"),
                         "current_weakness": "Lacked technical precision on real-time geodetic ground positioning.",
                         "recommended_insertion": "Deploy the **Survey of India Continuously Operating Reference Stations (CORS)** network to provide real-time 3cm positioning accuracy for automated drone navigation.",
+                        "marks_gain": "+0.5 to +1.0 Mark"
+                    }
+                ]
+            elif re.search(r'\b(?:population|fertility|demographic|tfr|family planning|contracep)\b', q_low):
+                ca_va["current_examples"] = [
+                    {
+                        "example_title": "NFHS-5 Total Fertility Rate (TFR 2.0) & Replacement Convergence",
+                        "paragraph_target": _anchor_target_to_real_sheet("", "fertility demographic healthcare"),
+                        "current_weakness": "Lacked empirical fertility benchmarks showing India's transition below replacement level.",
+                        "recommended_insertion": "Cite **NFHS-5 (TFR 2.0, below 2.1 replacement level)** to shift population education from mere population control toward **reproductive health, gender parity, and demographic dividend quality**.",
+                        "marks_gain": "+0.5 to +1.0 Mark"
+                    },
+                    {
+                        "example_title": "National Population Policy (NPP) 2000 & Adolescent Education Programme (AEP)",
+                        "paragraph_target": _anchor_target_to_real_sheet("", "education curricula policy implementation"),
+                        "current_weakness": "Missed specific institutional policy frameworks anchoring school-level population education.",
+                        "recommended_insertion": "Anchor in **NPP 2000** and NCERT/MoE's **Adolescent Education Programme (AEP)** alongside **Mission Parivar Vikas** in high-fertility districts.",
                         "marks_gain": "+0.5 to +1.0 Mark"
                     }
                 ]
@@ -7940,6 +8004,11 @@ def normalize_evaluation_data(data: Dict[str, Any], max_marks: int = 10, questio
             cleaned_reps = [
                 "Law Commission 255th Report on Electoral Reforms (2015) — Advocating independent selection collegium and equal removal protections under Art. 324(5).",
                 "2nd ARC 4th Report on Ethics in Governance — Institutional collegium framework to insulate constitutional watchdogs from executive dominance."
+            ]
+        elif re.search(r'\b(?:population|fertility|demographic|tfr|family planning|contracep)\b', q_text_ca):
+            cleaned_reps = [
+                "National Family Health Survey (NFHS-5) — India achieved Total Fertility Rate (TFR) of 2.0 (below 2.1 replacement level), shifting focus to reproductive health and female education.",
+                "National Population Policy (NPP) 2000 & UNFPA State of World Population — Rights-based, voluntary family planning and adolescent life-skills education."
             ]
         elif re.search(r'\b(?:women|child|gender|posh|maternal|stunting|wasting|nfhs|pcpndt|shakti)\b', q_text_ca):
             cleaned_reps = [

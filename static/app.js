@@ -14588,32 +14588,102 @@ function renderEvaluation(evalData) {
         (evalData.point_by_point_audit || []).map(p => (p.what_you_wrote || "") + " " + (p.title || "")).join(" ")
       ).toLowerCase();
 
-      const stopWordsVa = new Set(["scheme", "project", "mission", "policy", "ministry", "india", "indian", "national", "state", "board", "commission", "department", "initiative", "framework", "using", "under", "with", "from", "into", "cite", "leverage", "point", "page", "high", "resolution", "mapping", "modelling", "urban", "growth", "classification", "automated", "land", "crop", "drone", "drones"]);
+      const stopWordsVa = new Set([
+        "scheme", "project", "mission", "policy", "ministry", "india", "indian", "national",
+        "state", "board", "commission", "department", "initiative", "framework", "using",
+        "under", "with", "from", "into", "cite", "leverage", "point", "page", "high",
+        "resolution", "mapping", "modelling", "urban", "growth", "classification", "automated",
+        "land", "crop", "drone", "drones", "population", "education", "measure", "measures",
+        "objective", "objectives", "health", "healthcare", "women", "social", "society",
+        "development", "planning", "family", "awareness", "community", "implementation", "programme"
+      ]);
 
       const isAlreadyWrittenByStudent = (ex) => {
-        const t = String(ex.example_title || "").toLowerCase();
-        const r = String(ex.recommended_insertion || "").toLowerCase();
-        const tokens = (t + " " + r).replace(/[^a-z0-9ऀ-ॿ\s]/gi, " ").split(/\s+/).filter(w => w.length >= 4 && !stopWordsVa.has(w));
-        return tokens.some(tok => candWrittenCorpus.includes(tok));
+        const t = String(ex.example_title || "").toLowerCase().trim();
+        if (t && t.length >= 8 && candWrittenCorpus.includes(t)) return true;
+        const tokens = t.replace(/[^a-z0-9ऀ-ॿ\s]/gi, " ").split(/\s+/).filter(w => w.length >= 4 && !stopWordsVa.has(w));
+        if (tokens.length < 2) return false;
+        const hits = tokens.filter(tok => candWrittenCorpus.includes(tok)).length;
+        return hits >= Math.max(2, Math.ceil(tokens.length * 0.75));
+      };
+
+      const resolveRealSheetTarget = (rawTgt, exBodyText) => {
+        const tgtStr = String(rawTgt || "").trim();
+        const isGeneric = !tgtStr || /body section|core analytical sub-heading|sectoral growth bottlenecks|beside social indicators|3d city & infrastructure|challenges & spatial accuracy/i.test(tgtStr);
+        const anchors = [];
+        if (Array.isArray(evalData.point_by_point_audit)) {
+          evalData.point_by_point_audit.forEach(pt => {
+            const lbl = String((pt && (pt.title || pt.point_label)) || "").trim();
+            const pg = String((pt && (pt.page || pt.page_number)) || "2").replace(/[^0-9]/g, "") || "2";
+            if (lbl && !/^(intro|introduction|conclusion)$/i.test(lbl)) {
+              anchors.push({ pg, lbl, wrote: String((pt && pt.what_you_wrote) || "") });
+            }
+          });
+        }
+        if (Array.isArray(evalData.sub_part_step_marking)) {
+          evalData.sub_part_step_marking.forEach(st => {
+            let lbl = String((st && st.step_label) || "").trim();
+            lbl = lbl.replace(/^(?:\d+[\.\)]\s*|part\s*[a-z0-9]\s*[-—:]\s*|मुख्य भाग\s*[-—:]\s*)+/i, "").trim();
+            if (lbl && !/intro|context|conclusion/i.test(lbl)) {
+              anchors.push({ pg: "2", lbl, wrote: "" });
+            }
+          });
+        }
+        if (anchors.length === 0) return tgtStr || (isTenMarker ? "Page 2 • Body Section" : "Page 2–3 • Body Section");
+        if (!isGeneric) {
+          const tgtLow = tgtStr.toLowerCase();
+          const alreadyAnchored = anchors.some(a => {
+            const ws = (a.lbl.toLowerCase().match(/[a-z0-9]{4,}/g) || []);
+            return ws.some(w => tgtLow.includes(w));
+          });
+          if (alreadyAnchored) return tgtStr;
+        }
+        const exLow = String(exBodyText || "").toLowerCase();
+        let best = anchors[anchors.length - 1];
+        let bestScore = -1;
+        anchors.forEach(a => {
+          const ws = new Set(((a.lbl + " " + a.wrote).toLowerCase().match(/[a-z0-9]{4,}/g) || []));
+          let sc = 0;
+          ws.forEach(w => { if (exLow.includes(w)) sc += 1; });
+          if (sc > bestScore) { bestScore = sc; best = a; }
+        });
+        return `Page ${best.pg} • Under '${best.lbl}'`;
       };
 
       let filteredExamples = rawExamples.filter(ex => !isAlreadyWrittenByStudent(ex));
       if (filteredExamples.length === 0) {
-        if (/ai|drone|gis|remote sensing|aerial|locational|planning/i.test(qStrLow)) {
+        if (/\b(?:drone|drones|gis|geospatial|remote sensing|aerial mapping|3d city|geodesy|survey of india)\b/i.test(qStrLow)) {
           filteredExamples = [
             {
               example_title: "PM Gati Shakti National Master Plan (NMP)",
-              paragraph_target: "Page 2 • Under 3D City & Infrastructure Models",
+              paragraph_target: "Page 2 • Body Section",
               marks_gain: "+0.5 to +1.0 Mark",
               current_weakness: "Lacked integration of multi-modal geospatial infrastructure coordination.",
               recommended_insertion: "Integrate the **PM Gati Shakti NMP GIS platform** with 1,400+ layers across 44 ministries for synchronized multi-modal infrastructure and locational planning."
             },
             {
               example_title: "Survey of India CORS Network (Centimeter-Level Geodesy)",
-              paragraph_target: "Page 3 • Under Challenges & Way Forward",
+              paragraph_target: "Page 2 • Body Section",
               marks_gain: "+0.5 to +1.0 Mark",
               current_weakness: "Lacked technical precision on real-time geodetic ground positioning.",
               recommended_insertion: "Deploy the **Survey of India Continuously Operating Reference Stations (CORS)** network to provide real-time 3cm positioning accuracy for automated drone navigation."
+            }
+          ];
+        } else if (/\b(?:population|fertility|demographic|tfr|family planning|contracep)\b/i.test(qStrLow)) {
+          filteredExamples = [
+            {
+              example_title: "NFHS-5 Total Fertility Rate (TFR 2.0) & Demographic Dividend",
+              paragraph_target: "Page 1–2 • Body Section",
+              marks_gain: "+0.5 to +1.0 Mark",
+              current_weakness: "Lacked empirical fertility benchmarks linking population education to India's post-replacement demographic transition.",
+              recommended_insertion: "Cite **NFHS-5 (TFR 2.0, below 2.1 replacement level)** to reframe population education from mere birth control toward **reproductive rights, female literacy, and demographic dividend quality**."
+            },
+            {
+              example_title: "National Population Policy (NPP) 2000 & NCERT Adolescent Education Programme",
+              paragraph_target: "Page 2 • Body Section",
+              marks_gain: "+0.5 to +1.0 Mark",
+              current_weakness: "Missed specific institutional policy frameworks for school and community-level population education.",
+              recommended_insertion: "Anchor in **NPP 2000** and NCERT/MoE's **Adolescent Education Programme (AEP)** alongside **Mission Parivar Vikas** in high-fertility districts."
             }
           ];
         } else if (/sultanate|rahat|charkha|persian wheel/i.test(qStrLow) || (/medieval/i.test(qStrLow) && /technol/i.test(qStrLow))) {
@@ -14646,7 +14716,7 @@ function renderEvaluation(evalData) {
 
       caExampleCardBox.innerHTML = filteredExamples.map((ex, exIdx) => {
         const exTitle = ex.example_title || (isHindi ? `मूल्य संवर्धन #${exIdx + 1}` : `Contemporary Value Addition #${exIdx + 1}`);
-        let rawTarget = ex.paragraph_target || (isTenMarker ? "Page 2 • Body Section" : "Page 2–3 • Body Section");
+        let rawTarget = resolveRealSheetTarget(ex.paragraph_target || (isTenMarker ? "Page 2 • Body Section" : "Page 2–3 • Body Section"), ex.recommended_insertion || resolvedInsertion);
         if (isTenMarker) {
           rawTarget = rawTarget.replace(/Page\s*3/gi, "Page 2").replace(/पृष्ठ\s*3/gi, "पृष्ठ 2");
         }
