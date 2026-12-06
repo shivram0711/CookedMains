@@ -14629,6 +14629,21 @@ function renderEvaluation(evalData) {
             }
           });
         }
+        if (evalData.transcribed_text) {
+          let curPg = "1";
+          String(evalData.transcribed_text).split(/\r?\n/).forEach(line => {
+            const ls = line.trim();
+            const pgM = ls.match(/^\[?\s*page\s*(\d+)\s*\]?/i);
+            if (pgM) { curPg = pgM[1]; return; }
+            const hdM = ls.match(/^(?:\d+[\.\)]\s*|[-•*]\s*)([A-Za-z0-9ऀ-ॿ'\s/&,-]{3,45})(?:\s*[:\-–—]|$)/);
+            if (hdM) {
+              const lbl = hdM[1].replace(/[:\-–—•*\s]+$/, "").trim();
+              if (lbl && lbl.split(/\s+/).length <= 7 && !/^(intro|introduction|conclusion|upsc|discuss|explain)$/i.test(lbl)) {
+                anchors.push({ pg: curPg, lbl, wrote: ls });
+              }
+            }
+          });
+        }
         if (anchors.length === 0) return tgtStr || (isTenMarker ? "Page 2 • Body Section" : "Page 2–3 • Body Section");
         if (!isGeneric) {
           const tgtLow = tgtStr.toLowerCase();
@@ -14652,61 +14667,12 @@ function renderEvaluation(evalData) {
 
       let filteredExamples = rawExamples.filter(ex => !isAlreadyWrittenByStudent(ex));
       if (filteredExamples.length === 0) {
-        if (/\b(?:drone|drones|gis|geospatial|remote sensing|aerial mapping|3d city|geodesy|survey of india)\b/i.test(qStrLow)) {
-          filteredExamples = [
-            {
-              example_title: "PM Gati Shakti National Master Plan (NMP)",
-              paragraph_target: "Page 2 • Body Section",
-              marks_gain: "+0.5 to +1.0 Mark",
-              current_weakness: "Lacked integration of multi-modal geospatial infrastructure coordination.",
-              recommended_insertion: "Integrate the **PM Gati Shakti NMP GIS platform** with 1,400+ layers across 44 ministries for synchronized multi-modal infrastructure and locational planning."
-            },
-            {
-              example_title: "Survey of India CORS Network (Centimeter-Level Geodesy)",
-              paragraph_target: "Page 2 • Body Section",
-              marks_gain: "+0.5 to +1.0 Mark",
-              current_weakness: "Lacked technical precision on real-time geodetic ground positioning.",
-              recommended_insertion: "Deploy the **Survey of India Continuously Operating Reference Stations (CORS)** network to provide real-time 3cm positioning accuracy for automated drone navigation."
-            }
-          ];
-        } else if (/\b(?:population|fertility|demographic|tfr|family planning|contracep)\b/i.test(qStrLow)) {
-          filteredExamples = [
-            {
-              example_title: "NFHS-5 Total Fertility Rate (TFR 2.0) & Demographic Dividend",
-              paragraph_target: "Page 1–2 • Body Section",
-              marks_gain: "+0.5 to +1.0 Mark",
-              current_weakness: "Lacked empirical fertility benchmarks linking population education to India's post-replacement demographic transition.",
-              recommended_insertion: "Cite **NFHS-5 (TFR 2.0, below 2.1 replacement level)** to reframe population education from mere birth control toward **reproductive rights, female literacy, and demographic dividend quality**."
-            },
-            {
-              example_title: "National Population Policy (NPP) 2000 & NCERT Adolescent Education Programme",
-              paragraph_target: "Page 2 • Body Section",
-              marks_gain: "+0.5 to +1.0 Mark",
-              current_weakness: "Missed specific institutional policy frameworks for school and community-level population education.",
-              recommended_insertion: "Anchor in **NPP 2000** and NCERT/MoE's **Adolescent Education Programme (AEP)** alongside **Mission Parivar Vikas** in high-fertility districts."
-            }
-          ];
-        } else if (/sultanate|rahat|charkha|persian wheel/i.test(qStrLow) || (/medieval/i.test(qStrLow) && /technol/i.test(qStrLow))) {
-          filteredExamples = [
-            {
-              example_title: "Primary Chronicles: Isami & Afif",
-              paragraph_target: "Page 2 • Under Textile & Craft Technology",
-              marks_gain: "+0.5 to +1.0 Mark",
-              current_weakness: "Descriptive points without citing contemporary medieval chronicles.",
-              recommended_insertion: "Cite **Isami's Futuh-us-Salatin (1350 CE)** recording the earliest introduction of the spinning wheel (charkha) in India, and **Afif's Tarikh-i Firoz Shahi** on large-scale canal networks."
-            },
-            {
-              example_title: "Economic Historiography (Irfan Habib)",
-              paragraph_target: "Page 2–3 • Under Influence on Indian Society & Urbanisation",
-              marks_gain: "+0.5 to +1.0 Mark",
-              current_weakness: "Lacked theoretical anchor connecting technology with socio-economic transformation.",
-              recommended_insertion: "Anchor in economic historian **Irfan Habib's** thesis that diffusion of the gear-wheel Rahat and iron stirrups fueled an agricultural surplus, powering the 13th-14th century **medieval urban revolution**."
-            }
-          ];
+        if (rawExamples.length > 0) {
+          filteredExamples = rawExamples;
         } else {
           filteredExamples = [{
-            example_title: isHindi ? "विशिष्ट समसामयिक संवर्धन" : "Contemporary Value Multiplier",
-            paragraph_target: resolvedTarget,
+            example_title: isHindi ? "विशिष्ट समसामयिक संवर्धन" : "Question-Demand Value Addition",
+            paragraph_target: resolveRealSheetTarget(resolvedTarget, resolvedInsertion),
             marks_gain: "+0.5 to +1.0 Mark",
             current_weakness: resolvedWeakness,
             recommended_insertion: resolvedInsertion

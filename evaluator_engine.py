@@ -7843,26 +7843,44 @@ def normalize_evaluation_data(data: Dict[str, Any], max_marks: int = 10, questio
                 return True
         return False
 
+    def _collect_real_sheet_anchors():
+        anchors = []
+        for pt in (data.get("point_by_point_audit") or []):
+            if isinstance(pt, dict):
+                lbl = str(pt.get("title") or pt.get("point_label") or "").strip()
+                pg = str(pt.get("page") or pt.get("page_number") or "").strip()
+                if lbl and not re.search(r'^(intro|introduction|conclusion)$', lbl, re.I):
+                    anchors.append((pg or "2", lbl, str(pt.get("what_you_wrote") or "")))
+        for st in (data.get("sub_part_step_marking") or []):
+            if isinstance(st, dict):
+                lbl = str(st.get("step_label") or "").strip()
+                lbl = re.sub(r'^(?:\d+[\.\)]\s*|part\s*[a-z0-9]\s*[-—:]\s*|मुख्य भाग\s*[-—:]\s*)+', '', lbl, flags=re.I).strip()
+                if lbl and not re.search(r'intro|context|conclusion', lbl, re.I):
+                    anchors.append(("2", lbl, ""))
+        # Also extract real [Page N] + numbered/bulleted headings directly from transcribed_text
+        t_raw = str(data.get("transcribed_text") or "")
+        if t_raw:
+            cur_pg = "1"
+            for line in t_raw.splitlines():
+                ls = line.strip()
+                pg_m = re.match(r'^\[?\s*page\s*(\d+)\s*\]?', ls, re.I)
+                if pg_m:
+                    cur_pg = pg_m.group(1)
+                    continue
+                hd_m = re.match(r'^(?:\d+[\.\)]\s*|[-•*]\s*)([A-Za-z0-9ऀ-ॿ\'\s/&,-]{3,45})(?:\s*[:\-–—]|$)', ls)
+                if hd_m:
+                    lbl = hd_m.group(1).strip(" :-–—•*")
+                    if lbl and len(lbl.split()) <= 7 and not re.search(r'^(intro|introduction|conclusion|upsc|discuss|explain)$', lbl, re.I):
+                        anchors.append((cur_pg, lbl, ls))
+        return anchors
+
     def _anchor_target_to_real_sheet(raw_tgt: str, ex_text: str = "") -> str:
         tgt_clean = str(raw_tgt or "").strip()
         is_generic = (
             not tgt_clean
             or re.search(r'body section|core analytical sub-heading|sectoral growth bottlenecks|beside social indicators|3d city & infrastructure|challenges & spatial accuracy', tgt_clean, re.I)
         )
-        # Collect real candidate headings from point_by_point_audit and sub_part_step_marking
-        real_anchors = []
-        for pt in (data.get("point_by_point_audit") or []):
-            if isinstance(pt, dict):
-                lbl = str(pt.get("title") or pt.get("point_label") or "").strip()
-                pg = str(pt.get("page") or pt.get("page_number") or "").strip()
-                if lbl and not re.search(r'^(intro|introduction|conclusion)$', lbl, re.I):
-                    real_anchors.append((pg or "2", lbl, str(pt.get("what_you_wrote") or "")))
-        for st in (data.get("sub_part_step_marking") or []):
-            if isinstance(st, dict):
-                lbl = str(st.get("step_label") or "").strip()
-                lbl = re.sub(r'^(?:\d+[\.\)]\s*|part\s*[a-z0-9]\s*[-—:]\s*|मुख्य भाग\s*[-—:]\s*)+', '', lbl, flags=re.I).strip()
-                if lbl and not re.search(r'intro|context|conclusion', lbl, re.I):
-                    real_anchors.append(("2", lbl, ""))
+        real_anchors = _collect_real_sheet_anchors()
 
         if not real_anchors:
             return tgt_clean or "Page 2 • Body Section"
@@ -7888,75 +7906,84 @@ def normalize_evaluation_data(data: Dict[str, Any], max_marks: int = 10, questio
         pg_num = re.sub(r'[^0-9]', '', str(best_pg)) or "2"
         return f"Page {pg_num} • Under '{best_lbl}'"
 
+    def _generate_dynamic_value_additions() -> Optional[Dict[str, Any]]:
+        """Demand-driven AI pass when primary examples are missing/filtered: reads exact question demand + real sheet headings."""
+        try:
+            anchors = _collect_real_sheet_anchors()
+            anchor_summary = "\n".join([f"- Page {pg}: {lbl}" for pg, lbl, _ in anchors[:12]]) or "Page 1-2 body paragraphs"
+            t_excerpt = str(data.get("transcribed_text") or "")[:1800]
+            keys = get_candidate_gemini_keys()
+            if not keys:
+                return None
+            dyn_prompt = f"""You are a senior UPSC Mains Examiner.
+Question: {final_question}
+Candidate's Real Written Headings/Points:
+{anchor_summary}
+
+Candidate's Transcribed Text Excerpt:
+{t_excerpt}
+
+TASK: Generate 2 high-yield, non-obvious value additions (data, official report, constitutional article, SC ruling, committee, or contemporary example) that STRICTLY match the exact demand of the Question and are NOT already written by the candidate.
+For each item, `paragraph_target` MUST cite the exact Page and one of the Candidate's Real Written Headings above (e.g. "Page 2 • Under '<Real Heading>'").
+Also provide 2 `high_yield_data_reports` directly relevant to the question.
+Return ONLY valid JSON:
+{{
+  "current_examples": [
+    {{
+      "example_title": "...",
+      "paragraph_target": "Page X • Under '<Real Heading>'",
+      "current_weakness": "What is specifically missing under that exact heading in the candidate's sheet.",
+      "recommended_insertion": "2-line exam-ready sentence(s) to insert there.",
+      "marks_gain": "+0.5 to +1.0 Mark"
+    }}
+  ],
+  "high_yield_data_reports": ["Report/Data 1 — where & how to cite", "Report/Data 2 — where & how to cite"]
+}}"""
+            client = create_fast_gemini_client(keys[0])
+            models = get_active_gemini_models(client)[:2]
+            cfg = types.GenerateContentConfig(temperature=0.1, response_mime_type="application/json")
+            for m_name in models:
+                try:
+                    resp = execute_gemini_with_resilience(client=client, model=m_name, contents=dyn_prompt, config=cfg, max_retries=1)
+                    if resp and resp.text:
+                        parsed = parse_llm_json_response(resp.text)
+                        if isinstance(parsed, dict) and parsed.get("current_examples"):
+                            return parsed
+                except Exception:
+                    continue
+        except Exception:
+            pass
+        return None
+
     raw_cur_exs = ca_va.get("current_examples")
+    clean_cur_exs = []
     if isinstance(raw_cur_exs, list) and len(raw_cur_exs) > 0:
         clean_cur_exs = [ex for ex in raw_cur_exs if isinstance(ex, dict) and not _is_item_already_written_by_student(ex)]
-        if len(clean_cur_exs) > 0:
-            for ex in clean_cur_exs:
-                ex["paragraph_target"] = _anchor_target_to_real_sheet(ex.get("paragraph_target", ""), ex.get("recommended_insertion", ""))
-            ca_va["current_examples"] = clean_cur_exs
-        else:
-            # Fallback to authentic, non-generic discipline-specific anchors (strict word boundaries)
-            if re.search(r'\b(?:drone|drones|gis|geospatial|remote sensing|aerial mapping|3d city|geodesy|survey of india)\b', q_low):
-                ca_va["current_examples"] = [
-                    {
-                        "example_title": "PM Gati Shakti National Master Plan (NMP)",
-                        "paragraph_target": _anchor_target_to_real_sheet("Page 2", "PM Gati Shakti GIS"),
-                        "current_weakness": "Descriptive discussion lacking coordination across multi-modal geospatial infrastructure layers.",
-                        "recommended_insertion": "Integrate the **PM Gati Shakti NMP GIS platform** with 1,400+ layers across 44 ministries for synchronized multi-modal infrastructure and locational planning.",
-                        "marks_gain": "+0.5 to +1.0 Mark"
-                    },
-                    {
-                        "example_title": "Survey of India CORS Network (Centimeter-Level Geodesy)",
-                        "paragraph_target": _anchor_target_to_real_sheet("Page 2", "Survey of India CORS"),
-                        "current_weakness": "Lacked technical precision on real-time geodetic ground positioning.",
-                        "recommended_insertion": "Deploy the **Survey of India Continuously Operating Reference Stations (CORS)** network to provide real-time 3cm positioning accuracy for automated drone navigation.",
-                        "marks_gain": "+0.5 to +1.0 Mark"
-                    }
-                ]
-            elif re.search(r'\b(?:population|fertility|demographic|tfr|family planning|contracep)\b', q_low):
-                ca_va["current_examples"] = [
-                    {
-                        "example_title": "NFHS-5 Total Fertility Rate (TFR 2.0) & Replacement Convergence",
-                        "paragraph_target": _anchor_target_to_real_sheet("", "fertility demographic healthcare"),
-                        "current_weakness": "Lacked empirical fertility benchmarks showing India's transition below replacement level.",
-                        "recommended_insertion": "Cite **NFHS-5 (TFR 2.0, below 2.1 replacement level)** to shift population education from mere population control toward **reproductive health, gender parity, and demographic dividend quality**.",
-                        "marks_gain": "+0.5 to +1.0 Mark"
-                    },
-                    {
-                        "example_title": "National Population Policy (NPP) 2000 & Adolescent Education Programme (AEP)",
-                        "paragraph_target": _anchor_target_to_real_sheet("", "education curricula policy implementation"),
-                        "current_weakness": "Missed specific institutional policy frameworks anchoring school-level population education.",
-                        "recommended_insertion": "Anchor in **NPP 2000** and NCERT/MoE's **Adolescent Education Programme (AEP)** alongside **Mission Parivar Vikas** in high-fertility districts.",
-                        "marks_gain": "+0.5 to +1.0 Mark"
-                    }
-                ]
-            elif (any(k in q_low for k in ["oil reserves", "off-shore", "offshore", "on-shore", "onshore", "hydrocarbon reserves"]) or (any(k in q_low for k in ["oil", "petroleum", "hydrocarbon"]) and any(k in q_low for k in ["shelf", "basin", "geomorphic", "geographical"]))):
-                # Dynamically trace candidate's actual written sub-heading from step marking or booklet
-                cand_steps = [s for s in (data.get("sub_part_step_marking") or []) if isinstance(s, dict) and not any(k in str(s.get("step_label", "")).lower() for k in ["intro", "context", "conclusion"])]
-                dyn_heading = str(cand_steps[0].get("step_label", "")).strip() if cand_steps else ""
-                clean_dyn = re.sub(r'^(?:\d+[\.\)]\s*|part\s*[a-z0-9]\s*[-—:]\s*|मुख्य भाग\s*[-—:]\s*)+', '', dyn_heading, flags=re.I).strip()
-                target_str = f"Page 2 • Under your '{clean_dyn}' section" if clean_dyn else (ex_ins.get("paragraph_target") or "Page 2 • Body Section")
 
-                ca_va["current_examples"] = [
-                    {
-                        "example_title": "Deepwater Structural Trapping & Hydrocarbon Seals",
-                        "paragraph_target": target_str,
-                        "current_weakness": f"Under this section, points are descriptive without articulating the geomorphic trapping mechanism (anticlinal rollover / fault-seal) that preserves hydrocarbons.",
-                        "recommended_insertion": "Substantiate with geomorphic trapping mechanisms: in passive continental margins (e.g. Krishna-Godavari deepwater, Brazil's Campos Basin), rapid sedimentation triggers **growth-fault traps and salt diapirism**, sealing high-yield sub-salt hydrocarbon plays.",
-                        "marks_gain": "+0.5 to +1.0 Mark"
-                    }
-                ]
-            else:
-                ca_va["current_examples"] = [
-                    {
-                        "example_title": "Subject Contemporary Anchor",
-                        "paragraph_target": ex_ins.get("paragraph_target", "Page 2 • Body Section"),
-                        "current_weakness": "Lacked empirical and structural depth in this specific section.",
-                        "recommended_insertion": ex_ins.get("recommended_insertion") or "Substantiate with domain-specific case evidence directly answering the question directive.",
-                        "marks_gain": "+0.5 to +1.0 Mark"
-                    }
-                ]
+    if len(clean_cur_exs) > 0:
+        for ex in clean_cur_exs:
+            ex["paragraph_target"] = _anchor_target_to_real_sheet(ex.get("paragraph_target", ""), ex.get("recommended_insertion", ""))
+        ca_va["current_examples"] = clean_cur_exs
+    else:
+        dyn_res = _generate_dynamic_value_additions()
+        if dyn_res and isinstance(dyn_res.get("current_examples"), list) and len(dyn_res["current_examples"]) > 0:
+            dyn_exs = [ex for ex in dyn_res["current_examples"] if isinstance(ex, dict)]
+            for ex in dyn_exs:
+                ex["paragraph_target"] = _anchor_target_to_real_sheet(ex.get("paragraph_target", ""), ex.get("recommended_insertion", ""))
+            ca_va["current_examples"] = dyn_exs
+            if not ca_va.get("high_yield_data_reports") and isinstance(dyn_res.get("high_yield_data_reports"), list):
+                ca_va["high_yield_data_reports"] = dyn_res["high_yield_data_reports"]
+        else:
+            # Neutral sheet-anchored fallback (never inject unrelated hardcoded topics)
+            ca_va["current_examples"] = [
+                {
+                    "example_title": ex_ins.get("example_title") or "Question-Demand Empirical Anchor",
+                    "paragraph_target": _anchor_target_to_real_sheet(ex_ins.get("paragraph_target", ""), ex_ins.get("recommended_insertion", "")),
+                    "current_weakness": ex_ins.get("current_weakness") or "This section needs an empirical indicator, statutory reference, or contemporary illustration directly tied to the question demand.",
+                    "recommended_insertion": ex_ins.get("recommended_insertion") or "Substantiate this specific point with a verified government dataset, statutory provision, or contemporary case directly answering the question directive.",
+                    "marks_gain": "+0.5 to +1.0 Mark"
+                }
+            ]
 
     # Also check current_example_insertion
     if ex_ins and _is_item_already_written_by_student(ex_ins):
