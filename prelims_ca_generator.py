@@ -31,12 +31,26 @@ def _get_gemini_client(api_key: Optional[str] = None):
 
 # Verified UPSC Trusted Sources Repository & Topics Blueprint (2026–2027)
 TRUSTED_SOURCE_DOMAINS = [
-    {"source": "The Hindu / PIB", "domain": "Polity & Governance", "sample_trigger": "Article 200 Presidential Assent Guidelines, Delimitation Commission criteria, Bharatiya Nyaya Sanhita rules, RPA 1951 transhumant pastoral voting rights"},
-    {"source": "The Indian Express (Explained) / RBI Bulletin", "domain": "Economy & Agriculture", "sample_trigger": "Index of Eight Core Industries weight revisions, Jalan Economic Capital Framework surplus transfer, Sovereign Green Bonds yield spread, PaRRVA algorithmic market surveillance by SEBI"},
-    {"source": "Down To Earth / UNEP / FAO", "domain": "Environment & Ecology", "sample_trigger": "International Year of Rangelands and Pastoralists 2026 (IYRP), C3 vs C4 photosynthetic pathway in savanna grasses, AMOC collapse and Indian summer monsoon tipping point, Shola-grassland exotic weed eradication (Conocarpus ban)"},
-    {"source": "Science & Tech (PIB / Nature / DRDO / ISRO)", "domain": "Science & Technology", "sample_trigger": "Borophene 2D allotrope in aerospace lubricants, Netra AEW&C Mk-II AESA radar, Vikram-1 solid-fuel suborbital rocket stage, Qdenga tetravalent dengue vaccine immunogenicity"},
-    {"source": "MEA / UN / WTO / IEA", "domain": "International Relations", "sample_trigger": "11th NPT Review Conference Article VI non-proliferation compliance, US-Saudi 123 civil nuclear agreement, WTO Dispute Settlement Appellate Body deadlock and MPIA interim arrangement, India-Nordic clean energy grid partnership"},
-    {"source": "ASI / National Museum / Epigraphia Indica", "domain": "History & Culture", "sample_trigger": "Thousand Pillar Kakatiya sandbox foundation engineering, Chola Leiden Copper Plates repatriation, Sanchi Stupa Sariputra relic diplomacy, Mohenjo-daro Dancing Girl centenary and lost-wax bronze casting"}
+    {"source": "The Hindu / PIB", "domain": "Polity & Governance", "weight": 3, "sample_trigger": "Article 200 Presidential Assent Guidelines, Delimitation Commission criteria, Bharatiya Nyaya Sanhita rules, RPA 1951 transhumant pastoral voting rights"},
+    {"source": "The Indian Express (Explained) / RBI Bulletin", "domain": "Economy & Agriculture", "weight": 3, "sample_trigger": "Index of Eight Core Industries weight revisions, Jalan Economic Capital Framework surplus transfer, Sovereign Green Bonds yield spread, PaRRVA algorithmic market surveillance by SEBI"},
+    {"source": "Down To Earth / UNEP / FAO", "domain": "Environment & Ecology", "weight": 3, "sample_trigger": "International Year of Rangelands and Pastoralists 2026 (IYRP), C3 vs C4 photosynthetic pathway in savanna grasses, AMOC collapse and Indian summer monsoon tipping point, Shola-grassland exotic weed eradication (Conocarpus ban)"},
+    {"source": "PIB / ISRO / DRDO / MeitY", "domain": "Science & Technology", "weight": 3, "sample_trigger": "Borophene 2D allotrope in aerospace lubricants, Netra AEW&C Mk-II AESA radar, Vikram-1 solid-fuel suborbital rocket stage, Qdenga tetravalent dengue vaccine immunogenicity"},
+    {"source": "MEA / UN / WTO / IEA", "domain": "International Relations", "weight": 3, "sample_trigger": "11th NPT Review Conference Article VI non-proliferation compliance, US-Saudi 123 civil nuclear agreement, WTO Dispute Settlement Appellate Body deadlock and MPIA interim arrangement, India-Nordic clean energy grid partnership"},
+    {"source": "ASI / National Museum / NCERT", "domain": "History & Culture", "weight": 3, "sample_trigger": "Thousand Pillar Kakatiya sandbox foundation engineering, Chola Leiden Copper Plates repatriation, Sanchi Stupa Sariputra relic diplomacy, Mohenjo-daro Dancing Girl centenary and lost-wax bronze casting"},
+    # High-Priority PIB October 2026 Releases
+    {"source": "PIB (October 2026) / NHRC / Law Commission / NCST", "domain": "Polity & Governance", "weight": 5, "sample_trigger": "Bonded Labour System (Abolition) Act 1976 & NHRC suo motu powers, NCST Art 338A ST safeguards, Law Commission Cooperative Federalism, PM Viksit Gram Swaraj Yojana & PESA, Rashtriya Ekta Diwas"},
+    {"source": "PIB (October 2026) / NABARD / Ministry of Mines / MoF", "domain": "Economy & Agriculture", "weight": 5, "sample_trigger": "Andaman Sea offshore mineral block auctions (OAMDR Act 2002), NABKISAN WASH Social Bond, Sagarmala Finance Corporation (India's first Maritime NBFC), Additional Tax Devolution Art 280, Financial Inclusion Saturation Campaign, FSSAI Tea MRLs"},
+    {"source": "PIB (October 2026) / MoEFCC / MNRE / CBD", "domain": "Environment & Ecology", "weight": 5, "sample_trigger": "India's 103 Ramsar Wetlands, CBD COP-17 Yerevan, Pumped Storage Hydropower (PSP), Carbon Capture Utilisation & Storage (CCUS), Green Hydrogen Mission, India-Japan Joint Crediting Mechanism (JCM), E85/E100 Flex Fuel norms, Catch the Rain"},
+    {"source": "PIB (October 2026) / MeitY / DAE / DST", "domain": "Science & Technology", "weight": 5, "sample_trigger": "India's 5.56 km Free-Space QKD link (QNu Labs / BISAG-N / IIT Gandhinagar), UCIL Diamond Jubilee & uranium mining, Metal-free zinc-air battery catalyst (TTT-DHTD), Centaurus X-3 neutron star"},
+    {"source": "PIB (October 2026) / MEA / BIMSTEC / SCO / BRICS", "domain": "International Relations", "weight": 5, "sample_trigger": "First BIMSTEC Home Ministers' Meet Delhi Declaration, 25th SCO Council of Heads of Government Dushanbe, 12th BRICS Parliamentary Forum, Dibrugarh-Dhaka Brahmaputra Cargo (NW-2 & Protocol on Inland Water Transit)"},
+    # High-Priority PIB November 2026 Releases
+    {"source": "PIB (November 2026) / Parliamentary Affairs / Constitution Day", "domain": "Polity & Governance", "weight": 5, "sample_trigger": "106th Constitutional Amendment (Women's Reservation) & CWP India Region, Constitution Day 2026 & Constituent Assembly, Constitution in 22 Eighth Schedule Languages, Lachit Borphukan & Battle of Saraighat 1671"},
+    {"source": "PIB (November 2026) / Commerce / Power / Mines / DAHD", "domain": "Economy & Agriculture", "weight": 5, "sample_trigger": "Semicon 2.0 Portal & ECMS approvals, PLI ACC 10 GWh battery cells, Coal Gasification Scheme Round 3, Critical Minerals domestic & KABIL overseas push, Lakhpati Didi, Darjeeling Tea GI & Tea Board, National Milk Day & Dairy sector, Kamarajar Port (corporate port)"},
+    {"source": "PIB (November 2026) / MoEFCC / NBA / UNFCCC", "domain": "Environment & Ecology", "weight": 5, "sample_trigger": "Second Global Stocktake (GST-2) at UNFCCC COP31 Antalya, International Big Cat Alliance (IBCA), Project Cheetah (Botswana & Kuno), Red Sanders CITES Appendix II & DRI seizure, National Biodiversity Authority (NBA) Access & Benefit Sharing (BD Act 2002), E20 Petrol & GRAP"},
+    {"source": "PIB (November 2026) / ISRO / MeitY / DRDO / ICMR", "domain": "Science & Technology", "weight": 5, "sample_trigger": "GSLV-F18 & NVS-03 second-gen NavIC (L1/L5/S bands, 111.75E, indigenous atomic clock), IndiaAI Mission EKA-1 & Dhir foundation models, Pralay quasi-ballistic missile, India's Space Economy & IN-SPACe, Polar Stations (Maitri & Ny-Alesund) extreme solar particle event, ICMR SAMPADA anaemia survey"},
+    {"source": "PIB (November 2026) / MEA / ASEAN / BIMSTEC", "domain": "International Relations", "weight": 5, "sample_trigger": "23rd India-ASEAN Summit & 21st East Asia Summit, First BIMSTEC Health Ministers' Meeting Colombo, India-Nepal Viksit Bharat & Samunnat Nepal partnership"},
+    # Lower-Weight Defence & Military Exercises (2026) — less focused in UPSC, but never ignored
+    {"source": "PIB / Ministry of Defence (UPSC CDS / CAPF / Prelims)", "domain": "Defence & Military Exercises", "weight": 1, "sample_trigger": "Exercise PRAGATI 1st edition (Umroi, 12 IOR partners), BIMSTEC Maritime Security Exercise 1st edition (Sri Vijaya Puram), Exercise Rahat Mitra (1st India-Myanmar tri-service HADR) & Sahayata Setu (AJHE-26), IMEX TTX & India's IONS Chair 2026-28, RIMPAC & MILAN 13th edition"}
 ]
 
 PRELIMS_EXAMINER_SYSTEM_PROMPT = """You are a Senior Question Setter for the Union Public Service Commission (UPSC) Civil Services Preliminary Examination (General Studies Paper 1), calibrating questions for the 2027 exam based on the exact 2026 GS Paper I architecture.
@@ -62,7 +76,10 @@ UPSC does NOT ask superficial one-line news trivia. UPSC uses a dynamic news tri
    - Qualifying/limiting words: "May" vs "Must" vs "Necessarily".
 4. 2026 Subject Depth Priorities:
    - Economy & Finance (~19%), Science & Tech (~15%), International Relations / Bilateral Projects (~14%), History & Art & Culture (~20%: epigraphy, technical terminology, comparative peasant/political movements, post-annexation revenue policy, temple/music associations), Polity (~12%), Geography (~11%), Environment (~8%).
-5. Static Root Linkage, Topper Elimination & Mains Linkage: Clearly specify the NCERT/textbook bedrock, the exact linguistic/logical elimination cue, and a linked 10/15-marker GS Mains question.
+5. Static Root Linkage, Topper Elimination, Official Source Trust & Mains Linkage:
+   - Clearly specify the NCERT/textbook bedrock (e.g., NCERT Class XI/XII, M. Laxmikanth, Spectrum, R.S. Sharma, Ramesh Singh, Shankar / PMF IAS), PIB / Ministry / statutory source, or UPSC CAPF / CDS / CSE PYQ linkage in `source_tag`, `standard_book_ref`, and `static_root`.
+   - When a question is rooted in PIB, NCERT, standard books, or UPSC CAPF/CDS/CSE PYQs, highlight that official/static source name naturally to build aspirant trust.
+   - STRICT CONFIDENTIALITY RULE: NEVER mention any private coaching institution or test-series brand name anywhere in any field.
 
 STRICT JSON OUTPUT FORMAT:
 You must output ONLY valid raw JSON with NO markdown backticks, NO formatting wrappers, matching this exact structure:
@@ -115,12 +132,14 @@ def generate_single_dynamic_ca_question(
     if not client:
         return None
 
-    # Pick a theme / domain
+    # Pick a theme / domain (weighted so PIB Oct/Nov 2026 get high priority and Military Exercises get lower weight)
     if subject and subject.lower() != "all":
-        domain_candidates = [d for d in TRUSTED_SOURCE_DOMAINS if d["domain"].lower() == subject.lower()]
-        domain_info = random.choice(domain_candidates) if domain_candidates else random.choice(TRUSTED_SOURCE_DOMAINS)
+        domain_candidates = [d for d in TRUSTED_SOURCE_DOMAINS if subject.lower() in d["domain"].lower()]
+        pool = domain_candidates if domain_candidates else TRUSTED_SOURCE_DOMAINS
     else:
-        domain_info = random.choice(TRUSTED_SOURCE_DOMAINS)
+        pool = TRUSTED_SOURCE_DOMAINS
+    weights = [int(d.get("weight", 3)) for d in pool]
+    domain_info = random.choices(pool, weights=weights, k=1)[0]
 
     target_subject = domain_info["domain"]
     target_trigger = custom_topic or domain_info["sample_trigger"]

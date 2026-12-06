@@ -4865,7 +4865,7 @@
     try {
       const [resPyqs, resCa, resOther, resAi] = await Promise.all([
         fetch('/static/data/prelims_pyqs.json?v=1795622969418'),
-        fetch('/static/data/current_affairs_pyqs.json?v=1796195102916'),
+        fetch('/static/data/current_affairs_pyqs.json?v=20261206'),
         fetch('/static/data/upsc_other_exams_pyqs.json?v=20261123v2'),
         fetch('/static/data/ai_mock_questions_2026.json?v=20261123v2')
       ]);
@@ -7904,7 +7904,7 @@ function renderPlayerDistractorDeepDive(q) {
       title: 'January 2026 Comprehensive Dossier',
       leadTheme: 'Grasslands C3/C4 & BBNJ Treaty',
       topics: ['Grasslands IYRP 2026 (C3 vs C4)', 'BBNJ High Seas Treaty', 'PESA Rules (Jharkhand)', 'NATGRID GANDIVA AI', 'Sakhya Sagar & Madhav NP', 'Mpemba Effect', 'Bio-Bitumen & Lignin', 'Bharat 6G Terahertz', 'Sovereign Green Bonds', 'PVTGs Criteria', 'Indian Star Tortoise (CITES I)', 'National Quantum Mission', 'Deep Sea Mining (ISA)', 'EU Deforestation Reg (EUDR)'],
-      source: 'InsightsIAS Jan 2026 / PIB / FAO'
+      source: 'PIB / FAO / NCERT'
     },
     {
       month: 'February 2026',
@@ -7913,7 +7913,7 @@ function renderPlayerDistractorDeepDive(q) {
       title: 'February 2026 Comprehensive Dossier',
       leadTheme: '16th Finance Commission & Deepfakes IT Rules',
       topics: ['16th FC Terms of Reference (Art 280)', 'IT Rules 2026 (Deepfakes & Safe Harbor Sec 79)', 'Denotified Tribes & Criminal Tribes Act 1871', 'Battle of Serengsia 1837 (Ho Rebellion)', 'CPI Base Year 2024=100 & Engel\'s Law', 'GDP Base 2022-23 (MCA-21)', 'Project Vault (RBI Post-Quantum)', 'Sawalkot RoR (Chenab River)', 'Graphene Desalination Membranes', 'Great Nicobar Galathea Bay Port', 'Primary Deficit Dynamics', 'Antarctic Treaty Madrid Protocol', 'Rare Earth Permanent Magnets (NdFeB)', 'ONDC Beckn Protocol', 'Hanle Dark Sky Reserve'],
-      source: 'InsightsIAS Feb 2026 / MoF / RBI'
+      source: 'PIB / MoF / RBI Bulletin'
     },
     {
       month: 'March 2026',
@@ -7922,7 +7922,7 @@ function renderPlayerDistractorDeepDive(q) {
       title: 'March 2026 Comprehensive Dossier',
       leadTheme: 'Solid Waste 2026 & Kunming-Montreal Target 3',
       topics: ['Solid Waste Rules 2026 (4-Stream)', 'Kunming-Montreal GBF (30x30 / OECMs)', 'Steppe Eagle CMS COP15', 'OPU-IVF-ET Bovine Genomics', 'e-Sankhyiki Portal (MoSPI)', 'WTO MC14 (Fisheries & Food Stockholding)', 'Solar Radiation Management (SRM / SAI)', 'Battery Waste EPR Recycled Mandates', 'Art 262 Inter-State River Disputes', 'EU CBAM Scope & Non-Discrimination', 'Unified Lending Interface (ULI)', 'Ocean Anoxic Events & Black Shales', 'Art 355 & CAPF Powers', 'CAR-T Cell NexCAR19', 'Sendai Framework & CDRI'],
-      source: 'InsightsIAS Mar 2026 / MoEFCC / CBD'
+      source: 'PIB / MoEFCC / CBD'
     },
     {
       month: 'April 2026',
@@ -7931,7 +7931,7 @@ function renderPlayerDistractorDeepDive(q) {
       title: 'April 2026 Comprehensive Dossier',
       leadTheme: '131st Amendment Delimitation & 500 Yrs Panipat',
       topics: ['131st Amendment (Delimitation Freeze & Art 334A)', 'ECI Art 324 Superintendence vs Art 311', '500 Yrs First Battle of Panipat (Tulughma & Araba)', 'Amaravati Stupa & Satavahanas', 'Elephanta Island 1,500-Yr Stepped Reservoir', 'Lanjia Saora Idital Murals (GI Tag)', 'Adi Shankaracharya & Amnaya Peethas', 'Kelvin Waves & El Niño Teleconnections', '3D Glass Semiconductor Substrates', 'Prototype Fast Breeder Reactor (PFBR Kalpakkam)', 'Nagoya Protocol IRCCs', 'Strait of Malacca & Indo-Pacific Chokepoints', 'Mount Semeru & Sunda Arc', 'Litani River & UNSCR 1701', 'Colorado River Basin Aridification'],
-      source: 'InsightsIAS Apr 2026 / Gazette / ASI'
+      source: 'PIB / Official Gazette / ASI'
     },
     {
       month: 'May 2026',
@@ -7940,7 +7940,7 @@ function renderPlayerDistractorDeepDive(q) {
       title: 'May 2026 Comprehensive Dossier',
       leadTheme: 'Orbital Data Centres, Gaganyaan ECLSS, GLP-1 & Post-Quantum Cryptography',
       topics: ['Orbital Edge AI (Pathfinder Satellite)', 'Gaganyaan ECLSS (LiOH Scrubbing & Microgravity Fire)', 'Mission Drishti OptoSAR (GalaxEye & NSIL)', 'WASP-94A b & Hot Jupiter Transit Spectroscopy', 'Co-Orbital ASAT Satellites & Space Cybersecurity', 'Chandrayaan-2 DFSAR Lunar South Pole Ice', 'GRAPES-3 Muon Detector (Ooty)', 'GLP-1 Incretin Receptor Agonists (Berobenatide)', 'Biopharma SHAKTI Scheme (Biologics & Biosimilars)', 'Cancer Nanomedicine (Mesoporous Silica & MUC1 Aptamers)', 'Semiconductor Memflation (HBM & TSVs)', 'Post-Quantum Cryptography (PQC & HNDL Threat)', 'Radiation Glitch & Quasiparticle Poisoning in Qubits', 'SACHET Disaster Alerting & Cell Broadcast System', 'Coastal Atmospheric Research Testbed (C-ART)', 'Nuclear Pyroprocessing (Molten Chloride Salts)', 'CLEAR Multiplexed Spatial Proteomics', 'Blue Micromoon & Lunar Eclipses', 'Thousand Pillar Sandbox Foundation', 'AMOC Collapse & Global Monsoon Impacts'],
-      source: 'Decode Civils May-June 2026 S&T & Polity / PIB / ISRO'
+      source: 'PIB / ISRO / MeitY'
     },
     {
       month: 'June 2026',
@@ -7949,7 +7949,7 @@ function renderPlayerDistractorDeepDive(q) {
       title: 'June 2026 Comprehensive Dossier',
       leadTheme: 'FATF Vice-Presidency, Project Kusha, Biochar Carbon Credits & Smart Agri',
       topics: ['FATF Vice-Presidency (2026-27 AML/CFT)', 'Operation RAGEPILL & Captagon Synthetic Drug', 'Phase-II Ballistic Missile Defence & NASM-MR', 'Akashteer Automated Air Defence System (BEL)', 'Quadrangular Security Grid (Territorial Borders)', 'Land Ports Authority (LPAI) & VINIMAY Portal', 'CAPF General Administration Act 2026 & IPS Deputation', 'Fibre-Optic Guided FPV Drones (Anti-Jamming)', 'Project Kusha Long-Range Air Defence (Mission Sudarshan Chakra)', 'Netra AEW&C AESA Radar (DRDO CABS)', 'Fertilizer Trap & Nutrient-Based Subsidy (NBS)', 'Biochar Pyrolysis & VM0042 Carbon Removal Credits', 'Mission for Cotton Productivity (HDPS & Kasturi Cotton)', 'Paraquat Herbicide Ban & Rotterdam Convention', 'Tezpur Litchi GI Export (APEDA)', 'NMSA Rainfed Area Development & Soil Health Card', 'Smart Seed Coating Technology (ICAR-IIOR)', 'Smart Warehousing System (AI/IoT in CWC/FCI)', 'Cold Water Fisheries (Rainbow Trout & Golden Mahseer)', 'Soil Drought Stress & Antimicrobial Resistance (ABR)', 'Great Nicobar Project & Galathea Bay Turtles'],
-      source: 'Decode Civils May-June 2026 Security & Agriculture / MHA / ICAR'
+      source: 'PIB / MHA / ICAR'
     },
     {
       month: 'July 2026',
@@ -7958,7 +7958,7 @@ function renderPlayerDistractorDeepDive(q) {
       title: 'July 2026 Comprehensive Dossier',
       leadTheme: 'Decolonization Heritage, Vikram-1 & 8 Core Index',
       topics: ['Patrice Lumumba Congo Crisis & Indian UN Peacekeepers', 'India-UK CETA Double Contribution Convention', 'US-Saudi 123 Agreement & Non-Proliferation', 'Index of Services Production (ISP / GST Data)', 'Nifty500 Ahimsa Ethical Index', 'Index of Eight Core Industries Weightages', 'Vikram-1 Rocket (Skyroot Aerospace)', 'eVTOL e200X Urban Air Mobility', 'Qdenga Tetravalent Dengue Vaccine', 'Borophene 2D Allotrope Solid Lubricant', 'Puga Valley Geothermal Power Project (Ladakh)', 'Borjuli Wetland Wild Rice Progenitor', 'Teesta River Tso Lhamo Hydrology', 'Kamarajar Port Landlord Port Model', 'Karlapat Bauxite & Khondalite Topography'],
-      source: 'InsightsIAS Jul 2026 / MoSPI / DGCA / IN-SPACe'
+      source: 'PIB / MoSPI / DGCA / IN-SPACe'
     }
   ,
     {
@@ -7968,7 +7968,7 @@ function renderPlayerDistractorDeepDive(q) {
       title: 'August 2026 Comprehensive Dossier',
       leadTheme: 'MMDR Sec 9D, Samudra Manthan, Glaw Lake Ramsar & NTC',
       topics: ['MMDR Act 2026 (Section 9D vs MADA v. SAIL)', 'Samudra Manthan Offshore Hydrocarbon Scheme', 'Glaw Lake 101st Ramsar & Kamlang TR', 'National Tribunals Commission (NTC)', 'NCDC Amendment Act 2026', 'Zonal Councils & Sec 51 HC Benches', 'SC Judges Strength (Art 124)', 'Registration of Births/Deaths (Concurrent Entry 30)', 'RTI Public Authority Sec 2(h) (NSE Case)', 'MSMED Sec 19 & TReDS Mandate', 'PPVFR Sec 39(1)(iv) Farmers Rights', 'Mecca Joint Defence Agreement (MJDA)', 'Ganges Water Treaty 1996 (Farakka Expiry)', 'Schengen vs EU (Ireland & Cyprus)', 'Ganga Active Floodplain vs Regulated Zone', 'Tamirabharani Legal Personhood', 'SDRF Heatwaves & Lightning Calamities', 'Nancy Grace Roman Space Telescope', 'Vacuum Birefringence & Magnetars', 'Rotating Detonation Engines (RDE)', 'Draft SHANTI Nuclear Liability Rules', 'VIHAAN 64-bit RISC-V Chip'],
-      source: 'Sarrthi IAS Aug 2026 / PIB / MoEFCC / SC Judgments'
+      source: 'PIB / MoEFCC / SC Judgments'
     },
     {
       month: 'September 2026',
@@ -7977,7 +7977,7 @@ function renderPlayerDistractorDeepDive(q) {
       title: 'September 2026 Comprehensive Dossier',
       leadTheme: 'FCRA Bill 2026, FIT 10-Yr Review, Totalisers & Western DFC',
       topics: ['FCRA Amendment Bill 2026 (Designated Authority)', 'Census Towns Criteria vs Statutory Towns', 'FSSAI FoPL Warning Hexagon & INR Stars', 'EVM Totalisers (Rule 59A Conduct of Elections)', 'RUPPs Delisting vs Deregistration (Sec 29A RPA)', 'High Court Language (Art 348 vs Sec 7 OLA)', 'CBI General Consent (Sec 6 DSPE Act)', 'Flexible Inflation Targeting 10-Yr (Sec 45ZA RBI Act)', 'RBI USD/INR Buy/Sell Forex Swaps & Trilemma', 'Inverted Yield Curve & Fisher Effect', 'Western Dedicated Freight Corridor (Dadri-JNPT)', 'Consumer Protection Dark Patterns (CCPA)', 'Bhu-Aadhaar ULPIN (DILRMP 3.0)', 'Mega Ports (Major Port Authorities Act 2021)', '18th BRICS Summit & Diriyah Principles', 'Equal Earth Cartographic Projection', 'EOS-05 Geostationary Earth Observation', 'AstroRad Stem-Cell Radiation Shielding Vest', 'Quantum Decoherence & Cryogenics (Zero-mK India)', 'UK & EU CBAM Carbon Border Tax', '1.5°C Climate Overshoot & Tipping Points', 'Soft Coral Slumping vs Bleaching', 'UNESCO World Heritage Tentative List (Bagh, Udaigiri, Ginnorgarh)', 'Poompuhar Underwater Archaeology (Silappadikaram)', 'Outer Space Treaty 1967 & Kinetic ASAT Loophole'],
-      source: 'Sarrthi IAS Sep 2026 / UNEP / RBI Bulletin / PIB'
+      source: 'PIB / UNEP / RBI Bulletin'
     },
     {
       month: 'October 2026',
@@ -7986,7 +7986,16 @@ function renderPlayerDistractorDeepDive(q) {
       title: 'October 2026 Comprehensive Dossier',
       leadTheme: 'Sukhna & Sauj Jheel Ramsar & BNSS 163',
       topics: ['Sukhna Lake & Sauj Jheel (102nd & 103rd Ramsar)', 'Buxa Tiger Reserve Reintroduction', 'Kallakkadal Swell Surge Waves (INCOIS)', 'Himalayan Tahr Hoof Adaptations', 'Sarus Crane Non-Migratory Ecology', 'Black Sea Anoxic Deep Meromictic Basin', 'Caspian Sea Volga Drainage & Littorals', 'Dakhla Oasis Nubian Sandstone Aquifer', 'Section 163 BNSS (CrPC 144 Evolution)', 'Supreme Court Collegium Three Judges Cases', 'SIOFA Southern Indian Ocean Fisheries', 'Eight Core Industries Index Weightages', 'Quantum Key Distribution (QKD) Free-Space', 'UN Declaration on Sea Level Rise & UNCLOS Baselines', 'Kufri Jamunia Anthocyanin Potato'],
-      source: 'InsightsIAS Oct 2026 / UNCLOS / NTCA / INCOIS / CPRI'
+      source: 'PIB (Oct 2026) / UNCLOS / NTCA / INCOIS / CPRI'
+    },
+    {
+      month: 'November 2026',
+      icon: '🏛️',
+      color: 'emerald',
+      title: 'November 2026 PIB & Policy Dossier',
+      leadTheme: 'NVS-03 NavIC, IndiaAI, COP31 GST-2 & 106th CAA',
+      topics: ['NVS-03 / GSLV-F18 NavIC', 'IndiaAI EKA-1 & Dhīr', 'Pralay Quasi-Ballistic Missile', 'Semicon 2.0 & ECMS', 'E20 Ethanol Standards', 'Coal Gasification Round 3', 'Red Sanders CITES II', 'COP31 Second Global Stocktake', 'IBCA & Project Cheetah', 'NBA Access & Benefit Sharing', '106th CAA Women Reservation', 'Constitution in 22 Languages', 'Lachit Borphukan (Saraighat)', 'Critical Minerals & KABIL', '23rd India–ASEAN & EAS', 'ICMR SAMPADA & Lakhpati Didi'],
+      source: 'PIB (Nov 2026) / ISRO / MoEFCC / MEA / NCERT'
     }
   ];
 
@@ -7998,10 +8007,11 @@ function renderPlayerDistractorDeepDive(q) {
     var totalCaCount = caQuestions.length || 370;
 
     // Dynamically update header badges and labels
+    var dossierCount = MONTHLY_DOSSIERS_METADATA.length;
     var badge = document.getElementById('caArenaHeaderBadge');
-    if (badge) badge.textContent = '10 Monthly Dossiers • ' + totalCaCount + ' Qs';
+    if (badge) badge.textContent = dossierCount + ' Monthly Dossiers • ' + totalCaCount + ' Qs';
     var subtext = document.getElementById('caDossiersCountSubtext');
-    if (subtext) subtext.textContent = '10 Comprehensive Dossiers (' + totalCaCount + ' Authentic Questions)';
+    if (subtext) subtext.textContent = dossierCount + ' Comprehensive Dossiers (' + totalCaCount + ' Authentic Questions)';
     var allBtn = document.getElementById('caMonthPillAll');
     if (allBtn) allBtn.textContent = 'All Months (' + totalCaCount + ' Qs)';
 
@@ -8272,7 +8282,7 @@ function renderPlayerDistractorDeepDive(q) {
   async function ensureCaQuestionsLoaded() {
     if (STATE.ca_pyqs && STATE.ca_pyqs.length > 0) return STATE.ca_pyqs;
     try {
-      const res = await fetch('/static/data/current_affairs_pyqs.json?v=1796195102916');
+      const res = await fetch('/static/data/current_affairs_pyqs.json?v=20261206');
       if (res.ok) {
         STATE.ca_pyqs = await res.json();
         if (!STATE.pyqMap) STATE.pyqMap = {};
