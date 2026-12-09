@@ -1686,12 +1686,27 @@
             </div>
           </div>
 
-          <!-- Real-Time Search Bar -->
-          <div class="relative w-full">
-            <input id="vaultSearchInput" type="text" placeholder="Search by topic, keyword, act, committee, article, or question text (e.g. Monetary Policy, Preamble, Teesta, SMR, CRISPR)..." class="light-input w-full pl-5 pr-12 py-3.5 rounded-2xl bg-slate-950 border border-slate-800 text-slate-100 text-xs sm:text-sm font-semibold placeholder-slate-400 shadow-inner focus:outline-none focus:border-amber-500">
-            <button id="clearVaultSearchBtn" type="button" class="hidden absolute right-3 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer text-xs" title="Clear Search">
-              ✕
-            </button>
+          <!-- Real-Time Smart Search Bar -->
+          <div class="flex flex-col gap-2 w-full">
+            <div class="relative w-full">
+              <input id="vaultSearchInput" type="text" placeholder="Search by topic, keyword, act, committee, article, or question text (e.g. Parliament, Monetary Policy, Preamble, Teesta, CRISPR)..." class="light-input w-full pl-5 pr-12 py-3.5 rounded-2xl bg-slate-950 border border-slate-800 text-slate-100 text-xs sm:text-sm font-semibold placeholder-slate-400 shadow-inner focus:outline-none focus:border-amber-500">
+              <button id="clearVaultSearchBtn" type="button" class="hidden absolute right-3 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer text-xs" title="Clear Search">
+                ✕
+              </button>
+            </div>
+            <!-- Smart Search Scope + Typo "Did you mean?" Suggestions -->
+            <div class="flex items-center justify-between gap-2 flex-wrap text-[11px]">
+              <div id="vaultSearchSuggestions" class="hidden flex items-center gap-1.5 flex-wrap text-amber-400"></div>
+              <div class="flex items-center gap-1.5 ml-auto">
+                <span class="text-[10px] text-slate-400 font-mono">Search Precision:</span>
+                <button type="button" id="vaultScopeSmartBtn" onclick="window.setVaultSearchScope('smart')" class="px-2.5 py-0.5 rounded-lg bg-amber-500 text-slate-950 font-bold text-[10px] cursor-pointer transition" title="Prioritizes core topic &amp; question matches first, then shows option mentions below">
+                  🎯 Topic-First (Ranked)
+                </button>
+                <button type="button" id="vaultScopeStrictBtn" onclick="window.setVaultSearchScope('topic_only')" class="px-2.5 py-0.5 rounded-lg bg-slate-800 text-slate-300 hover:text-white font-semibold text-[10px] cursor-pointer transition" title="Shows ONLY questions whose core topic or question stem matches (excludes option-only mentions)">
+                  🔒 Core Topic Only
+                </button>
+              </div>
+            </div>
           </div>
 
           <!-- Separate Mode Switcher (Subject-Wise vs Year-Wise vs Monthly CA) -->
@@ -2952,7 +2967,7 @@
   </div>
 
   <!-- Scripts -->
-  <script src="/static/prelims.js?v=20261209d"></script>
+  <script src="/static/prelims.js?v=20261209e"></script>
 
   <!-- ====================================================
        DYNAMIC REVERSE-OSMOSIS CURRENT AFFAIRS GENERATOR MODAL (Phase 5)
@@ -3499,7 +3514,7 @@
             </span>
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2" id="aiMockScopeSelector">
-              <label class="p-3 rounded-2xl border-2 border-purple-500 bg-purple-500/15 flex items-center justify-between cursor-pointer transition group" onclick="window.onAiMockScopeChange('full')">
+              <label class="p-3 rounded-2xl border border-slate-800 bg-slate-950 flex items-center justify-between cursor-pointer transition hover:border-purple-500 has-[:checked]:border-2 has-[:checked]:border-purple-500 has-[:checked]:bg-purple-500/15 group" onclick="window.onAiMockScopeChange('full')">
                 <div class="flex flex-col">
                   <span class="text-xs font-bold text-white group-hover:text-purple-300">🏆 Full Paper (100 Qs)</span>
                   <span class="text-[10px] text-slate-400">All 6 core pillars</span>
@@ -3507,7 +3522,7 @@
                 <input type="radio" name="aiMockScope" value="full" checked class="accent-purple-500">
               </label>
 
-              <label class="p-3 rounded-2xl border border-slate-800 bg-slate-950 flex items-center justify-between cursor-pointer transition hover:border-purple-500 group" onclick="window.onAiMockScopeChange('sectional')">
+              <label class="p-3 rounded-2xl border border-slate-800 bg-slate-950 flex items-center justify-between cursor-pointer transition hover:border-purple-500 has-[:checked]:border-2 has-[:checked]:border-purple-500 has-[:checked]:bg-purple-500/15 group" onclick="window.onAiMockScopeChange('sectional')">
                 <div class="flex flex-col">
                   <span class="text-xs font-bold text-white group-hover:text-purple-300">⚡ Sectional Subjects</span>
                   <span class="text-[10px] text-slate-400">Custom subject mix</span>
@@ -3515,7 +3530,7 @@
                 <input type="radio" name="aiMockScope" value="sectional" class="accent-purple-500">
               </label>
 
-              <label class="p-3 rounded-2xl border border-slate-800 bg-slate-950 flex items-center justify-between cursor-pointer transition hover:border-purple-500 group" onclick="window.onAiMockScopeChange('topic')">
+              <label class="p-3 rounded-2xl border border-slate-800 bg-slate-950 flex items-center justify-between cursor-pointer transition hover:border-purple-500 has-[:checked]:border-2 has-[:checked]:border-purple-500 has-[:checked]:bg-purple-500/15 group" onclick="window.onAiMockScopeChange('topic')">
                 <div class="flex flex-col">
                   <span class="text-xs font-bold text-white group-hover:text-purple-300">🔍 Topic Drill</span>
                   <span class="text-[10px] text-slate-400">Specific micro-themes</span>
@@ -3601,23 +3616,23 @@
               <span class="text-[10px] font-mono text-emerald-400 font-bold">PIB &amp; Monthly Dossiers</span>
             </div>
 
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-              <label class="p-2.5 rounded-xl border border-slate-800 bg-slate-950 flex items-center justify-between cursor-pointer hover:border-purple-500 has-[:checked]:border-purple-500 has-[:checked]:bg-purple-500/15">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs" id="aiMockCaBlendSelector">
+              <label class="p-2.5 rounded-xl border border-slate-800 bg-slate-950 flex items-center justify-between cursor-pointer hover:border-purple-500 has-[:checked]:border-2 has-[:checked]:border-purple-500 has-[:checked]:bg-purple-500/15">
                 <span class="text-xs font-bold text-slate-300">🚫 Pure Static (0% CA)</span>
                 <input type="radio" name="aiMockCaBlend" value="none" class="accent-purple-500 cursor-pointer" onchange="window.onAiMockCaBlendChange('none')">
               </label>
 
-              <label class="p-2.5 rounded-xl border-2 border-purple-500 bg-purple-500/15 flex items-center justify-between cursor-pointer hover:border-purple-500 has-[:checked]:border-purple-500 has-[:checked]:bg-purple-500/15">
+              <label class="p-2.5 rounded-xl border border-slate-800 bg-slate-950 flex items-center justify-between cursor-pointer hover:border-purple-500 has-[:checked]:border-2 has-[:checked]:border-purple-500 has-[:checked]:bg-purple-500/15">
                 <span class="text-xs font-bold text-slate-200">⭐ 25% CA (Standard)</span>
                 <input type="radio" name="aiMockCaBlend" value="standard" checked class="accent-purple-500 cursor-pointer" onchange="window.onAiMockCaBlendChange('standard')">
               </label>
 
-              <label class="p-2.5 rounded-xl border border-slate-800 bg-slate-950 flex items-center justify-between cursor-pointer hover:border-purple-500 has-[:checked]:border-purple-500 has-[:checked]:bg-purple-500/15">
+              <label class="p-2.5 rounded-xl border border-slate-800 bg-slate-950 flex items-center justify-between cursor-pointer hover:border-purple-500 has-[:checked]:border-2 has-[:checked]:border-purple-500 has-[:checked]:bg-purple-500/15">
                 <span class="text-xs font-bold text-slate-300">📈 50% CA (Heavy)</span>
                 <input type="radio" name="aiMockCaBlend" value="heavy" class="accent-purple-500 cursor-pointer" onchange="window.onAiMockCaBlendChange('heavy')">
               </label>
 
-              <label class="p-2.5 rounded-xl border border-slate-800 bg-slate-950 flex items-center justify-between cursor-pointer hover:border-purple-500 has-[:checked]:border-purple-500 has-[:checked]:bg-purple-500/15">
+              <label class="p-2.5 rounded-xl border border-slate-800 bg-slate-950 flex items-center justify-between cursor-pointer hover:border-purple-500 has-[:checked]:border-2 has-[:checked]:border-purple-500 has-[:checked]:bg-purple-500/15">
                 <span class="text-xs font-bold text-slate-300">📰 100% Monthly CA</span>
                 <input type="radio" name="aiMockCaBlend" value="pure_ca" class="accent-purple-500 cursor-pointer" onchange="window.onAiMockCaBlendChange('pure_ca')">
               </label>

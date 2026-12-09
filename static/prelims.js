@@ -983,6 +983,218 @@
   // ==========================================================
   // TOPIC SEARCH & 16-YEAR PYQ MATRIX ENGINE
   // ==========================================================
+  const UPSC_SYNONYMS = {
+    'rbi': ['reserve bank', 'monetary policy', 'repo rate'],
+    'sc': ['supreme court'],
+    'hc': ['high court'],
+    'eci': ['election commission'],
+    'ec': ['election commission'],
+    'dpsp': ['directive principles'],
+    'fr': ['fundamental rights'],
+    'frbm': ['fiscal responsibility'],
+    'msp': ['minimum support price'],
+    'mpc': ['monetary policy committee'],
+    'gst': ['goods and services tax'],
+    'cag': ['comptroller and auditor general'],
+    'unclos': ['law of the sea', 'continental shelf', 'eez'],
+    'iucn': ['red list'],
+    'ramsar': ['wetland', 'wetlands'],
+    'parliament': ['parliamentary', 'lok sabha', 'rajya sabha', 'speaker', 'money bill', 'bicameral'],
+    'navic': ['irnss', 'nvs-03'],
+    'ibca': ['big cat'],
+    'pib': ['press information bureau'],
+    'niti': ['niti aayog'],
+    'fc': ['finance commission'],
+    'pm': ['prime minister']
+  };
+
+  let _upscVocabCache = null;
+  function getUpscVocab() {
+    if (_upscVocabCache) return _upscVocabCache;
+    const freq = {};
+    const pool = (STATE.pyqs || []).concat(STATE.ca_pyqs || []);
+    pool.forEach(function (q) {
+      const src = [q.sub_topic || '', q.subject || '', q.static_root || ''].join(' ');
+      const words = src.toLowerCase().match(/[a-z]{4,}/g) || [];
+      words.forEach(function (w) { freq[w] = (freq[w] || 0) + 2; });
+      const qWords = String(q.question_text || q.question || '').toLowerCase().match(/[a-z]{5,}/g) || [];
+      qWords.forEach(function (w) { freq[w] = (freq[w] || 0) + 1; });
+    });
+    Object.keys(UPSC_SYNONYMS).forEach(function (k) {
+      freq[k] = (freq[k] || 0) + 10;
+      UPSC_SYNONYMS[k].forEach(function (syn) {
+        (syn.match(/[a-z]{4,}/g) || []).forEach(function (w) { freq[w] = (freq[w] || 0) + 5; });
+      });
+    });
+    _upscVocabCache = Object.keys(freq).filter(function (w) { return freq[w] >= 2; }).sort(function (a, b) { return freq[b] - freq[a]; });
+    return _upscVocabCache;
+  }
+
+  function editDistance(a, b) {
+    if (a === b) return 0;
+    const al = a.length, bl = b.length;
+    if (Math.abs(al - bl) > 2) return 99;
+    const dp = Array.from({ length: al + 1 }, function (_, i) { return i; });
+    for (let j = 1; j <= bl; j++) {
+      let prev = dp[0];
+      dp[0] = j;
+      for (let i = 1; i <= al; i++) {
+        const tmp = dp[i];
+        dp[i] = (a[i - 1] === b[j - 1]) ? prev : 1 + Math.min(prev, dp[i], dp[i - 1]);
+        prev = tmp;
+      }
+    }
+    return dp[al];
+  }
+
+  function getUpscTypoSuggestions(rawQuery) {
+    const qLow = String(rawQuery || '').toLowerCase().trim();
+    if (!qLow || qLow.length < 3) return [];
+    const tokens = qLow.split(/\s+/).filter(function (t) { return t.length >= 4; });
+    if (!tokens.length) return [];
+    const vocab = getUpscVocab();
+    const vocabSet = new Set(vocab);
+    const suggestions = [];
+    tokens.forEach(function (tok) {
+      if (vocabSet.has(tok)) return;
+      const maxDist = tok.length >= 6 ? 2 : 1;
+      const matches = [];
+      for (let i = 0; i < vocab.length; i++) {
+        const v = vocab[i];
+        if (Math.abs(v.length - tok.length) > maxDist) continue;
+        const d = editDistance(tok, v);
+        if (d > 0 && d <= maxDist) {
+          matches.push({ word: v, dist: d });
+          if (matches.length >= 6) break;
+        }
+      }
+      matches.sort(function (x, y) { return x.dist - y.dist; });
+      matches.slice(0, 3).forEach(function (m) {
+        const replaced = qLow.replace(tok, m.word);
+        if (suggestions.indexOf(replaced) === -1) suggestions.push(replaced);
+      });
+    });
+    return suggestions.slice(0, 3);
+  }
+
+  function escapeRegex(s) {
+    return String(s || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  function smartUpscSearch(list, rawQuery, opts) {
+    const qRaw = String(rawQuery || '').trim();
+    if (!qRaw) return list;
+    const scope = (opts && opts.scope) || 'smart'; // 'smart' (topic-first ranked) or 'topic_only'
+    const qLow = qRaw.toLowerCase();
+    const words = qLow.split(/\s+/).filter(Boolean);
+
+    // Build phrase + synonym regexes
+    const primaryTerms = [qLow];
+    if (UPSC_SYNONYMS[qLow]) {
+      UPSC_SYNONYMS[qLow].forEach(function (s) { primaryTerms.push(s); });
+    }
+    const wordRegexes = words.map(function (w) {
+      return new RegExp('\\b' + escapeRegex(w), 'i');
+    });
+
+    const scored = [];
+    list.forEach(function (q) {
+      const topicBlob = ((q.sub_topic || '') + ' ' + (q.subject || '') + ' ' + (q.static_root || '')).toLowerCase();
+      const stemBlob = String(q.question_text || q.question || '').toLowerCase();
+      const optsBlob = (Array.isArray(q.options) ? q.options.join(' ') : '') + ' ' + (q.standard_book_ref || '').toLowerCase();
+      const expBlob = String(q.explanation || '').toLowerCase();
+
+      let score = 0;
+      let matchType = '';
+
+      // 1. Exact phrase / synonym in Core Topic
+      const phraseRe = new RegExp('\\b' + escapeRegex(qLow) + '\\b', 'i');
+      const hasTopicPhrase = primaryTerms.some(function (t) {
+        return new RegExp('\\b' + escapeRegex(t), 'i').test(topicBlob);
+      });
+      const hasTopicAllWords = words.length > 0 && wordRegexes.every(function (re) { return re.test(topicBlob); });
+
+      if (hasTopicPhrase || hasTopicAllWords) {
+        score += phraseRe.test(topicBlob) ? 140 : 110;
+        matchType = 'topic';
+      }
+
+      // 2. Question Stem match
+      const hasStemPhrase = primaryTerms.some(function (t) {
+        return new RegExp('\\b' + escapeRegex(t), 'i').test(stemBlob);
+      });
+      const hasStemAllWords = words.length > 0 && wordRegexes.every(function (re) { return re.test(stemBlob); });
+      if (hasStemPhrase || hasStemAllWords) {
+        score += phraseRe.test(stemBlob) ? 90 : 70;
+        if (!matchType) matchType = 'stem';
+      }
+
+      // 3. Cross-field (Topic + Stem combined contains all multi-word tokens)
+      if (score === 0 && words.length > 1) {
+        const combinedCore = topicBlob + ' ' + stemBlob;
+        if (wordRegexes.every(function (re) { return re.test(combinedCore); })) {
+          score += 55;
+          matchType = 'stem';
+        }
+      }
+
+      // 4. Options / Reference match (only if not strict topic_only)
+      if (scope !== 'topic_only') {
+        const hasOptsAll = words.length > 0 && wordRegexes.every(function (re) { return re.test(optsBlob); });
+        if (hasOptsAll) {
+          score += 18;
+          if (!matchType) matchType = 'option';
+        }
+        // 5. Explanation match
+        const hasExpAll = words.length > 0 && wordRegexes.every(function (re) { return re.test(expBlob); });
+        if (hasExpAll) {
+          score += 6;
+          if (!matchType) matchType = 'explanation';
+        }
+      }
+
+      if (score > 0) {
+        const clone = Object.assign({}, q);
+        clone._searchScore = score;
+        clone._searchMatchType = matchType;
+        scored.push(clone);
+      }
+    });
+
+    scored.sort(function (a, b) {
+      if (b._searchScore !== a._searchScore) return b._searchScore - a._searchScore;
+      return (b.year || 0) - (a.year || 0);
+    });
+    return scored;
+  }
+
+  window.setVaultSearchScope = function (scope) {
+    STATE.vaultSearchScope = scope === 'topic_only' ? 'topic_only' : 'smart';
+    const smartBtn = document.getElementById('vaultScopeSmartBtn');
+    const strictBtn = document.getElementById('vaultScopeStrictBtn');
+    if (smartBtn && strictBtn) {
+      if (STATE.vaultSearchScope === 'smart') {
+        smartBtn.className = 'px-2.5 py-0.5 rounded-lg bg-amber-500 text-slate-950 font-bold text-[10px] cursor-pointer transition';
+        strictBtn.className = 'px-2.5 py-0.5 rounded-lg bg-slate-800 text-slate-300 hover:text-white font-semibold text-[10px] cursor-pointer transition';
+      } else {
+        strictBtn.className = 'px-2.5 py-0.5 rounded-lg bg-amber-500 text-slate-950 font-bold text-[10px] cursor-pointer transition';
+        smartBtn.className = 'px-2.5 py-0.5 rounded-lg bg-slate-800 text-slate-300 hover:text-white font-semibold text-[10px] cursor-pointer transition';
+      }
+    }
+    STATE.vaultDisplayedCount = STATE.vaultPageSize;
+    renderPyqVault();
+  };
+
+  window.applyVaultSuggestion = function (term) {
+    const inp = document.getElementById('vaultSearchInput');
+    const clr = document.getElementById('clearVaultSearchBtn');
+    if (inp) inp.value = term;
+    if (clr) clr.classList.remove('hidden');
+    STATE.vaultSearchQuery = term;
+    STATE.vaultDisplayedCount = STATE.vaultPageSize;
+    renderPyqVault();
+  };
+
   function getFilteredMatrixQuestions() {
     let list = STATE.pyqs.slice();
 
@@ -1000,16 +1212,9 @@
       });
     }
 
-    // Filter by search query
+    // Filter by search query (Topic-First Ranked + Synonym-Aware)
     if (STATE.matrixSearchQuery && STATE.matrixSearchQuery.trim()) {
-      const qLower = STATE.matrixSearchQuery.toLowerCase().trim();
-      list = list.filter(function (q) {
-        const text = (q.question_text || '').toLowerCase();
-        const sub = (q.subject || '').toLowerCase();
-        const subTopic = (q.sub_topic || '').toLowerCase();
-        const exp = (q.explanation || '').toLowerCase();
-        return text.indexOf(qLower) !== -1 || sub.indexOf(qLower) !== -1 || subTopic.indexOf(qLower) !== -1 || exp.indexOf(qLower) !== -1;
-      });
+      list = smartUpscSearch(list, STATE.matrixSearchQuery, { scope: 'smart' });
     }
 
     return list;
@@ -1248,6 +1453,9 @@
   // AI Mock Scope Controller (Full Paper vs Sectional vs Topic)
   window.onAiMockScopeChange = function (scope) {
     mockConfigState.aiMockScope = scope;
+    document.querySelectorAll('input[name="aiMockScope"]').forEach(function (inp) {
+      inp.checked = (inp.value === scope);
+    });
     const subjCont = document.getElementById('aiMockSubjectContainer');
     const topicCont = document.getElementById('aiMockTopicContainer');
 
@@ -1270,6 +1478,9 @@
   // AI Mock CA Blending Controller
   window.onAiMockCaBlendChange = function (blend) {
     mockConfigState.aiMockCaBlend = blend;
+    document.querySelectorAll('input[name="aiMockCaBlend"]').forEach(function (inp) {
+      inp.checked = (inp.value === blend);
+    });
     const monthsSec = document.getElementById('aiMockCaMonthsSection');
     if (monthsSec) {
       if (blend === 'none') {
@@ -5504,16 +5715,27 @@ function renderPlayerDistractorDeepDive(q) {
       });
     }
 
-    // Filter by Search Query
+    // Filter by Search Query (Topic-First Ranked + Typo Suggestions)
     if (STATE.vaultSearchQuery) {
-      var query = STATE.vaultSearchQuery.toLowerCase();
-      list = list.filter(function (q) {
-        return (q.question_text || '').toLowerCase().includes(query) ||
-               (q.subject || '').toLowerCase().includes(query) ||
-               (q.sub_topic || '').toLowerCase().includes(query) ||
-               (q.standard_book_ref || '').toLowerCase().includes(query) ||
-               (q.explanation || '').toLowerCase().includes(query);
-      });
+      list = smartUpscSearch(list, STATE.vaultSearchQuery, { scope: STATE.vaultSearchScope || 'smart' });
+    }
+
+    // Update "Did you mean?" typo suggestions banner in Vault
+    var suggBox = document.getElementById('vaultSearchSuggestions');
+    if (suggBox) {
+      if (STATE.vaultSearchQuery && list.length <= 2) {
+        var suggs = getUpscTypoSuggestions(STATE.vaultSearchQuery);
+        if (suggs.length > 0) {
+          suggBox.innerHTML = '<span class="text-slate-400">Did you mean:</span> ' + suggs.map(function (sg) {
+            return '<button type="button" onclick="window.applyVaultSuggestion(\'' + escapeHtml(sg).replace(/'/g, "\\'") + '\')" class="px-2 py-0.5 rounded-md bg-amber-500/15 hover:bg-amber-500/30 border border-amber-500/30 text-amber-300 font-bold cursor-pointer transition">' + escapeHtml(sg) + '</button>';
+          }).join(' ');
+          suggBox.classList.remove('hidden');
+        } else {
+          suggBox.classList.add('hidden');
+        }
+      } else {
+        suggBox.classList.add('hidden');
+      }
     }
 
     return list;
@@ -5687,7 +5909,8 @@ function renderPlayerDistractorDeepDive(q) {
     ,
       { id: 'August 2026', label: '🌾 Aug 2026' },
       { id: 'September 2026', label: '🍁 Sep 2026' },
-      { id: 'October 2026', label: '🍂 Oct 2026' }
+      { id: 'October 2026', label: '🍂 Oct 2026' },
+      { id: 'November 2026', label: '🏛️ Nov 2026' }
     ];
 
     container.innerHTML = months.map(function (m) {
@@ -5915,6 +6138,10 @@ function renderPlayerDistractorDeepDive(q) {
             '<span class="px-2.5 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold">' + escapeHtml(q.subject || 'GS-1') + '</span>' +
             (q.sub_topic ? '<span class="px-2 py-0.5 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 text-[11px] font-mono">' + escapeHtml(q.sub_topic) + '</span>' : '') +
             '<span class="px-2 py-0.5 rounded-lg border text-[11px] font-bold font-mono ' + diffBadgeColor + '">' + escapeHtml(q.difficulty || 'Moderate') + '</span>' +
+            (q._searchMatchType === 'topic' ? '<span class="px-2 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-[10px] font-bold">🎯 Core Topic</span>' : '') +
+            (q._searchMatchType === 'stem' ? '<span class="px-2 py-0.5 rounded-lg bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/30 text-[10px] font-bold">📝 Question Match</span>' : '') +
+            (q._searchMatchType === 'option' ? '<span class="px-2 py-0.5 rounded-lg bg-purple-500/15 text-purple-600 dark:text-purple-400 border border-purple-500/30 text-[10px] font-bold">🔘 In Options</span>' : '') +
+            (q._searchMatchType === 'explanation' ? '<span class="px-2 py-0.5 rounded-lg bg-slate-500/15 text-slate-600 dark:text-slate-400 border border-slate-500/30 text-[10px] font-bold">📖 In Explanation</span>' : '') +
           '</div>' +
 
           '<button type="button" class="vault-solve-one-btn px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black text-xs shadow-xs transition-all cursor-pointer flex items-center gap-1 shrink-0" data-qid="' + q.id + '">' +
@@ -8116,16 +8343,9 @@ function renderPlayerDistractorDeepDive(q) {
       questions = questions.filter(function (q) { return q.month === STATE.caArenaSelectedMonth; });
     }
 
-    // Filter by keyword query
+    // Filter by keyword query (Topic-First Ranked + Synonym-Aware)
     if (STATE.caArenaSearchQuery) {
-      var query = STATE.caArenaSearchQuery.toLowerCase();
-      questions = questions.filter(function (q) {
-        return (q.question_text || '').toLowerCase().includes(query) ||
-               (q.subject || '').toLowerCase().includes(query) ||
-               (q.sub_topic || '').toLowerCase().includes(query) ||
-               (q.static_root || '').toLowerCase().includes(query) ||
-               (q.explanation || '').toLowerCase().includes(query);
-      });
+      questions = smartUpscSearch(questions, STATE.caArenaSearchQuery, { scope: 'smart' });
     }
 
     if (badge) {

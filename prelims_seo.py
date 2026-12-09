@@ -1600,20 +1600,43 @@ def render_subject_page(meta: Dict[str, Any], questions: List[Dict[str, Any]]) -
 
       function applySubjectFilters() {{
         var q = (searchQuery || '').trim().toLowerCase();
+        var words = q ? q.split(/\\s+/).filter(Boolean) : [];
         var visible = 0;
+        var parentSec = null;
+        var ranked = [];
         document.querySelectorAll('.pyq-article-card').forEach(function(card) {{
-          var stMatch = (activeSubtopic === 'all' || card.getAttribute('data-subtopic') === activeSubtopic);
+          if (!parentSec) parentSec = card.parentNode;
+          var stVal = card.getAttribute('data-subtopic') || '';
+          var stMatch = (activeSubtopic === 'all' || stVal === activeSubtopic);
           var yr = card.getAttribute('data-year') || '';
           var yrMatch = (activeYears.length === 0 || activeYears.indexOf(yr) !== -1);
           var txt = card.getAttribute('data-search') || '';
-          var qMatch = (!q || txt.indexOf(q) !== -1);
-          if (stMatch && yrMatch && qMatch) {{
+          var score = 0;
+          if (!q) {{
+            score = 1;
+          }} else {{
+            var stLow = stVal.toLowerCase();
+            var bodyTxt = (card.querySelector('p') ? card.querySelector('p').textContent : '').toLowerCase();
+            var allInCore = words.every(function(w) {{
+              var re = new RegExp('\\\\b' + w.replace(/[.*+?^${{}}()|[\\]\\\\]/g, '\\\\$&'), 'i');
+              return re.test(stLow + ' ' + bodyTxt);
+            }});
+            var allInAny = allInCore || words.every(function(w) {{ return txt.indexOf(w) !== -1; }});
+            if (allInCore) score = words.every(function(w) {{ return stLow.indexOf(w) !== -1; }}) ? 120 : 80;
+            else if (allInAny) score = 15;
+          }}
+          if (stMatch && yrMatch && score > 0) {{
             card.style.display = '';
             visible++;
+            ranked.push({{ el: card, sc: score }});
           }} else {{
             card.style.display = 'none';
           }}
         }});
+        if (q && parentSec && ranked.length > 1) {{
+          ranked.sort(function(a, b) {{ return b.sc - a.sc; }});
+          ranked.forEach(function(item) {{ parentSec.appendChild(item.el); }});
+        }}
         var cntEl = document.getElementById('subjectFilterCount');
         if (cntEl) cntEl.textContent = 'Showing ' + visible + ' of ' + totalCount + ' Qs';
         var resetBtn = document.getElementById('clearSubjectSearchBtn');
@@ -2138,18 +2161,41 @@ def render_year_page(year: int, questions: List[Dict[str, Any]]) -> str:
 
       function applyYearFilters() {{
         var q = (searchQuery || '').trim().toLowerCase();
+        var words = q ? q.split(/\\s+/).filter(Boolean) : [];
         var visible = 0;
+        var parentSec = null;
+        var ranked = [];
         document.querySelectorAll('.pyq-year-card').forEach(function(card) {{
-          var subjMatch = (activeSubj === 'all' || card.getAttribute('data-subject') === activeSubj);
+          if (!parentSec) parentSec = card.parentNode;
+          var subj = card.getAttribute('data-subject') || '';
+          var subjMatch = (activeSubj === 'all' || subj === activeSubj);
           var txt = card.getAttribute('data-search') || '';
-          var qMatch = (!q || txt.indexOf(q) !== -1);
-          if (subjMatch && qMatch) {{
+          var score = 0;
+          if (!q) {{
+            score = 1;
+          }} else {{
+            var subjLow = subj.toLowerCase();
+            var bodyTxt = (card.querySelector('p') ? card.querySelector('p').textContent : '').toLowerCase();
+            var allInCore = words.every(function(w) {{
+              var re = new RegExp('\\\\b' + w.replace(/[.*+?^${{}}()|[\\]\\\\]/g, '\\\\$&'), 'i');
+              return re.test(subjLow + ' ' + bodyTxt);
+            }});
+            var allInAny = allInCore || words.every(function(w) {{ return txt.indexOf(w) !== -1; }});
+            if (allInCore) score = 80;
+            else if (allInAny) score = 15;
+          }}
+          if (subjMatch && score > 0) {{
             card.style.display = '';
             visible++;
+            ranked.push({{ el: card, sc: score }});
           }} else {{
             card.style.display = 'none';
           }}
         }});
+        if (q && parentSec && ranked.length > 1) {{
+          ranked.sort(function(a, b) {{ return b.sc - a.sc; }});
+          ranked.forEach(function(item) {{ parentSec.appendChild(item.el); }});
+        }}
         var cntEl = document.getElementById('yearFilterCount');
         if (cntEl) cntEl.textContent = 'Showing ' + visible + ' of ' + totalCount + ' Qs';
         var resetBtn = document.getElementById('clearYearSearchBtn');
