@@ -168,8 +168,8 @@
         // Main Split Workspace: Map (Left 60% desktop / Top 48dvh mobile) + Docked Forensic Dossier (Right 40% desktop / Bottom mobile)
         '<div class="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4 items-stretch min-w-0 w-full">' +
           // Map Viewport Container
-          '<div class="lg:col-span-7 min-w-0 w-full relative rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-sky-50/70 dark:bg-[#071122] shadow-sm h-[48dvh] min-h-[320px] max-h-[540px] lg:h-[640px] lg:max-h-none select-none">' +
-            '<div id="atlasMapStage" class="w-full h-full relative" style="touch-action: none;">' +
+          '<div class="lg:col-span-7 min-w-0 w-full relative rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-sky-50/70 dark:bg-[#071122] shadow-sm h-[48dvh] min-h-[320px] max-h-[540px] lg:h-[min(640px,calc(100vh-15rem))] lg:min-h-[460px] lg:max-h-[640px] select-none">' +
+            '<div id="atlasMapStage" class="w-full h-full relative cursor-grab active:cursor-grabbing" style="touch-action: none;">' +
               '<svg id="atlasSvg" class="w-full h-full block" preserveAspectRatio="xMidYMid meet">' +
                 '<defs>' +
                   '<filter id="atlasGlow" x="-30%" y="-30%" width="160%" height="160%">' +
@@ -177,7 +177,7 @@
                     '<feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>' +
                   '</filter>' +
                 '</defs>' +
-                '<g id="atlasViewportGroup" style="transform-origin: 0 0; will-change: transform;">' +
+                '<g id="atlasViewportGroup" transform="translate(0 0) scale(1)">' +
                   '<g id="atlasBasePolygons"></g>' +
                   '<g id="atlasRiversLayer"></g>' +
                   '<g id="atlasPinsLayer"></g>' +
@@ -189,8 +189,8 @@
             // Top-Left Active Filter Count Chip (compact, never blocks Northeast/J&K)
             '<div id="atlasHudBadge" class="pointer-events-none absolute top-2.5 left-2.5 z-10 px-2.5 py-1 rounded-lg bg-white/90 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700 text-[11px] font-mono font-bold text-slate-700 dark:text-slate-200 shadow-xs backdrop-blur-xs"></div>' +
 
-            // Bottom-Left Attribution Strip
-            '<div class="pointer-events-none absolute bottom-2 left-2.5 z-10 px-2 py-0.5 rounded bg-white/85 dark:bg-slate-900/85 border border-slate-200/80 dark:border-slate-800 text-[9px] sm:text-[10px] font-mono text-slate-500 dark:text-slate-400">Survey of India POV • NTCA / Ramsar RSIS / PIB</div>' +
+            // Bottom-Left Attribution & Pan Hint Strip
+            '<div class="pointer-events-none absolute bottom-2 left-2.5 z-10 px-2 py-0.5 rounded bg-white/85 dark:bg-slate-900/85 border border-slate-200/80 dark:border-slate-800 text-[9px] sm:text-[10px] font-mono text-slate-500 dark:text-slate-400">Survey of India POV • Drag or scroll (when zoomed) to pan</div>' +
 
             // Top-Right Zoom Controls (44x44px minimum touch targets with 8px gap; keeps Andaman & Nicobar clear!)
             '<div class="absolute top-2.5 right-2.5 z-10 flex flex-col gap-2">' +
@@ -201,7 +201,7 @@
           '</div>' +
 
           // Docked Forensic Dossier Panel (Never overlaps map!)
-          '<div id="atlasDossierPanel" class="lg:col-span-5 min-w-0 w-full light-card rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col overflow-hidden lg:h-[640px]"></div>' +
+          '<div id="atlasDossierPanel" class="lg:col-span-5 min-w-0 w-full light-card rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col overflow-hidden lg:h-[min(640px,calc(100vh-15rem))] lg:min-h-[460px]"></div>' +
         '</div>' +
       '</div>';
 
@@ -230,7 +230,7 @@
   function applyTransform() {
     var vp = document.getElementById('atlasViewportGroup');
     if (vp) {
-      vp.style.transform = 'translate3d(' + ATLAS_STATE.tx.toFixed(1) + 'px,' + ATLAS_STATE.ty.toFixed(1) + 'px,0) scale(' + ATLAS_STATE.scale.toFixed(3) + ')';
+      vp.setAttribute('transform', 'translate(' + ATLAS_STATE.tx.toFixed(1) + ' ' + ATLAS_STATE.ty.toFixed(1) + ') scale(' + ATLAS_STATE.scale.toFixed(3) + ')');
     }
   }
 
@@ -270,10 +270,11 @@
   function clampTransform() {
     var sz = getSvgViewSize();
     var s = ATLAS_STATE.scale;
-    var minTx = sz.w * (1 - s) - 80;
-    var maxTx = 80;
-    var minTy = sz.h * (1 - s) - 80;
-    var maxTy = 80;
+    var pad = 160;
+    var minTx = sz.w * (1 - s) - pad;
+    var maxTx = pad;
+    var minTy = sz.h * (1 - s) - pad;
+    var maxTy = pad;
     ATLAS_STATE.tx = Math.max(minTx, Math.min(maxTx, ATLAS_STATE.tx));
     ATLAS_STATE.ty = Math.max(minTy, Math.min(maxTy, ATLAS_STATE.ty));
   }
@@ -660,9 +661,36 @@
 
     var pointers = new Map();
     var dragStart = null;
+    var didDrag = false;
+    var suppressClickUntil = 0;
     var pinchStartDist = 0;
     var pinchStartScale = 1;
     var rafPending = false;
+    var smoothWheelRaf = 0;
+    var targetTx = ATLAS_STATE.tx;
+    var targetTy = ATLAS_STATE.ty;
+    var velX = 0;
+    var velY = 0;
+    var lastMoveTime = 0;
+    var lastClientX = 0;
+    var lastClientY = 0;
+    var inertiaRaf = 0;
+
+    function getSvgMetrics() {
+      var rect = svg.getBoundingClientRect();
+      var sz = getSvgViewSize();
+      var uScale = Math.min((rect.width || sz.w) / sz.w, (rect.height || sz.h) / sz.h);
+      var offsetX = ((rect.width || sz.w) - sz.w * uScale) / 2;
+      var offsetY = ((rect.height || sz.h) - sz.h * uScale) / 2;
+      return { rect: rect, sz: sz, uScale: uScale || 1, offsetX: offsetX, offsetY: offsetY };
+    }
+
+    function clientToSvg(clientX, clientY, m) {
+      return {
+        x: (clientX - m.rect.left - m.offsetX) / m.uScale,
+        y: (clientY - m.rect.top - m.offsetY) / m.uScale
+      };
+    }
 
     function dist(p1, p2) {
       return Math.hypot(p2.clientX - p1.clientX, p2.clientY - p1.clientY);
@@ -678,8 +706,29 @@
       });
     }
 
+    function stopMotion() {
+      if (inertiaRaf) { cancelAnimationFrame(inertiaRaf); inertiaRaf = 0; }
+      if (smoothWheelRaf) { cancelAnimationFrame(smoothWheelRaf); smoothWheelRaf = 0; }
+    }
+
+    // Critical: prevent drag-release from triggering state/river onclick snap-back!
+    stage.addEventListener('click', function (e) {
+      if (Date.now() < suppressClickUntil) {
+        e.stopPropagation();
+        e.preventDefault();
+        suppressClickUntil = 0;
+      }
+    }, true);
+
     stage.addEventListener('pointerdown', function (e) {
+      if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+      stopMotion();
       pointers.set(e.pointerId, e);
+      didDrag = false;
+      velX = 0; velY = 0;
+      lastMoveTime = performance.now();
+      lastClientX = e.clientX;
+      lastClientY = e.clientY;
       if (pointers.size === 1) {
         dragStart = { x: e.clientX, y: e.clientY, tx: ATLAS_STATE.tx, ty: ATLAS_STATE.ty };
       } else if (pointers.size === 2) {
@@ -692,62 +741,152 @@
     stage.addEventListener('pointermove', function (e) {
       if (!pointers.has(e.pointerId)) return;
       pointers.set(e.pointerId, e);
-
-      var rect = svg.getBoundingClientRect();
-      var sz = getSvgViewSize();
-      var ratioX = rect.width ? (sz.w / rect.width) : 1;
-      var ratioY = rect.height ? (sz.h / rect.height) : 1;
+      var m = getSvgMetrics();
 
       if (pointers.size === 1 && dragStart) {
-        var dx = (e.clientX - dragStart.x) * ratioX;
-        var dy = (e.clientY - dragStart.y) * ratioY;
-        if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
-          ATLAS_STATE.tx = dragStart.tx + dx;
-          ATLAS_STATE.ty = dragStart.ty + dy;
+        var rawDx = e.clientX - dragStart.x;
+        var rawDy = e.clientY - dragStart.y;
+        if (Math.hypot(rawDx, rawDy) > 5) {
+          didDrag = true;
+          var now = performance.now();
+          var dt = Math.max(8, now - lastMoveTime);
+          velX = ((e.clientX - lastClientX) / m.uScale) / dt * 16;
+          velY = ((e.clientY - lastClientY) / m.uScale) / dt * 16;
+          lastMoveTime = now;
+          lastClientX = e.clientX;
+          lastClientY = e.clientY;
+
+          ATLAS_STATE.tx = dragStart.tx + (rawDx / m.uScale);
+          ATLAS_STATE.ty = dragStart.ty + (rawDy / m.uScale);
           scheduleUpdate();
         }
       } else if (pointers.size === 2 && pinchStartDist > 0) {
+        didDrag = true;
         var pts = Array.from(pointers.values());
         var curDist = dist(pts[0], pts[1]);
-        var midX = ((pts[0].clientX + pts[1].clientX) / 2 - rect.left) * ratioX;
-        var midY = ((pts[0].clientY + pts[1].clientY) / 2 - rect.top) * ratioY;
+        var mid = clientToSvg((pts[0].clientX + pts[1].clientX) / 2, (pts[0].clientY + pts[1].clientY) / 2, m);
         var nextScale = Math.max(1, Math.min(5, pinchStartScale * (curDist / pinchStartDist)));
-        var wx = (midX - ATLAS_STATE.tx) / ATLAS_STATE.scale;
-        var wy = (midY - ATLAS_STATE.ty) / ATLAS_STATE.scale;
+        var wx = (mid.x - ATLAS_STATE.tx) / ATLAS_STATE.scale;
+        var wy = (mid.y - ATLAS_STATE.ty) / ATLAS_STATE.scale;
         ATLAS_STATE.scale = nextScale;
-        ATLAS_STATE.tx = midX - wx * nextScale;
-        ATLAS_STATE.ty = midY - wy * nextScale;
+        ATLAS_STATE.tx = mid.x - wx * nextScale;
+        ATLAS_STATE.ty = mid.y - wy * nextScale;
         scheduleUpdate();
       }
     });
 
+    function runInertia() {
+      if (Math.abs(velX) < 0.35 && Math.abs(velY) < 0.35) {
+        renderMarkersAndLabels();
+        return;
+      }
+      ATLAS_STATE.tx += velX;
+      ATLAS_STATE.ty += velY;
+      velX *= 0.88;
+      velY *= 0.88;
+      clampTransform();
+      applyTransform();
+      inertiaRaf = requestAnimationFrame(runInertia);
+    }
+
     function endPtr(e) {
+      var wasDragging = didDrag;
       pointers.delete(e.pointerId);
       if (pointers.size < 2) pinchStartDist = 0;
       if (pointers.size === 0) {
         dragStart = null;
-        renderMarkersAndLabels();
+        if (wasDragging) {
+          suppressClickUntil = Date.now() + 260;
+          if ((performance.now() - lastMoveTime) < 80 && (Math.abs(velX) > 1.2 || Math.abs(velY) > 1.2)) {
+            inertiaRaf = requestAnimationFrame(runInertia);
+          } else {
+            renderMarkersAndLabels();
+          }
+        }
       }
     }
     stage.addEventListener('pointerup', endPtr);
     stage.addEventListener('pointercancel', endPtr);
+    window.addEventListener('pointerup', function () {
+      if (pointers.size > 0) { pointers.clear(); dragStart = null; }
+    });
 
-    stage.addEventListener('wheel', function (e) {
+    // Double-click / double-tap zoom smoothly towards pointer
+    stage.addEventListener('dblclick', function (e) {
       e.preventDefault();
-      var factor = e.deltaY < 0 ? 1.18 : 0.85;
-      var rect = svg.getBoundingClientRect();
-      var sz = getSvgViewSize();
-      var mx = (e.clientX - rect.left) * (sz.w / (rect.width || 1));
-      var my = (e.clientY - rect.top) * (sz.h / (rect.height || 1));
-      var nextScale = Math.max(1, Math.min(5, ATLAS_STATE.scale * factor));
-      var wx = (mx - ATLAS_STATE.tx) / ATLAS_STATE.scale;
-      var wy = (my - ATLAS_STATE.ty) / ATLAS_STATE.scale;
+      var m = getSvgMetrics();
+      var pt = clientToSvg(e.clientX, e.clientY, m);
+      var nextScale = Math.min(5, ATLAS_STATE.scale * 1.6);
+      var wx = (pt.x - ATLAS_STATE.tx) / ATLAS_STATE.scale;
+      var wy = (pt.y - ATLAS_STATE.ty) / ATLAS_STATE.scale;
       ATLAS_STATE.scale = nextScale;
-      ATLAS_STATE.tx = mx - wx * nextScale;
-      ATLAS_STATE.ty = my - wy * nextScale;
+      ATLAS_STATE.tx = pt.x - wx * nextScale;
+      ATLAS_STATE.ty = pt.y - wy * nextScale;
       clampTransform();
       applyTransform();
       renderMarkersAndLabels();
+    });
+
+    function tickSmoothWheel() {
+      var dx = targetTx - ATLAS_STATE.tx;
+      var dy = targetTy - ATLAS_STATE.ty;
+      if (Math.abs(dx) < 0.3 && Math.abs(dy) < 0.3) {
+        ATLAS_STATE.tx = targetTx;
+        ATLAS_STATE.ty = targetTy;
+        clampTransform();
+        applyTransform();
+        smoothWheelRaf = 0;
+        renderMarkersAndLabels();
+        return;
+      }
+      ATLAS_STATE.tx += dx * 0.28;
+      ATLAS_STATE.ty += dy * 0.28;
+      clampTransform();
+      applyTransform();
+      smoothWheelRaf = requestAnimationFrame(tickSmoothWheel);
+    }
+
+    // Smooth Wheel behavior:
+    // - Ctrl/Meta + Wheel (laptop trackpad pinch) -> zoom cleanly at cursor
+    // - When zoomed in (> 1.02x), normal two-finger scroll / mouse wheel pans smoothly up/down/left/right!
+    // - At 1.0x unzoomed, normal wheel lets the outer page scroll naturally unless scrolling horizontally.
+    stage.addEventListener('wheel', function (e) {
+      var m = getSvgMetrics();
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+        stopMotion();
+        var pt = clientToSvg(e.clientX, e.clientY, m);
+        var factor = e.deltaY < 0 ? 1.15 : 0.87;
+        var nextScale = Math.max(1, Math.min(5, ATLAS_STATE.scale * factor));
+        var wx = (pt.x - ATLAS_STATE.tx) / ATLAS_STATE.scale;
+        var wy = (pt.y - ATLAS_STATE.ty) / ATLAS_STATE.scale;
+        ATLAS_STATE.scale = nextScale;
+        ATLAS_STATE.tx = pt.x - wx * nextScale;
+        ATLAS_STATE.ty = pt.y - wy * nextScale;
+        clampTransform();
+        applyTransform();
+        renderMarkersAndLabels();
+        return;
+      }
+
+      if (ATLAS_STATE.scale > 1.02) {
+        e.preventDefault();
+        if (!smoothWheelRaf) {
+          targetTx = ATLAS_STATE.tx;
+          targetTy = ATLAS_STATE.ty;
+        }
+        var panSpeed = 0.85 / m.uScale;
+        targetTx -= (e.deltaX || 0) * panSpeed;
+        targetTy -= (e.deltaY || 0) * panSpeed;
+        var sz = m.sz;
+        var s = ATLAS_STATE.scale;
+        var pad = 160;
+        targetTx = Math.max(sz.w * (1 - s) - pad, Math.min(pad, targetTx));
+        targetTy = Math.max(sz.h * (1 - s) - pad, Math.min(pad, targetTy));
+        if (!smoothWheelRaf) {
+          smoothWheelRaf = requestAnimationFrame(tickSmoothWheel);
+        }
+      }
     }, { passive: false });
   }
 
