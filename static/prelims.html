@@ -732,6 +732,15 @@
           <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 text-[9px] font-black uppercase">2027 Mocks</span>
         </a>
 
+        <!-- Dedicated Geo & Places-in-News Atlas -->
+        <a href="/prelims/geo-atlas" id="sideNavGeoAtlas" onclick="window.openGeoAtlas(event)" class="sidebar-nav-item flex items-center justify-between px-3 py-2.5 rounded-xl text-slate-700 dark:text-slate-400 hover:text-amber-800 dark:hover:text-amber-300 hover:bg-amber-500/10 dark:hover:bg-slate-800 transition-all text-left cursor-pointer border border-transparent">
+          <div class="flex items-center gap-3">
+            <span class="text-base">🗺️</span>
+            <span class="font-bold">Geo &amp; Map Atlas</span>
+          </div>
+          <span class="px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-700 dark:text-sky-300 text-[9px] font-black uppercase">PYQ + News</span>
+        </a>
+
         <a href="/prelims/mock-tests" id="sideNavMockTests" class="sidebar-nav-item flex items-center justify-between px-3 py-2 rounded-xl text-slate-700 dark:text-slate-400 hover:text-amber-800 dark:hover:text-amber-300 hover:bg-amber-500/10 dark:hover:bg-slate-800 transition-all text-left cursor-pointer border border-transparent">
           <div class="flex items-center gap-3">
             <span class="text-base">📝</span>
@@ -825,35 +834,36 @@
   <!-- ========================================================
        MAIN APP WORKSPACE (Shifted right on desktop by w-64)
        ======================================================== -->
-  <div class="flex-1 md:ml-64 flex flex-col min-h-screen">
+  <div class="flex-1 min-w-0 w-full md:ml-64 flex flex-col min-h-screen">
     
     <!-- Top Sticky Bar -->
-    <header class="sticky top-0 z-30 h-16 backdrop-blur-md bg-slate-950/85 dark:bg-slate-950/85 border-b border-slate-800 px-4 sm:px-6 flex items-center justify-between gap-3">
+    <header class="sticky top-0 z-30 h-16 backdrop-blur-md bg-slate-950/85 dark:bg-slate-950/85 border-b border-slate-800 px-3 sm:px-6 flex items-center justify-between gap-2 min-w-0 w-full">
       
       <!-- Left: Mobile Hamburger + Breadcrumb -->
-      <div class="flex items-center gap-3">
-        <button id="openMobileSidebarBtn" type="button" class="md:hidden p-2 rounded-lg bg-slate-900 text-slate-300 hover:text-white border border-slate-800 cursor-pointer">
+      <div class="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
+        <button id="openMobileSidebarBtn" type="button" class="md:hidden p-2 rounded-lg bg-slate-900 text-slate-300 hover:text-white border border-slate-800 cursor-pointer shrink-0">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
         </button>
-        <div class="flex items-center gap-2 text-xs font-semibold">
-          <span class="text-slate-500">CookedMains</span>
-          <span class="text-slate-600">/</span>
-          <span id="breadcrumbCurrent" class="text-amber-500 font-bold">Prelims Dashboard</span>
+        <div class="flex items-center gap-1.5 sm:gap-2 text-xs font-semibold min-w-0">
+          <span class="hidden sm:inline text-slate-500">CookedMains</span>
+          <span class="hidden sm:inline text-slate-600">/</span>
+          <span id="breadcrumbCurrent" class="text-amber-500 font-bold truncate">Prelims Dashboard</span>
         </div>
       </div>
 
       <!-- Right Action Levers -->
-      <div class="flex items-center gap-2 sm:gap-3">
-        <div id="headerAuthContainer" class="flex items-center gap-2"></div>
-        <a href="/" class="flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 transition-all shadow-md">
+      <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
+        <div id="headerAuthContainer" class="flex items-center gap-1.5 sm:gap-2 shrink-0"></div>
+        <a href="/" class="flex items-center gap-1 text-xs font-bold px-2.5 sm:px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 transition-all shadow-md shrink-0 whitespace-nowrap">
           <span>✍️</span>
-          <span>Mains Studio</span>
+          <span class="hidden sm:inline">Mains Studio</span>
+          <span class="sm:hidden">Mains</span>
         </a>
       </div>
     </header>
 
     <!-- CONTENT CONTAINER -->
-    <main class="flex-1 p-4 sm:p-6 lg:p-8 flex flex-col gap-6 max-w-7xl w-full mx-auto">
+    <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 flex flex-col gap-6 max-w-7xl w-full mx-auto">
 
       <!-- ====================================================
            VIEW A: SUPERKALAM-STYLE DASHBOARD OVERVIEW (OPTION A: DAILY HIGH-YIELD MISSION)
@@ -2902,6 +2912,11 @@
 
       </div>
 
+      <!-- ====================================================
+           VIEW I: LAZY-LOADED UPSC GEO & PLACES-IN-NEWS ATLAS
+           ==================================================== -->
+      <div id="geoAtlasView" class="hidden min-w-0 w-full flex flex-col gap-5"></div>
+
     </main>
 
   </div>
@@ -2937,7 +2952,7 @@
   </div>
 
   <!-- Scripts -->
-  <script src="/static/prelims.js?v=20261206"></script>
+  <script src="/static/prelims.js?v=20261209b"></script>
 
   <!-- ====================================================
        DYNAMIC REVERSE-OSMOSIS CURRENT AFFAIRS GENERATOR MODAL (Phase 5)

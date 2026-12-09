@@ -1,0 +1,913 @@
+(function () {
+  'use strict';
+
+  var ATLAS_DATA = { india: null, world: null, places: null, loaded: false, loading: false };
+  var ATLAS_STATE = {
+    scope: 'india',       // 'india' | 'world'
+    layer: 'all',         // 'all' | 'rivers' | 'parks' | 'ramsar' | 'passes' | 'ports_minerals' | 'chokepoints' | 'seas_lakes' | 'news_regions'
+    monthFilter: 'all',   // 'all' | 'only_news' | 'January 2026' .. 'November 2026'
+    heatmapMode: false,
+    selectedPlaceId: null,
+    selectedStateName: null,
+    activeTab: 'facts',   // 'facts' | 'news' | 'pyqs'
+    tx: 0,
+    ty: 0,
+    scale: 1,
+    searchQuery: ''
+  };
+
+  var LAYER_META = {
+    rivers:         { label: 'Rivers',          color: '#0ea5e9', badgeBg: 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30',       icon: '〰️' },
+    parks:          { label: 'Parks & TR',      color: '#10b981', badgeBg: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30', icon: '🐯' },
+    ramsar:         { label: 'Ramsar Sites',    color: '#06b6d4', badgeBg: 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border-cyan-500/30',     icon: '🦆' },
+    passes:         { label: 'Passes',          color: '#f59e0b', badgeBg: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30',  icon: '⛰️' },
+    ports_minerals: { label: 'Ports & Energy',  color: '#a855f7', badgeBg: 'bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-500/30', icon: '⚓' },
+    chokepoints:    { label: 'Chokepoints',     color: '#f43f5e', badgeBg: 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30',     icon: '🚢' },
+    seas_lakes:     { label: 'Seas & Lakes',    color: '#0ea5e9', badgeBg: 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30',       icon: '🌊' },
+    news_regions:   { label: '2026 News Spots', color: '#f59e0b', badgeBg: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30', icon: '📰' }
+  };
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function getBridge() {
+    return window.__PRELIMS_ATLAS_BRIDGE__ || {
+      getPyqMap: function () { return {}; },
+      ensureCaLoaded: function () { return Promise.resolve([]); },
+      launchDrill: function () {}
+    };
+  }
+
+  async function ensureAtlasData() {
+    if (ATLAS_DATA.loaded) return ATLAS_DATA;
+    if (ATLAS_DATA.loading) return ATLAS_DATA.loading;
+
+    ATLAS_DATA.loading = (async function () {
+      var v = '?v=20261209';
+      var res = await Promise.all([
+        fetch('/static/data/atlas/india_states.json' + v).then(function (r) { return r.json(); }),
+        fetch('/static/data/atlas/world_countries.json' + v).then(function (r) { return r.json(); }),
+        fetch('/static/data/atlas/places_atlas.json' + v).then(function (r) { return r.json(); }),
+        getBridge().ensureCaLoaded().catch(function () { return []; })
+      ]);
+      ATLAS_DATA.india = res[0];
+      ATLAS_DATA.world = res[1];
+      ATLAS_DATA.places = res[2];
+      ATLAS_DATA.loaded = true;
+      return ATLAS_DATA;
+    })();
+
+    return ATLAS_DATA.loading;
+  }
+
+  function getFilteredPlaces() {
+    if (!ATLAS_DATA.places) return [];
+    var q = (ATLAS_STATE.searchQuery || '').trim().toLowerCase();
+    return (ATLAS_DATA.places.places || []).filter(function (p) {
+      if (p.scope !== ATLAS_STATE.scope) return false;
+      if (ATLAS_STATE.layer !== 'all' && p.layer !== ATLAS_STATE.layer) return false;
+      if (ATLAS_STATE.monthFilter === 'only_news') {
+        if ((!p.ca_ids || p.ca_ids.length === 0) && (!p.news_months || p.news_months.length === 0)) return false;
+      } else if (ATLAS_STATE.monthFilter !== 'all') {
+        if (!p.news_months || p.news_months.indexOf(ATLAS_STATE.monthFilter) === -1) return false;
+      }
+      if (q) {
+        var hay = (p.name + ' ' + p.region + ' ' + (p.states || []).join(' ') + ' ' + (p.news_note || '')).toLowerCase();
+        if (hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+  }
+
+  function getPlaceById(pid) {
+    if (!ATLAS_DATA.places || !pid) return null;
+    return (ATLAS_DATA.places.places || []).find(function (p) { return p.id === pid; }) || null;
+  }
+
+  function getLayerButtonsHtml() {
+    var layers = ATLAS_STATE.scope === 'india'
+      ? ['all', 'rivers', 'parks', 'ramsar', 'passes', 'ports_minerals']
+      : ['all', 'chokepoints', 'seas_lakes', 'news_regions'];
+
+    return layers.map(function (lk) {
+      var active = ATLAS_STATE.layer === lk;
+      var meta = LAYER_META[lk] || { label: 'All Layers', icon: '🗺️' };
+      var cls = active
+        ? 'bg-amber-500 text-slate-950 font-black border-amber-500 shadow-xs'
+        : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-amber-500/60';
+      return '<button type="button" onclick="window.__GEO_ATLAS__.setLayer(\'' + lk + '\')" class="shrink-0 px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold border transition cursor-pointer flex items-center gap-1.5 ' + cls + '">' +
+        '<span>' + meta.icon + '</span><span>' + esc(meta.label) + '</span></button>';
+    }).join('');
+  }
+
+  function renderAtlasShell() {
+    var root = document.getElementById('geoAtlasView');
+    if (!root) return;
+
+    var stats = (ATLAS_DATA.places && ATLAS_DATA.places.stats) || {};
+    var monthOpts = [
+      'all', 'only_news',
+      'November 2026', 'October 2026', 'September 2026', 'August 2026',
+      'July 2026', 'June 2026', 'May 2026', 'April 2026',
+      'March 2026', 'February 2026', 'January 2026'
+    ];
+
+    root.innerHTML =
+      '<div class="flex flex-col gap-3 sm:gap-4 min-w-0 w-full">' +
+        // Top Header + Controls Bar
+        '<div class="light-card min-w-0 w-full p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col gap-3">' +
+          '<div class="flex flex-col md:flex-row md:items-center justify-between gap-2.5">' +
+            '<div class="flex items-center justify-between gap-2 flex-wrap">' +
+              '<div class="flex items-center gap-2">' +
+                '<span class="text-xl">🗺️</span>' +
+                '<div>' +
+                  '<div class="flex items-center gap-2 flex-wrap">' +
+                    '<h2 class="text-base sm:text-lg font-black text-slate-900 dark:text-white leading-tight">UPSC Geo &amp; Places-in-News Atlas</h2>' +
+                    '<span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30">' + (stats.total_places || 79) + ' Verified Spots</span>' +
+                  '</div>' +
+                  '<p class="text-[11px] text-slate-500 dark:text-slate-400">Survey of India-aligned map • 2011–2026 PYQs + Jan–Nov 2026 Monthly Dossiers</p>' +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+
+            // India / World + Heatmap Switcher
+            '<div class="flex items-center gap-1.5 flex-wrap">' +
+              '<button type="button" id="atlasScopeIndiaBtn" onclick="window.__GEO_ATLAS__.setScope(\'india\')" class="px-3 py-1.5 min-h-[38px] rounded-xl text-xs font-extrabold border transition cursor-pointer">🇮🇳 India Atlas</button>' +
+              '<button type="button" id="atlasScopeWorldBtn" onclick="window.__GEO_ATLAS__.setScope(\'world\')" class="px-3 py-1.5 min-h-[38px] rounded-xl text-xs font-extrabold border transition cursor-pointer">🌍 World &amp; Chokepoints</button>' +
+              '<button type="button" id="atlasHeatmapBtn" onclick="window.__GEO_ATLAS__.toggleHeatmap()" class="px-3 py-1.5 min-h-[38px] rounded-xl text-xs font-extrabold border transition cursor-pointer" title="Shade states by 2011–2026 UPSC PYQ density">🔥 PYQ Heatmap</button>' +
+            '</div>' +
+          '</div>' +
+
+          // Search + Month Dossier Filter + Layer Pills
+          '<div class="flex flex-col lg:flex-row lg:items-center gap-2">' +
+            '<div class="relative flex-1 min-w-0">' +
+              '<input id="atlasSearchInput" type="search" oninput="window.__GEO_ATLAS__.onSearch(this.value)" placeholder="Search river, national park, pass, Ramsar site, chokepoint, or state..." class="light-input w-full pl-9 pr-8 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/50">' +
+              '<span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none">🔍</span>' +
+              '<div id="atlasSearchDropdown" class="hidden absolute left-0 right-0 top-full mt-1 z-30 max-h-64 overflow-y-auto rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl divide-y divide-slate-100 dark:divide-slate-800"></div>' +
+            '</div>' +
+
+            '<div class="flex items-center gap-2 shrink-0">' +
+              '<select id="atlasMonthSelect" onchange="window.__GEO_ATLAS__.setMonth(this.value)" class="light-input px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500/50">' +
+                monthOpts.map(function (m) {
+                  var lbl = m === 'all' ? '📅 All Years + 2026 News' : (m === 'only_news' ? '📰 2026 News Places Only' : '📰 ' + m);
+                  return '<option value="' + esc(m) + '">' + esc(lbl) + '</option>';
+                }).join('') +
+              '</select>' +
+            '</div>' +
+          '</div>' +
+
+          // Horizontal Scroll Layer Ribbon (Zero overlap on mobile!)
+          '<div id="atlasLayerRibbon" class="flex items-center gap-1.5 w-full min-w-0 overflow-x-auto pb-0.5 scrollbar-none">' +
+            getLayerButtonsHtml() +
+          '</div>' +
+        '</div>' +
+
+        // Main Split Workspace: Map (Left 60% desktop / Top 48dvh mobile) + Docked Forensic Dossier (Right 40% desktop / Bottom mobile)
+        '<div class="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4 items-stretch min-w-0 w-full">' +
+          // Map Viewport Container
+          '<div class="lg:col-span-7 min-w-0 w-full relative rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-sky-50/70 dark:bg-[#071122] shadow-sm h-[48dvh] min-h-[320px] max-h-[540px] lg:h-[640px] lg:max-h-none select-none">' +
+            '<div id="atlasMapStage" class="w-full h-full relative" style="touch-action: none;">' +
+              '<svg id="atlasSvg" class="w-full h-full block" preserveAspectRatio="xMidYMid meet">' +
+                '<defs>' +
+                  '<filter id="atlasGlow" x="-30%" y="-30%" width="160%" height="160%">' +
+                    '<feGaussianBlur stdDeviation="2.5" result="blur"/>' +
+                    '<feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>' +
+                  '</filter>' +
+                '</defs>' +
+                '<g id="atlasViewportGroup" style="transform-origin: 0 0; will-change: transform;">' +
+                  '<g id="atlasBasePolygons"></g>' +
+                  '<g id="atlasRiversLayer"></g>' +
+                  '<g id="atlasPinsLayer"></g>' +
+                  '<g id="atlasLabelsLayer"></g>' +
+                '</g>' +
+              '</svg>' +
+            '</div>' +
+
+            // Top-Left Active Filter Count Chip (compact, never blocks Northeast/J&K)
+            '<div id="atlasHudBadge" class="pointer-events-none absolute top-2.5 left-2.5 z-10 px-2.5 py-1 rounded-lg bg-white/90 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700 text-[11px] font-mono font-bold text-slate-700 dark:text-slate-200 shadow-xs backdrop-blur-xs"></div>' +
+
+            // Bottom-Left Attribution Strip
+            '<div class="pointer-events-none absolute bottom-2 left-2.5 z-10 px-2 py-0.5 rounded bg-white/85 dark:bg-slate-900/85 border border-slate-200/80 dark:border-slate-800 text-[9px] sm:text-[10px] font-mono text-slate-500 dark:text-slate-400">Survey of India POV • NTCA / Ramsar RSIS / PIB</div>' +
+
+            // Top-Right Zoom Controls (44x44px minimum touch targets with 8px gap; keeps Andaman & Nicobar clear!)
+            '<div class="absolute top-2.5 right-2.5 z-10 flex flex-col gap-2">' +
+              '<button type="button" onclick="window.__GEO_ATLAS__.zoomBy(1.4)" aria-label="Zoom in" class="w-11 h-11 rounded-xl bg-white/95 dark:bg-slate-900/95 hover:bg-amber-50 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-black text-lg shadow-md flex items-center justify-center cursor-pointer active:scale-95 transition">+</button>' +
+              '<button type="button" onclick="window.__GEO_ATLAS__.zoomBy(0.72)" aria-label="Zoom out" class="w-11 h-11 rounded-xl bg-white/95 dark:bg-slate-900/95 hover:bg-amber-50 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-black text-lg shadow-md flex items-center justify-center cursor-pointer active:scale-95 transition">−</button>' +
+              '<button type="button" onclick="window.__GEO_ATLAS__.resetView()" aria-label="Reset map view" class="w-11 h-11 rounded-xl bg-white/95 dark:bg-slate-900/95 hover:bg-amber-50 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold text-sm shadow-md flex items-center justify-center cursor-pointer active:scale-95 transition" title="Reset View">⤢</button>' +
+            '</div>' +
+          '</div>' +
+
+          // Docked Forensic Dossier Panel (Never overlaps map!)
+          '<div id="atlasDossierPanel" class="lg:col-span-5 min-w-0 w-full light-card rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col overflow-hidden lg:h-[640px]"></div>' +
+        '</div>' +
+      '</div>';
+
+    bindMapGestures();
+  }
+
+  function updateToggleButtons() {
+    var inBtn = document.getElementById('atlasScopeIndiaBtn');
+    var wdBtn = document.getElementById('atlasScopeWorldBtn');
+    var hmBtn = document.getElementById('atlasHeatmapBtn');
+    var ribbon = document.getElementById('atlasLayerRibbon');
+    var activeCls = 'bg-amber-500 text-slate-950 border-amber-500 shadow-xs';
+    var idleCls = 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-amber-500/60';
+    if (inBtn) inBtn.className = 'px-3 py-1.5 min-h-[38px] rounded-xl text-xs font-extrabold border transition cursor-pointer ' + (ATLAS_STATE.scope === 'india' ? activeCls : idleCls);
+    if (wdBtn) wdBtn.className = 'px-3 py-1.5 min-h-[38px] rounded-xl text-xs font-extrabold border transition cursor-pointer ' + (ATLAS_STATE.scope === 'world' ? activeCls : idleCls);
+    if (hmBtn) {
+      var hmCls = ATLAS_STATE.heatmapMode
+        ? 'bg-rose-500 text-white border-rose-500 shadow-xs'
+        : idleCls;
+      hmBtn.className = 'px-3 py-1.5 min-h-[38px] rounded-xl text-xs font-extrabold border transition cursor-pointer ' + hmCls;
+      hmBtn.style.display = ATLAS_STATE.scope === 'india' ? '' : 'none';
+    }
+    if (ribbon) ribbon.innerHTML = getLayerButtonsHtml();
+  }
+
+  function applyTransform() {
+    var vp = document.getElementById('atlasViewportGroup');
+    if (vp) {
+      vp.style.transform = 'translate3d(' + ATLAS_STATE.tx.toFixed(1) + 'px,' + ATLAS_STATE.ty.toFixed(1) + 'px,0) scale(' + ATLAS_STATE.scale.toFixed(3) + ')';
+    }
+  }
+
+  function getSvgViewSize() {
+    var data = ATLAS_STATE.scope === 'india' ? ATLAS_DATA.india : ATLAS_DATA.world;
+    var vb = (data && data.viewBox) || [0, 0, 800, 880];
+    return { w: vb[2], h: vb[3] };
+  }
+
+  function focusOnPoint(x, y, targetScale) {
+    var sz = getSvgViewSize();
+    var s = Math.max(1.2, Math.min(4.8, targetScale || 2.3));
+    ATLAS_STATE.scale = s;
+    ATLAS_STATE.tx = (sz.w / 2) - x * s;
+    ATLAS_STATE.ty = (sz.h / 2) - y * s;
+    clampTransform();
+    applyTransform();
+    renderMarkersAndLabels();
+  }
+
+  function focusOnBbox(bbox) {
+    if (!bbox || bbox.length < 4) return;
+    var sz = getSvgViewSize();
+    var bw = Math.max(25, bbox[2] - bbox[0]);
+    var bh = Math.max(25, bbox[3] - bbox[1]);
+    var cx = (bbox[0] + bbox[2]) / 2;
+    var cy = (bbox[1] + bbox[3]) / 2;
+    var fitScale = Math.min(3.8, Math.max(1.3, Math.min((sz.w * 0.6) / bw, (sz.h * 0.6) / bh)));
+    ATLAS_STATE.scale = fitScale;
+    ATLAS_STATE.tx = (sz.w / 2) - cx * fitScale;
+    ATLAS_STATE.ty = (sz.h / 2) - cy * fitScale;
+    clampTransform();
+    applyTransform();
+    renderMarkersAndLabels();
+  }
+
+  function clampTransform() {
+    var sz = getSvgViewSize();
+    var s = ATLAS_STATE.scale;
+    var minTx = sz.w * (1 - s) - 80;
+    var maxTx = 80;
+    var minTy = sz.h * (1 - s) - 80;
+    var maxTy = 80;
+    ATLAS_STATE.tx = Math.max(minTx, Math.min(maxTx, ATLAS_STATE.tx));
+    ATLAS_STATE.ty = Math.max(minTy, Math.min(maxTy, ATLAS_STATE.ty));
+  }
+
+  function getHeatmapFill(stateName, isDark) {
+    var hm = (ATLAS_DATA.places && ATLAS_DATA.places.state_heatmap && ATLAS_DATA.places.state_heatmap[stateName]) || { pyqs: 0 };
+    var c = hm.pyqs || 0;
+    if (c >= 40) return isDark ? '#b45309' : '#f59e0b';
+    if (c >= 25) return isDark ? '#92400e' : '#fbbf24';
+    if (c >= 12) return isDark ? '#78350f' : '#fde68a';
+    if (c >= 1)  return isDark ? '#1e293b' : '#fef3c7';
+    return isDark ? '#0f172a' : '#f1f5f9';
+  }
+
+  function renderMapGeometry() {
+    var svg = document.getElementById('atlasSvg');
+    var baseG = document.getElementById('atlasBasePolygons');
+    if (!svg || !baseG) return;
+
+    var data = ATLAS_STATE.scope === 'india' ? ATLAS_DATA.india : ATLAS_DATA.world;
+    if (!data) return;
+
+    var vb = data.viewBox;
+    svg.setAttribute('viewBox', vb.join(' '));
+    var isDark = document.documentElement.classList.contains('dark');
+
+    var selectedPlace = getPlaceById(ATLAS_STATE.selectedPlaceId);
+    var highlightedStates = (selectedPlace && selectedPlace.states) ? selectedPlace.states : [];
+
+    var pathsHtml = (data.features || []).map(function (f) {
+      var isSel = (ATLAS_STATE.selectedStateName && ATLAS_STATE.selectedStateName === f.name) ||
+                  highlightedStates.indexOf(f.name) !== -1;
+      var fill, stroke;
+      if (isSel) {
+        fill = isDark ? 'rgba(245, 158, 11, 0.32)' : '#fed7aa';
+        stroke = '#f59e0b';
+      } else if (ATLAS_STATE.scope === 'india' && ATLAS_STATE.heatmapMode) {
+        fill = getHeatmapFill(f.name, isDark);
+        stroke = isDark ? '#475569' : '#64748b';
+      } else if (ATLAS_STATE.scope === 'world' && f.isIndia) {
+        fill = isDark ? '#1e3a5f' : '#fef3c7';
+        stroke = '#f59e0b';
+      } else {
+        fill = isDark ? '#132038' : '#ffffff';
+        stroke = isDark ? '#334155' : '#94a3b8';
+      }
+
+      var sw = (isSel ? 1.5 : 0.7) / Math.sqrt(Math.max(1, ATLAS_STATE.scale));
+      return '<path d="' + f.d + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + sw.toFixed(2) + '" ' +
+        'data-unit-name="' + esc(f.name) + '" class="transition-colors duration-200 cursor-pointer hover:opacity-90" ' +
+        'onclick="window.__GEO_ATLAS__.selectRegion(\'' + esc(f.name) + '\')"></path>';
+    }).join('');
+
+    baseG.innerHTML = pathsHtml;
+    renderMarkersAndLabels();
+  }
+
+  function renderMarkersAndLabels() {
+    var riversG = document.getElementById('atlasRiversLayer');
+    var pinsG = document.getElementById('atlasPinsLayer');
+    var labelsG = document.getElementById('atlasLabelsLayer');
+    var hud = document.getElementById('atlasHudBadge');
+    if (!riversG || !pinsG || !labelsG) return;
+
+    var places = getFilteredPlaces();
+    var isDark = document.documentElement.classList.contains('dark');
+    var invS = 1 / Math.max(0.8, Math.pow(ATLAS_STATE.scale, 0.65));
+
+    if (hud) {
+      var labelScope = ATLAS_STATE.scope === 'india' ? 'India' : 'World';
+      hud.textContent = labelScope + ' • ' + places.length + ' hotspots' + (ATLAS_STATE.heatmapMode ? ' • PYQ Heatmap' : '');
+    }
+
+    // 1. Render River polylines (with wide invisible touch stroke + animated DrawSVG active river)
+    var riverHtml = [];
+    places.forEach(function (p) {
+      if (!p.path_xy || p.path_xy.length < 2) return;
+      var d = 'M' + p.path_xy.map(function (pt) { return pt[0] + ',' + pt[1]; }).join(' L');
+      var isSel = ATLAS_STATE.selectedPlaceId === p.id;
+      var col = isSel ? '#f59e0b' : '#0ea5e9';
+      var visW = (isSel ? 4.2 : 2.2) * invS;
+      var hitW = 14 * invS;
+
+      riverHtml.push(
+        '<g class="cursor-pointer" onclick="event.stopPropagation();window.__GEO_ATLAS__.selectPlace(\'' + p.id + '\')">' +
+          '<path d="' + d + '" fill="none" stroke="transparent" stroke-width="' + hitW.toFixed(1) + '" stroke-linecap="round" stroke-linejoin="round"/>' +
+          '<path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="' + visW.toFixed(1) + '" stroke-linecap="round" stroke-linejoin="round" ' +
+            (isSel ? 'filter="url(#atlasGlow)" pathLength="100" stroke-dasharray="100" stroke-dashoffset="0" style="animation: atlasDrawPath 0.65s cubic-bezier(0.22,1,0.36,1);"' : 'opacity="0.82"') +
+          '/>' +
+        '</g>'
+      );
+    });
+    riversG.innerHTML = riverHtml.join('');
+
+    // 2. Zoom-Gated Clustering for point markers so dense clusters never collide on mobile!
+    var pointPlaces = places.filter(function (p) { return !p.path_xy || p.path_xy.length < 2; });
+    var riverPins = places.filter(function (p) { return p.path_xy && p.path_xy.length >= 2; });
+    var useClustering = (ATLAS_STATE.scale < 1.55) && (pointPlaces.length > 22);
+
+    var clusters = [];
+    var singles = [];
+    if (useClustering) {
+      var byCluster = {};
+      pointPlaces.forEach(function (p) {
+        var key = p.cluster_region || p.region;
+        if (!byCluster[key]) byCluster[key] = [];
+        byCluster[key].push(p);
+      });
+      Object.keys(byCluster).forEach(function (k) {
+        var list = byCluster[k];
+        if (list.length >= 3) {
+          var sx = 0, sy = 0;
+          list.forEach(function (it) { sx += it.xy[0]; sy += it.xy[1]; });
+          clusters.push({
+            name: k,
+            count: list.length,
+            x: Math.round((sx / list.length) * 10) / 10,
+            y: Math.round((sy / list.length) * 10) / 10,
+            items: list
+          });
+        } else {
+          list.forEach(function (it) { singles.push(it); });
+        }
+      });
+    } else {
+      singles = pointPlaces;
+    }
+
+    var pinHtml = [];
+    var labelBoxes = [];
+    var labelHtml = [];
+
+    function tryPlaceLabel(x, y, text, isSel, priorityColor) {
+      var fontSize = (isSel ? 11.5 : 9.8) * invS;
+      var w = Math.min(130, text.length * 5.6 + 8) * invS;
+      var h = 15 * invS;
+      var flipLeft = (ATLAS_STATE.scope === 'world' && x > 880) || (ATLAS_STATE.scope === 'india' && x > 690);
+      var lx = flipLeft ? (x - 9 * invS) : (x + 9 * invS);
+      var ly = y + 3.5 * invS;
+      var box = flipLeft ? [lx - w, ly - h, lx, ly + 2] : [lx, ly - h, lx + w, ly + 2];
+
+      if (!isSel) {
+        for (var i = 0; i < labelBoxes.length; i++) {
+          var b = labelBoxes[i];
+          if (!(box[2] < b[0] || box[0] > b[2] || box[3] < b[1] || box[1] > b[3])) {
+            return; // Collision avoided!
+          }
+        }
+      }
+      labelBoxes.push(box);
+      var txtFill = isSel ? '#b45309' : (isDark ? '#e2e8f0' : '#0f172a');
+      if (isSel && isDark) txtFill = '#fbbf24';
+      var haloFill = isDark ? '#071122' : '#ffffff';
+      labelHtml.push(
+        '<text x="' + lx.toFixed(1) + '" y="' + ly.toFixed(1) + '"' + (flipLeft ? ' text-anchor="end"' : '') + ' font-size="' + fontSize.toFixed(1) + '" font-weight="' + (isSel ? '800' : '600') + '" ' +
+        'fill="' + txtFill + '" stroke="' + haloFill + '" stroke-width="' + (2.6 * invS).toFixed(1) + '" paint-order="stroke" ' +
+        'class="pointer-events-none select-none">' + esc(text.length > 22 ? text.slice(0, 20) + '…' : text) + '</text>'
+      );
+    }
+
+    // Draw selected place first for top label priority
+    var orderedSingles = singles.concat(riverPins).sort(function (a, b) {
+      if (a.id === ATLAS_STATE.selectedPlaceId) return -1;
+      if (b.id === ATLAS_STATE.selectedPlaceId) return 1;
+      return (b.pyq_ids.length + b.ca_ids.length) - (a.pyq_ids.length + a.ca_ids.length);
+    });
+
+    orderedSingles.forEach(function (p) {
+      var x = p.xy[0], y = p.xy[1];
+      var isSel = ATLAS_STATE.selectedPlaceId === p.id;
+      var meta = LAYER_META[p.layer] || { color: '#f59e0b' };
+      var hasNews = (p.ca_ids && p.ca_ids.length > 0) || (p.news_months && p.news_months.length > 0);
+      var rVis = (isSel ? 7.5 : 5.2) * invS;
+      var rHit = 20 * invS; // >44px touch target equivalent
+
+      var ringHtml = '';
+      if (isSel || hasNews) {
+        ringHtml = '<circle cx="' + x + '" cy="' + y + '" r="' + (rVis + 3.8 * invS).toFixed(1) + '" fill="none" stroke="' + (isSel ? '#f59e0b' : '#10b981') + '" stroke-width="' + (1.4 * invS).toFixed(1) + '" opacity="' + (isSel ? '0.95' : '0.65') + '"/>';
+      }
+
+      pinHtml.push(
+        '<g class="cursor-pointer" onclick="event.stopPropagation();window.__GEO_ATLAS__.selectPlace(\'' + p.id + '\')">' +
+          '<circle cx="' + x + '" cy="' + y + '" r="' + rHit.toFixed(1) + '" fill="transparent"/>' +
+          ringHtml +
+          '<circle cx="' + x + '" cy="' + y + '" r="' + rVis.toFixed(1) + '" fill="' + (isSel ? '#f59e0b' : meta.color) + '" stroke="' + (isDark ? '#0f172a' : '#ffffff') + '" stroke-width="' + (1.6 * invS).toFixed(1) + '"/>' +
+        '</g>'
+      );
+
+      // Show label if selected, river pin, high PYQ hotspot, or zoomed in
+      if (isSel || orderedSingles.length <= 24 || ATLAS_STATE.scale >= 1.55 || (p.pyq_ids.length + p.ca_ids.length) >= 3) {
+        tryPlaceLabel(x, y, p.name.split(' (')[0], isSel, meta.color);
+      }
+    });
+
+    // Draw Cluster Bubbles (when zoomed out on multi-layer view)
+    clusters.forEach(function (cl) {
+      var rCl = 13 * invS;
+      var rHit = 22 * invS;
+      pinHtml.push(
+        '<g class="cursor-pointer" onclick="event.stopPropagation();window.__GEO_ATLAS__.focusCluster(' + cl.x + ',' + cl.y + ')">' +
+          '<circle cx="' + cl.x + '" cy="' + cl.y + '" r="' + rHit.toFixed(1) + '" fill="transparent"/>' +
+          '<circle cx="' + cl.x + '" cy="' + cl.y + '" r="' + rCl.toFixed(1) + '" fill="' + (isDark ? '#f59e0b' : '#0f172a') + '" stroke="' + (isDark ? '#0f172a' : '#f59e0b') + '" stroke-width="' + (2 * invS).toFixed(1) + '"/>' +
+          '<text x="' + cl.x + '" y="' + (cl.y + 3.8 * invS).toFixed(1) + '" text-anchor="middle" font-size="' + (10 * invS).toFixed(1) + '" font-weight="900" fill="' + (isDark ? '#020617' : '#ffffff') + '">' + cl.count + '</text>' +
+        '</g>'
+      );
+      tryPlaceLabel(cl.x + 6 * invS, cl.y, cl.name, false, '#f59e0b');
+    });
+
+    pinsG.innerHTML = pinHtml.join('');
+    labelsG.innerHTML = labelHtml.join('');
+  }
+
+  function renderDossierPanel() {
+    var panel = document.getElementById('atlasDossierPanel');
+    if (!panel) return;
+
+    var place = getPlaceById(ATLAS_STATE.selectedPlaceId);
+    if (!place) {
+      renderEmptyOrStateDossier(panel);
+      return;
+    }
+
+    var meta = LAYER_META[place.layer] || { label: place.layer, badgeBg: 'bg-amber-500/15 text-amber-700', icon: '📍' };
+    var pyqMap = getBridge().getPyqMap() || {};
+    var pyqObjs = (place.pyq_ids || []).map(function (id) { return pyqMap[id]; }).filter(Boolean);
+    var caObjs = (place.ca_ids || []).map(function (id) { return pyqMap[id]; }).filter(Boolean);
+
+    var totalDrillCount = pyqObjs.length + caObjs.length;
+
+    // Header
+    var headerHtml =
+      '<div class="p-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/60 shrink-0">' +
+        '<div class="flex items-start justify-between gap-2">' +
+          '<div class="min-w-0">' +
+            '<div class="flex items-center gap-1.5 flex-wrap mb-1">' +
+              '<span class="px-2 py-0.5 rounded-md text-[10px] font-bold border ' + meta.badgeBg + '">' + meta.icon + ' ' + esc(meta.label) + '</span>' +
+              '<span class="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300">' + esc(place.region) + '</span>' +
+              (pyqObjs.length ? '<span class="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30">' + pyqObjs.length + ' PYQs</span>' : '') +
+              ((caObjs.length || (place.news_months && place.news_months.length)) ? '<span class="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30">2026 News</span>' : '') +
+            '</div>' +
+            '<h3 class="text-base sm:text-lg font-black text-slate-900 dark:text-white leading-snug">' + esc(place.name) + '</h3>' +
+            '<div class="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-0.5">' + Math.abs(place.lat).toFixed(2) + '°' + (place.lat >= 0 ? 'N' : 'S') + ', ' + Math.abs(place.lon).toFixed(2) + '°' + (place.lon >= 0 ? 'E' : 'W') + ' • ' + esc(place.source) + '</div>' +
+          '</div>' +
+          '<button type="button" onclick="window.__GEO_ATLAS__.clearSelection()" class="w-8 h-8 rounded-lg bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-700 text-xs font-bold shrink-0 cursor-pointer" title="Back to Overview">✕</button>' +
+        '</div>' +
+
+        // 3 Forensic Tabs
+        '<div class="grid grid-cols-3 gap-1.5 mt-3">' +
+          '<button type="button" onclick="window.__GEO_ATLAS__.setTab(\'facts\')" class="py-2 px-2 rounded-xl text-xs font-extrabold border transition cursor-pointer ' + (ATLAS_STATE.activeTab === 'facts' ? 'bg-amber-500 text-slate-950 border-amber-500' : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700') + '">📍 Facts</button>' +
+          '<button type="button" onclick="window.__GEO_ATLAS__.setTab(\'news\')" class="py-2 px-2 rounded-xl text-xs font-extrabold border transition cursor-pointer ' + (ATLAS_STATE.activeTab === 'news' ? 'bg-amber-500 text-slate-950 border-amber-500' : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700') + '">📰 News (' + caObjs.length + ')</button>' +
+          '<button type="button" onclick="window.__GEO_ATLAS__.setTab(\'pyqs\')" class="py-2 px-2 rounded-xl text-xs font-extrabold border transition cursor-pointer ' + (ATLAS_STATE.activeTab === 'pyqs' ? 'bg-amber-500 text-slate-950 border-amber-500' : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700') + '">📚 PYQs (' + pyqObjs.length + ')</button>' +
+        '</div>' +
+      '</div>';
+
+    // Tab Body
+    var bodyHtml = '';
+    if (ATLAS_STATE.activeTab === 'facts') {
+      var statesPills = (place.states || []).map(function (st) {
+        return '<button type="button" onclick="window.__GEO_ATLAS__.selectRegion(\'' + esc(st) + '\')" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-amber-500/10 text-amber-800 dark:text-amber-300 border border-amber-500/25 hover:bg-amber-500/20 cursor-pointer">' + esc(st) + '</button>';
+      }).join('');
+      bodyHtml =
+        '<div class="space-y-3">' +
+          '<div class="space-y-2">' +
+            (place.facts || []).map(function (ft) {
+              return '<div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm text-slate-800 dark:text-slate-200 leading-relaxed flex gap-2"><span class="text-amber-500 font-black shrink-0">•</span><span>' + esc(ft) + '</span></div>';
+            }).join('') +
+          '</div>' +
+          (statesPills ? '<div><div class="text-[10px] font-mono uppercase font-bold text-slate-500 dark:text-slate-400 mb-1.5">States / UTs Traversed</div><div class="flex flex-wrap gap-1.5">' + statesPills + '</div></div>' : '') +
+          (place.news_note ? '<div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-xs text-slate-800 dark:text-slate-200"><div class="font-extrabold text-emerald-700 dark:text-emerald-400 mb-0.5">📰 2026 Current Affairs Trigger</div>' + esc(place.news_note) + '</div>' : '') +
+        '</div>';
+    } else if (ATLAS_STATE.activeTab === 'news') {
+      var monthsChips = (place.news_months || []).map(function (m) {
+        return '<span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-[10px] font-mono font-bold">' + esc(m) + '</span>';
+      }).join('');
+      bodyHtml = '<div class="space-y-3">' +
+        (place.news_note ? '<div class="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs leading-relaxed text-slate-800 dark:text-slate-200"><div class="flex items-center justify-between gap-2 mb-1"><span class="font-extrabold text-emerald-700 dark:text-emerald-400">Monthly Dossier Summary</span><div class="flex gap-1 flex-wrap">' + monthsChips + '</div></div>' + esc(place.news_note) + '</div>' : '') +
+        (caObjs.length ? caObjs.map(renderMiniQuestionCard).join('') : '<div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">No 2026 monthly MCQ linked to this static feature yet. Check the PYQs tab for historical UPSC coverage.</div>') +
+      '</div>';
+    } else {
+      bodyHtml = '<div class="space-y-3">' +
+        (pyqObjs.length ? pyqObjs.slice(0, 12).map(renderMiniQuestionCard).join('') : '<div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">No direct word-match in 2011–2026 PYQs for this specific pin—high probability target for Prelims 2027 due to recent news visibility.</div>') +
+      '</div>';
+    }
+
+    var footerHtml = totalDrillCount > 0
+      ? '<div class="p-3.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/80 shrink-0">' +
+          '<button type="button" onclick="window.__GEO_ATLAS__.drillSelected()" class="w-full py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs sm:text-sm shadow-sm transition cursor-pointer flex items-center justify-center gap-2">' +
+            '<span>🎯 Practice All ' + totalDrillCount + ' Linked Qs in Focus Mode</span><span>→</span>' +
+          '</button>' +
+        '</div>'
+      : '';
+
+    panel.innerHTML =
+      headerHtml +
+      '<div class="flex-1 overflow-y-auto p-4 space-y-3">' + bodyHtml + '</div>' +
+      footerHtml;
+  }
+
+  function renderMiniQuestionCard(q) {
+    var letters = ['A', 'B', 'C', 'D'];
+    var badge = q.month ? esc(q.month) : ('UPSC ' + esc(q.year || ''));
+    var ansOpt = q.correct_option || (typeof q.correct_index === 'number' && q.correct_index >= 0 ? letters[q.correct_index] : '?');
+    var optsHtml = (q.options || []).map(function (op, idx) {
+      var isC = (idx === q.correct_index || letters[idx] === ansOpt);
+      var cls = isC
+        ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-900 dark:text-emerald-200 font-bold'
+        : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300';
+      return '<div class="px-2.5 py-1.5 rounded-lg border text-[11px] leading-snug ' + cls + '"><span class="font-mono font-bold mr-1">' + (letters[idx] || idx + 1) + '.</span>' + esc(op) + '</div>';
+    }).join('');
+
+    return '<details class="group rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/70 p-3">' +
+      '<summary class="cursor-pointer list-none flex flex-col gap-1.5">' +
+        '<div class="flex items-center justify-between gap-2">' +
+          '<span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-800 dark:text-amber-300 font-mono text-[10px] font-bold">' + badge + '</span>' +
+          '<span class="text-[10px] font-mono font-bold text-emerald-700 dark:text-emerald-400">Key: ' + esc(ansOpt) + ' ▾</span>' +
+        '</div>' +
+        '<p class="text-xs font-semibold text-slate-900 dark:text-slate-100 leading-relaxed whitespace-pre-line">' + esc(q.question_text || q.question || '') + '</p>' +
+      '</summary>' +
+      '<div class="mt-2.5 pt-2.5 border-t border-slate-200 dark:border-slate-800 space-y-2">' +
+        '<div class="space-y-1">' + optsHtml + '</div>' +
+        (q.elimination_trap ? '<div class="p-2 rounded-lg bg-amber-500/10 border border-amber-500/30 text-[11px] text-slate-800 dark:text-slate-200"><strong class="text-amber-700 dark:text-amber-400">Trap: </strong>' + esc(q.elimination_trap) + '</div>' : '') +
+        (q.explanation ? '<p class="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">' + esc(q.explanation) + '</p>' : '') +
+      '</div>' +
+    '</details>';
+  }
+
+  function renderEmptyOrStateDossier(panel) {
+    var places = getFilteredPlaces();
+    var stateTitle = ATLAS_STATE.selectedStateName;
+    if (stateTitle) {
+      var stPlaces = places.filter(function (p) {
+        return (p.states && p.states.indexOf(stateTitle) !== -1) || p.region.indexOf(stateTitle) !== -1;
+      });
+      var hm = (ATLAS_DATA.places && ATLAS_DATA.places.state_heatmap && ATLAS_DATA.places.state_heatmap[stateTitle]) || { pyqs: 0, ca: 0 };
+      panel.innerHTML =
+        '<div class="p-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/60 flex items-center justify-between gap-2 shrink-0">' +
+          '<div>' +
+            '<span class="text-[10px] font-mono font-bold uppercase text-amber-700 dark:text-amber-400">Selected Region Telemetry</span>' +
+            '<h3 class="text-lg font-black text-slate-900 dark:text-white">' + esc(stateTitle) + '</h3>' +
+            '<div class="text-xs font-mono text-slate-600 dark:text-slate-300 mt-0.5">' + hm.pyqs + ' PYQ Mentions (2011–2026) • ' + hm.ca + ' Monthly CA Mentions</div>' +
+          '</div>' +
+          '<button type="button" onclick="window.__GEO_ATLAS__.clearSelection()" class="px-2.5 py-1.5 rounded-lg bg-slate-200/70 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer">Reset</button>' +
+        '</div>' +
+        '<div class="flex-1 overflow-y-auto p-4 space-y-2">' +
+          '<div class="text-[11px] font-mono font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">Mapped Features in ' + esc(stateTitle) + ' (' + stPlaces.length + ')</div>' +
+          (stPlaces.length ? stPlaces.map(renderHotspotRow).join('') : '<p class="text-xs text-slate-500 dark:text-slate-400">Tap any nearby river or pin on the map, or browse all high-yield hotspots below.</p>') +
+        '</div>';
+      return;
+    }
+
+    var ranked = places.slice().sort(function (a, b) {
+      return (b.pyq_ids.length * 2 + b.ca_ids.length * 3) - (a.pyq_ids.length * 2 + a.ca_ids.length * 3);
+    }).slice(0, 14);
+
+    panel.innerHTML =
+      '<div class="p-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/60 shrink-0">' +
+        '<div class="text-[10px] font-mono font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">Tap Any Pin, River, or State on Map</div>' +
+        '<h3 class="text-base sm:text-lg font-black text-slate-900 dark:text-white mt-0.5">Highest-ROI UPSC Hotspots</h3>' +
+        '<p class="text-xs text-slate-600 dark:text-slate-400 mt-0.5">Ranked by 2011–2026 PYQ frequency + 2026 Monthly Dossier appearance.</p>' +
+      '</div>' +
+      '<div class="flex-1 overflow-y-auto p-3.5 space-y-2">' +
+        ranked.map(renderHotspotRow).join('') +
+      '</div>';
+  }
+
+  function renderHotspotRow(p) {
+    var meta = LAYER_META[p.layer] || { icon: '📍', label: p.layer, badgeBg: '' };
+    return '<button type="button" onclick="window.__GEO_ATLAS__.selectPlace(\'' + p.id + '\')" class="w-full text-left p-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 hover:bg-amber-50 dark:hover:bg-slate-800/80 border border-slate-200 dark:border-slate-800 hover:border-amber-500/50 transition cursor-pointer flex items-center justify-between gap-2">' +
+      '<div class="min-w-0">' +
+        '<div class="text-xs font-extrabold text-slate-900 dark:text-white truncate">' + meta.icon + ' ' + esc(p.name) + '</div>' +
+        '<div class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">' + esc(p.region) + '</div>' +
+      '</div>' +
+      '<div class="flex items-center gap-1 shrink-0">' +
+        (p.pyq_ids.length ? '<span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-400 font-mono text-[10px] font-bold">' + p.pyq_ids.length + ' PYQ</span>' : '') +
+        (p.ca_ids.length ? '<span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 font-mono text-[10px] font-bold">' + p.ca_ids.length + ' CA</span>' : '') +
+      '</div>' +
+    '</button>';
+  }
+
+  function bindMapGestures() {
+    var stage = document.getElementById('atlasMapStage');
+    var svg = document.getElementById('atlasSvg');
+    if (!stage || !svg) return;
+
+    var pointers = new Map();
+    var dragStart = null;
+    var pinchStartDist = 0;
+    var pinchStartScale = 1;
+    var rafPending = false;
+
+    function dist(p1, p2) {
+      return Math.hypot(p2.clientX - p1.clientX, p2.clientY - p1.clientY);
+    }
+
+    function scheduleUpdate() {
+      if (rafPending) return;
+      rafPending = true;
+      requestAnimationFrame(function () {
+        rafPending = false;
+        clampTransform();
+        applyTransform();
+      });
+    }
+
+    stage.addEventListener('pointerdown', function (e) {
+      pointers.set(e.pointerId, e);
+      if (pointers.size === 1) {
+        dragStart = { x: e.clientX, y: e.clientY, tx: ATLAS_STATE.tx, ty: ATLAS_STATE.ty };
+      } else if (pointers.size === 2) {
+        var pts = Array.from(pointers.values());
+        pinchStartDist = dist(pts[0], pts[1]);
+        pinchStartScale = ATLAS_STATE.scale;
+      }
+    });
+
+    stage.addEventListener('pointermove', function (e) {
+      if (!pointers.has(e.pointerId)) return;
+      pointers.set(e.pointerId, e);
+
+      var rect = svg.getBoundingClientRect();
+      var sz = getSvgViewSize();
+      var ratioX = rect.width ? (sz.w / rect.width) : 1;
+      var ratioY = rect.height ? (sz.h / rect.height) : 1;
+
+      if (pointers.size === 1 && dragStart) {
+        var dx = (e.clientX - dragStart.x) * ratioX;
+        var dy = (e.clientY - dragStart.y) * ratioY;
+        if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
+          ATLAS_STATE.tx = dragStart.tx + dx;
+          ATLAS_STATE.ty = dragStart.ty + dy;
+          scheduleUpdate();
+        }
+      } else if (pointers.size === 2 && pinchStartDist > 0) {
+        var pts = Array.from(pointers.values());
+        var curDist = dist(pts[0], pts[1]);
+        var midX = ((pts[0].clientX + pts[1].clientX) / 2 - rect.left) * ratioX;
+        var midY = ((pts[0].clientY + pts[1].clientY) / 2 - rect.top) * ratioY;
+        var nextScale = Math.max(1, Math.min(5, pinchStartScale * (curDist / pinchStartDist)));
+        var wx = (midX - ATLAS_STATE.tx) / ATLAS_STATE.scale;
+        var wy = (midY - ATLAS_STATE.ty) / ATLAS_STATE.scale;
+        ATLAS_STATE.scale = nextScale;
+        ATLAS_STATE.tx = midX - wx * nextScale;
+        ATLAS_STATE.ty = midY - wy * nextScale;
+        scheduleUpdate();
+      }
+    });
+
+    function endPtr(e) {
+      pointers.delete(e.pointerId);
+      if (pointers.size < 2) pinchStartDist = 0;
+      if (pointers.size === 0) {
+        dragStart = null;
+        renderMarkersAndLabels();
+      }
+    }
+    stage.addEventListener('pointerup', endPtr);
+    stage.addEventListener('pointercancel', endPtr);
+
+    stage.addEventListener('wheel', function (e) {
+      e.preventDefault();
+      var factor = e.deltaY < 0 ? 1.18 : 0.85;
+      var rect = svg.getBoundingClientRect();
+      var sz = getSvgViewSize();
+      var mx = (e.clientX - rect.left) * (sz.w / (rect.width || 1));
+      var my = (e.clientY - rect.top) * (sz.h / (rect.height || 1));
+      var nextScale = Math.max(1, Math.min(5, ATLAS_STATE.scale * factor));
+      var wx = (mx - ATLAS_STATE.tx) / ATLAS_STATE.scale;
+      var wy = (my - ATLAS_STATE.ty) / ATLAS_STATE.scale;
+      ATLAS_STATE.scale = nextScale;
+      ATLAS_STATE.tx = mx - wx * nextScale;
+      ATLAS_STATE.ty = my - wy * nextScale;
+      clampTransform();
+      applyTransform();
+      renderMarkersAndLabels();
+    }, { passive: false });
+  }
+
+  // Inject single draw animation style once
+  if (!document.getElementById('atlasDrawCss')) {
+    var st = document.createElement('style');
+    st.id = 'atlasDrawCss';
+    st.textContent = '@keyframes atlasDrawPath { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } } @media (prefers-reduced-motion: reduce) { #atlasRiversLayer path { animation: none !important; } }';
+    document.head.appendChild(st);
+  }
+
+  window.__GEO_ATLAS__ = {
+    init: async function () {
+      var root = document.getElementById('geoAtlasView');
+      if (root && !ATLAS_DATA.loaded) {
+        root.innerHTML = '<div class="light-card p-10 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center text-sm font-bold text-slate-600 dark:text-slate-300">Loading Verified UPSC Geo &amp; Places-in-News Atlas...</div>';
+      }
+      await ensureAtlasData();
+      renderAtlasShell();
+      updateToggleButtons();
+      applyTransform();
+      renderMapGeometry();
+      renderDossierPanel();
+    },
+    refreshTheme: function () {
+      if (ATLAS_DATA.loaded) renderMapGeometry();
+    },
+    setScope: function (scope) {
+      if (ATLAS_STATE.scope === scope) return;
+      ATLAS_STATE.scope = scope;
+      ATLAS_STATE.layer = 'all';
+      ATLAS_STATE.selectedPlaceId = null;
+      ATLAS_STATE.selectedStateName = null;
+      ATLAS_STATE.tx = 0; ATLAS_STATE.ty = 0; ATLAS_STATE.scale = 1;
+      updateToggleButtons();
+      applyTransform();
+      renderMapGeometry();
+      renderDossierPanel();
+    },
+    setLayer: function (lk) {
+      ATLAS_STATE.layer = lk;
+      updateToggleButtons();
+      renderMapGeometry();
+      renderDossierPanel();
+    },
+    setMonth: function (m) {
+      ATLAS_STATE.monthFilter = m;
+      renderMapGeometry();
+      renderDossierPanel();
+    },
+    toggleHeatmap: function () {
+      ATLAS_STATE.heatmapMode = !ATLAS_STATE.heatmapMode;
+      if (ATLAS_STATE.heatmapMode) {
+        ATLAS_STATE.selectedPlaceId = null;
+        ATLAS_STATE.selectedStateName = null;
+        ATLAS_STATE.tx = 0; ATLAS_STATE.ty = 0; ATLAS_STATE.scale = 1;
+        applyTransform();
+      }
+      updateToggleButtons();
+      renderMapGeometry();
+      renderDossierPanel();
+    },
+    onSearch: function (val) {
+      ATLAS_STATE.searchQuery = val || '';
+      var dd = document.getElementById('atlasSearchDropdown');
+      var q = ATLAS_STATE.searchQuery.trim().toLowerCase();
+      if (!dd) return;
+      if (!q) {
+        dd.classList.add('hidden');
+        renderMapGeometry();
+        renderDossierPanel();
+        return;
+      }
+      var allPlaces = (ATLAS_DATA.places && ATLAS_DATA.places.places) || [];
+      var hits = allPlaces.filter(function (p) {
+        return (p.name + ' ' + p.region + ' ' + (p.states || []).join(' ')).toLowerCase().indexOf(q) !== -1;
+      }).slice(0, 8);
+
+      if (hits.length === 0) {
+        dd.innerHTML = '<div class="p-3 text-xs text-slate-500">No mapped place matches "' + esc(val) + '"</div>';
+      } else {
+        dd.innerHTML = hits.map(function (p) {
+          var meta = LAYER_META[p.layer] || { icon: '📍', label: p.layer };
+          return '<button type="button" onclick="window.__GEO_ATLAS__.jumpToPlace(\'' + p.id + '\')" class="w-full text-left px-3 py-2 hover:bg-amber-50 dark:hover:bg-slate-800 flex items-center justify-between gap-2 text-xs cursor-pointer">' +
+            '<span class="font-bold text-slate-900 dark:text-white truncate">' + meta.icon + ' ' + esc(p.name) + '</span>' +
+            '<span class="text-[10px] font-mono text-slate-500 shrink-0">' + (p.scope === 'india' ? '🇮🇳' : '🌍') + ' ' + esc(p.region) + '</span>' +
+          '</button>';
+        }).join('');
+      }
+      dd.classList.remove('hidden');
+    },
+    jumpToPlace: function (pid) {
+      var p = getPlaceById(pid);
+      var dd = document.getElementById('atlasSearchDropdown');
+      var inp = document.getElementById('atlasSearchInput');
+      if (dd) dd.classList.add('hidden');
+      if (inp) inp.value = '';
+      ATLAS_STATE.searchQuery = '';
+      if (!p) return;
+      if (p.scope !== ATLAS_STATE.scope) {
+        ATLAS_STATE.scope = p.scope;
+        ATLAS_STATE.layer = 'all';
+        updateToggleButtons();
+      }
+      this.selectPlace(pid);
+    },
+    selectPlace: function (pid) {
+      var p = getPlaceById(pid);
+      if (!p) return;
+      ATLAS_STATE.selectedPlaceId = pid;
+      ATLAS_STATE.selectedStateName = null;
+      ATLAS_STATE.activeTab = 'facts';
+      focusOnPoint(p.xy[0], p.xy[1], ATLAS_STATE.scope === 'india' ? 2.2 : 2.6);
+      renderMapGeometry();
+      renderDossierPanel();
+    },
+    selectRegion: function (name) {
+      ATLAS_STATE.selectedStateName = name;
+      ATLAS_STATE.selectedPlaceId = null;
+      var data = ATLAS_STATE.scope === 'india' ? ATLAS_DATA.india : ATLAS_DATA.world;
+      var feat = (data && data.features || []).find(function (f) { return f.name === name; });
+      if (feat && feat.bbox) focusOnBbox(feat.bbox);
+      renderMapGeometry();
+      renderDossierPanel();
+    },
+    focusCluster: function (cx, cy) {
+      focusOnPoint(cx, cy, Math.max(2.1, ATLAS_STATE.scale * 1.65));
+    },
+    clearSelection: function () {
+      ATLAS_STATE.selectedPlaceId = null;
+      ATLAS_STATE.selectedStateName = null;
+      renderMapGeometry();
+      renderDossierPanel();
+    },
+    setTab: function (tab) {
+      ATLAS_STATE.activeTab = tab;
+      renderDossierPanel();
+    },
+    zoomBy: function (factor) {
+      var sz = getSvgViewSize();
+      var cx = sz.w / 2, cy = sz.h / 2;
+      var nextScale = Math.max(1, Math.min(5, ATLAS_STATE.scale * factor));
+      var wx = (cx - ATLAS_STATE.tx) / ATLAS_STATE.scale;
+      var wy = (cy - ATLAS_STATE.ty) / ATLAS_STATE.scale;
+      ATLAS_STATE.scale = nextScale;
+      ATLAS_STATE.tx = cx - wx * nextScale;
+      ATLAS_STATE.ty = cy - wy * nextScale;
+      clampTransform();
+      applyTransform();
+      renderMarkersAndLabels();
+    },
+    resetView: function () {
+      ATLAS_STATE.tx = 0; ATLAS_STATE.ty = 0; ATLAS_STATE.scale = 1;
+      applyTransform();
+      renderMapGeometry();
+    },
+    drillSelected: function () {
+      var p = getPlaceById(ATLAS_STATE.selectedPlaceId);
+      if (!p) return;
+      getBridge().launchDrill(p.pyq_ids || [], p.ca_ids || [], p.name + ' Map Drill');
+    }
+  };
+})();

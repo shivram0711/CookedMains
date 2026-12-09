@@ -666,7 +666,7 @@ async def prelims_subject_page(subject_slug: str):
             media_type="text/html; charset=utf-8",
             headers={"Cache-Control": "public, max-age=3600"}
         )
-    if slug_clean in ["current-affairs", "currentaffairs", "ca", "monthly-ca", "current-affairs-arena"]:
+    if slug_clean in ["current-affairs", "currentaffairs", "ca", "monthly-ca", "current-affairs-arena", "geo-atlas", "geo-map", "places-in-news", "atlas"]:
         return FileResponse(
             os.path.join(os.path.dirname(__file__), "static", "prelims.html"),
             media_type="text/html; charset=utf-8",

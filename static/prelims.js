@@ -317,6 +317,9 @@
     STATE.theme = STATE.theme === 'dark' ? 'light' : 'dark';
     localStorage.setItem('mainsmentor_theme', STATE.theme);
     initTheme();
+    if (window.__GEO_ATLAS__ && typeof window.__GEO_ATLAS__.refreshTheme === 'function') {
+      window.__GEO_ATLAS__.refreshTheme();
+    }
   }
 
   function updateLangUI() {
@@ -358,6 +361,7 @@
     if (!prev) {
       const p = (typeof window !== 'undefined' && window.location && window.location.pathname ? window.location.pathname : '').toLowerCase();
       if (p.includes('/current-affairs')) prev = 'current_affairs';
+      else if (p.includes('/geo-atlas') || p.includes('/places-in-news')) prev = 'geo_atlas';
       else if (p.includes('/pyqs')) prev = 'vault';
       else if (p.includes('/csat')) prev = 'csat';
       else prev = 'dashboard';
@@ -366,6 +370,9 @@
 
     if (prev === 'current_affairs' || prev === 'ca') {
       return { id: 'current_affairs', name: 'Current Affairs Arena', shortName: 'Current Affairs', path: '/prelims/current-affairs' };
+    }
+    if (prev === 'geo_atlas') {
+      return { id: 'geo_atlas', name: 'Geo & Map Atlas', shortName: 'Geo Atlas', path: '/prelims/geo-atlas' };
     }
     if (prev === 'vault') {
       return { id: 'vault', name: 'Prelims PYQ Vault', shortName: 'PYQ Vault', path: '/prelims/pyqs' };
@@ -405,6 +412,7 @@
   function getUrlForViewMode(mode) {
     if (mode === 'vault') return '/prelims/pyqs';
     if (mode === 'current_affairs' || mode === 'ca') return '/prelims/current-affairs';
+    if (mode === 'geo_atlas') return '/prelims/geo-atlas';
     if (mode === 'csat') return '/prelims/csat';
     if (mode === 'cutoff_ev') return '/prelims/cutoff-calculator';
     if (mode === 'progress' || mode === 'progress_tracker') return '/prelims#progress';
@@ -431,6 +439,7 @@
     } else if (!STATE.previousView) {
       const p = (typeof window !== 'undefined' && window.location && window.location.pathname ? window.location.pathname : '').toLowerCase();
       if (p.includes('/current-affairs')) STATE.previousView = 'current_affairs';
+      else if (p.includes('/geo-atlas') || p.includes('/places-in-news')) STATE.previousView = 'geo_atlas';
       else if (p.includes('/pyqs')) STATE.previousView = 'vault';
       else if (p.includes('/csat')) STATE.previousView = 'csat';
       else STATE.previousView = 'dashboard';
@@ -461,11 +470,12 @@
     const cutoffEvView = document.getElementById('cutoffEVSimulatorView');
     const csatView = document.getElementById('csatPracticeView');
     const caView = document.getElementById('prelimsCurrentAffairsView');
+    const geoAtlasView = document.getElementById('geoAtlasView');
     const trackerView = document.getElementById('progressTrackerView');
     const breadcrumb = document.getElementById('breadcrumbCurrent');
 
     // Hide all views first
-    [dashView, playerView, reportView, vaultView, mistakesView, cutoffEvView, csatView, caView, trackerView].forEach(function (v) {
+    [dashView, playerView, reportView, vaultView, mistakesView, cutoffEvView, csatView, caView, geoAtlasView, trackerView].forEach(function (v) {
       if (v) v.classList.add('hidden');
     });
 
@@ -514,6 +524,29 @@
       updateSidebarActive('sideNavCurrentAffairs');
       if (breadcrumb) breadcrumb.textContent = 'Monthly Current Affairs Arena (2026)';
       renderCurrentAffairsArena();
+    } else if (mode === 'geo_atlas') {
+      if (geoAtlasView) geoAtlasView.classList.remove('hidden');
+      updateSidebarActive('sideNavGeoAtlas');
+      if (breadcrumb) breadcrumb.textContent = 'Geo & News Atlas';
+      if (window.__GEO_ATLAS__ && typeof window.__GEO_ATLAS__.init === 'function') {
+        window.__GEO_ATLAS__.init();
+      } else {
+        if (geoAtlasView && !geoAtlasView.innerHTML.trim()) {
+          geoAtlasView.innerHTML = '<div class="light-card p-10 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center text-sm font-bold text-slate-600 dark:text-slate-300">Loading UPSC Geo &amp; Places-in-News Atlas...</div>';
+        }
+        var existingScript = document.getElementById('geoAtlasLazyScript');
+        if (!existingScript) {
+          var s = document.createElement('script');
+          s.id = 'geoAtlasLazyScript';
+          s.src = '/static/geo-atlas.js?v=20261209b';
+          s.onload = function () {
+            if (window.__GEO_ATLAS__ && typeof window.__GEO_ATLAS__.init === 'function') {
+              window.__GEO_ATLAS__.init();
+            }
+          };
+          document.body.appendChild(s);
+        }
+      }
     } else if (mode === 'progress' || mode === 'progress_tracker') {
       if (trackerView) trackerView.classList.remove('hidden');
       updateSidebarActive('sideNavProgressTracker');
@@ -4943,6 +4976,11 @@
         return;
       }
 
+      if (mode === 'geo_atlas' || mode === 'atlas' || path.includes('/geo-atlas') || path.includes('/places-in-news')) {
+        switchViewMode('geo_atlas');
+        return;
+      }
+
       if (mode === 'csat' || subject === 'csat' || path.includes('/csat')) {
         switchViewMode('csat');
         return;
@@ -8339,6 +8377,49 @@ function renderPlayerDistractorDeepDive(q) {
     }
   };
 
+  window.__PRELIMS_ATLAS_BRIDGE__ = {
+    getPyqMap: function () { return STATE.pyqMap || {}; },
+    ensureCaLoaded: function () { return ensureCaQuestionsLoaded(); },
+    launchDrill: function (pyqIds, caIds, title) {
+      var map = STATE.pyqMap || {};
+      var combined = [];
+      (caIds || []).forEach(function (id) { if (map[id]) combined.push(map[id]); });
+      (pyqIds || []).forEach(function (id) { if (map[id]) combined.push(map[id]); });
+      if (combined.length === 0) {
+        showToast('No linked questions found for this spot yet.');
+        return;
+      }
+      STATE.playerQuestions = combined;
+      STATE.playerIndex = 0;
+      STATE.isExamMode = false;
+      STATE.isReviewMode = false;
+      STATE.currentTest = {
+        id: 'atlas_' + Date.now(),
+        title: title || 'Geo & Places-in-News Drill (' + combined.length + ' Qs)',
+        mode: 'practice',
+        totalQuestions: combined.length,
+        startTime: Date.now()
+      };
+      STATE.testAnswers = {};
+      combined.forEach(function (q) {
+        if (STATE.answers[q.id] && STATE.answers[q.id].selectedIndex !== undefined) {
+          STATE.testAnswers[q.id] = STATE.answers[q.id].selectedIndex;
+        }
+      });
+      switchViewMode('player');
+      showToast('🗺️ Launched ' + combined.length + ' Map Qs in Focus Mode');
+    }
+  };
+
+  window.openGeoAtlas = function (e) {
+    if (e && e.preventDefault) e.preventDefault();
+    var side = document.getElementById('sidebarNav');
+    var back = document.getElementById('sidebarBackdrop');
+    if (side && window.innerWidth < 768) side.classList.add('-translate-x-full');
+    if (back) back.classList.add('hidden');
+    switchViewMode('geo_atlas');
+  };
+
   window.openDynamicCaGeneratorModal = function () {
     const modal = document.getElementById('dynamicCaGeneratorModal');
     if (modal) {
@@ -8480,6 +8561,7 @@ function renderPlayerDistractorDeepDive(q) {
         cutoff_ev: 'Prelims Radar: Cutoff EV Simulator',
         csat: 'Prelims Radar: CSAT Practice',
         current_affairs: 'Prelims Radar: Current Affairs',
+        geo_atlas: 'Prelims Radar: Geo & Map Atlas',
         progress: 'Prelims Radar: Progress Tracker'
       };
       const payload = {
