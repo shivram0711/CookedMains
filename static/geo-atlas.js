@@ -46,7 +46,7 @@
     if (ATLAS_DATA.loading) return ATLAS_DATA.loading;
 
     ATLAS_DATA.loading = (async function () {
-      var v = '?v=20261209';
+      var v = '?v=20261209d';
       var res = await Promise.all([
         fetch('/static/data/atlas/india_states.json' + v).then(function (r) { return r.json(); }),
         fetch('/static/data/atlas/world_countries.json' + v).then(function (r) { return r.json(); }),
@@ -70,12 +70,13 @@
       if (p.scope !== ATLAS_STATE.scope) return false;
       if (ATLAS_STATE.layer !== 'all' && p.layer !== ATLAS_STATE.layer) return false;
       if (ATLAS_STATE.monthFilter === 'only_news') {
-        if ((!p.ca_ids || p.ca_ids.length === 0) && (!p.news_months || p.news_months.length === 0)) return false;
+        if ((!p.ca_ids || p.ca_ids.length === 0) && (!p.news_months || p.news_months.length === 0) && !p.news_note) return false;
       } else if (ATLAS_STATE.monthFilter !== 'all') {
         if (!p.news_months || p.news_months.indexOf(ATLAS_STATE.monthFilter) === -1) return false;
       }
       if (q) {
-        var hay = (p.name + ' ' + p.region + ' ' + (p.states || []).join(' ') + ' ' + (p.news_note || '')).toLowerCase();
+        var dimTxt = (p.dimensions || []).map(function (d) { return d.key + ' ' + d.text; }).join(' ');
+        var hay = (p.name + ' ' + p.region + ' ' + (p.states || []).join(' ') + ' ' + dimTxt + ' ' + (p.trap || '') + ' ' + (p.news_note || '')).toLowerCase();
         if (hay.indexOf(q) === -1) return false;
       }
       return true;
@@ -529,20 +530,71 @@
         '</div>' +
       '</div>';
 
+    var ep = place.exam_probability || { score: 65, tier: 'High Yield Core', tested_dims: [], reason: 'High-yield UPSC static + current linkage' };
+    var epScore = Number(ep.score || 65);
+    var epBarCls = epScore >= 78 ? 'bg-gradient-to-r from-amber-500 to-rose-500' : (epScore >= 60 ? 'bg-emerald-500' : 'bg-sky-500');
+    var epBadgeCls = epScore >= 78
+      ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30'
+      : (epScore >= 60 ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30' : 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30');
+
+    var TONE_MAP = {
+      sky:     { border: 'border-l-sky-500',     label: 'text-sky-700 dark:text-sky-300',         bg: 'bg-sky-50/60 dark:bg-sky-950/25' },
+      emerald: { border: 'border-l-emerald-500', label: 'text-emerald-700 dark:text-emerald-300', bg: 'bg-emerald-50/60 dark:bg-emerald-950/25' },
+      amber:   { border: 'border-l-amber-500',   label: 'text-amber-700 dark:text-amber-300',     bg: 'bg-amber-50/60 dark:bg-amber-950/25' },
+      teal:    { border: 'border-l-teal-500',    label: 'text-teal-700 dark:text-teal-300',       bg: 'bg-teal-50/60 dark:bg-teal-950/25' }
+    };
+
     // Tab Body
     var bodyHtml = '';
     if (ATLAS_STATE.activeTab === 'facts') {
       var statesPills = (place.states || []).map(function (st) {
-        return '<button type="button" onclick="window.__GEO_ATLAS__.selectRegion(\'' + esc(st) + '\')" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-amber-500/10 text-amber-800 dark:text-amber-300 border border-amber-500/25 hover:bg-amber-500/20 cursor-pointer">' + esc(st) + '</button>';
+        return '<button type="button" onclick="window.__GEO_ATLAS__.selectRegion(\'' + esc(st) + '\')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-500/10 text-amber-800 dark:text-amber-300 border border-amber-500/25 hover:bg-amber-500/20 cursor-pointer">' + esc(st) + '</button>';
       }).join('');
+
+      var dimTagsHtml = (ep.tested_dims || []).map(function (dt) {
+        return '<span class="px-2 py-0.5 rounded-md bg-white/80 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700 text-[10px] font-mono font-bold text-slate-700 dark:text-slate-300">' + esc(dt) + '</span>';
+      }).join('');
+
+      var probCardHtml =
+        '<div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 space-y-2">' +
+          '<div class="flex items-center justify-between gap-2 flex-wrap">' +
+            '<span class="text-[10px] font-mono font-black uppercase tracking-wider text-slate-600 dark:text-slate-400">🎯 Prelims 2027 Probability</span>' +
+            '<span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-black border ' + epBadgeCls + '">' + epScore + '% • ' + esc(ep.tier) + '</span>' +
+          '</div>' +
+          '<div class="h-2 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">' +
+            '<div class="h-full rounded-full transition-all duration-500 ' + epBarCls + '" style="width:' + epScore + '%"></div>' +
+          '</div>' +
+          '<div class="text-[11px] text-slate-700 dark:text-slate-300 leading-snug">' + esc(ep.reason) + '</div>' +
+          (dimTagsHtml ? '<div class="pt-1 flex items-center gap-1 flex-wrap"><span class="text-[10px] font-mono font-bold text-slate-500 mr-1">PYQ Angles:</span>' + dimTagsHtml + '</div>' : '') +
+        '</div>';
+
+      var dims = (place.dimensions && place.dimensions.length)
+        ? place.dimensions
+        : (place.facts || []).map(function (ft, idx) { return { key: 'Key Fact ' + (idx + 1), icon: '📌', tone: 'sky', text: ft }; });
+
+      var dimsHtml = dims.map(function (d) {
+        var st = TONE_MAP[d.tone] || TONE_MAP.sky;
+        return '<div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 border-l-4 ' + st.border + ' ' + st.bg + ' space-y-1">' +
+          '<div class="text-[11px] font-mono font-black uppercase tracking-wide flex items-center gap-1.5 ' + st.label + '">' +
+            '<span>' + esc(d.icon || '📌') + '</span><span>' + esc(d.key) + '</span>' +
+          '</div>' +
+          '<p class="text-xs sm:text-[13px] text-slate-800 dark:text-slate-200 leading-relaxed">' + esc(d.text) + '</p>' +
+        '</div>';
+      }).join('');
+
+      var trapHtml = place.trap
+        ? '<div class="p-3.5 rounded-xl bg-rose-500/10 dark:bg-rose-950/30 border border-rose-500/30 border-l-4 border-l-rose-500 space-y-1">' +
+            '<div class="text-[11px] font-mono font-black uppercase tracking-wide text-rose-700 dark:text-rose-300 flex items-center gap-1.5"><span>⚠️</span><span>Classic UPSC Examiner Trap</span></div>' +
+            '<p class="text-xs text-slate-800 dark:text-slate-200 leading-relaxed font-medium">' + esc(place.trap) + '</p>' +
+          '</div>'
+        : '';
+
       bodyHtml =
         '<div class="space-y-3">' +
-          '<div class="space-y-2">' +
-            (place.facts || []).map(function (ft) {
-              return '<div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm text-slate-800 dark:text-slate-200 leading-relaxed flex gap-2"><span class="text-amber-500 font-black shrink-0">•</span><span>' + esc(ft) + '</span></div>';
-            }).join('') +
-          '</div>' +
-          (statesPills ? '<div><div class="text-[10px] font-mono uppercase font-bold text-slate-500 dark:text-slate-400 mb-1.5">States / UTs Traversed</div><div class="flex flex-wrap gap-1.5">' + statesPills + '</div></div>' : '') +
+          probCardHtml +
+          '<div class="space-y-2.5">' + dimsHtml + '</div>' +
+          trapHtml +
+          (statesPills ? '<div class="pt-1"><div class="text-[10px] font-mono uppercase font-bold text-slate-500 dark:text-slate-400 mb-1.5">States / UTs Traversed</div><div class="flex flex-wrap gap-1.5">' + statesPills + '</div></div>' : '') +
           (place.news_note ? '<div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-xs text-slate-800 dark:text-slate-200"><div class="font-extrabold text-emerald-700 dark:text-emerald-400 mb-0.5">📰 2026 Current Affairs Trigger</div>' + esc(place.news_note) + '</div>' : '') +
         '</div>';
     } else if (ATLAS_STATE.activeTab === 'news') {
@@ -626,14 +678,17 @@
     }
 
     var ranked = places.slice().sort(function (a, b) {
+      var sa = (a.exam_probability && a.exam_probability.score) || 0;
+      var sb = (b.exam_probability && b.exam_probability.score) || 0;
+      if (sb !== sa) return sb - sa;
       return (b.pyq_ids.length * 2 + b.ca_ids.length * 3) - (a.pyq_ids.length * 2 + a.ca_ids.length * 3);
-    }).slice(0, 14);
+    }).slice(0, 20);
 
     panel.innerHTML =
       '<div class="p-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/60 shrink-0">' +
         '<div class="text-[10px] font-mono font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">Tap Any Pin, River, or State on Map</div>' +
-        '<h3 class="text-base sm:text-lg font-black text-slate-900 dark:text-white mt-0.5">Highest-ROI UPSC Hotspots</h3>' +
-        '<p class="text-xs text-slate-600 dark:text-slate-400 mt-0.5">Ranked by 2011–2026 PYQ frequency + 2026 Monthly Dossier appearance.</p>' +
+        '<h3 class="text-base sm:text-lg font-black text-slate-900 dark:text-white mt-0.5">Highest-Probability UPSC 2027 Hotspots</h3>' +
+        '<p class="text-xs text-slate-600 dark:text-slate-400 mt-0.5">Ranked by 2011–2026 PYQ dimensions + 2026 Monthly Dossier triggers.</p>' +
       '</div>' +
       '<div class="flex-1 overflow-y-auto p-3.5 space-y-2">' +
         ranked.map(renderHotspotRow).join('') +
@@ -642,14 +697,19 @@
 
   function renderHotspotRow(p) {
     var meta = LAYER_META[p.layer] || { icon: '📍', label: p.layer, badgeBg: '' };
+    var epScore = (p.exam_probability && p.exam_probability.score) || 50;
+    var probCls = epScore >= 78
+      ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/25'
+      : 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/25';
     return '<button type="button" onclick="window.__GEO_ATLAS__.selectPlace(\'' + p.id + '\')" class="w-full text-left p-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 hover:bg-amber-50 dark:hover:bg-slate-800/80 border border-slate-200 dark:border-slate-800 hover:border-amber-500/50 transition cursor-pointer flex items-center justify-between gap-2">' +
       '<div class="min-w-0">' +
         '<div class="text-xs font-extrabold text-slate-900 dark:text-white truncate">' + meta.icon + ' ' + esc(p.name) + '</div>' +
         '<div class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">' + esc(p.region) + '</div>' +
       '</div>' +
       '<div class="flex items-center gap-1 shrink-0">' +
-        (p.pyq_ids.length ? '<span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-400 font-mono text-[10px] font-bold">' + p.pyq_ids.length + ' PYQ</span>' : '') +
-        (p.ca_ids.length ? '<span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 font-mono text-[10px] font-bold">' + p.ca_ids.length + ' CA</span>' : '') +
+        '<span class="px-1.5 py-0.5 rounded font-mono text-[10px] font-black ' + probCls + '">' + epScore + '%</span>' +
+        (p.pyq_ids.length ? '<span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-400 font-mono text-[10px] font-bold">' + p.pyq_ids.length + 'P</span>' : '') +
+        (p.ca_ids.length ? '<span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 font-mono text-[10px] font-bold">' + p.ca_ids.length + 'C</span>' : '') +
       '</div>' +
     '</button>';
   }
@@ -962,7 +1022,8 @@
       }
       var allPlaces = (ATLAS_DATA.places && ATLAS_DATA.places.places) || [];
       var hits = allPlaces.filter(function (p) {
-        return (p.name + ' ' + p.region + ' ' + (p.states || []).join(' ')).toLowerCase().indexOf(q) !== -1;
+        var dimTxt = (p.dimensions || []).map(function (d) { return d.key + ' ' + d.text; }).join(' ');
+        return (p.name + ' ' + p.region + ' ' + (p.states || []).join(' ') + ' ' + dimTxt + ' ' + (p.trap || '')).toLowerCase().indexOf(q) !== -1;
       }).slice(0, 8);
 
       if (hits.length === 0) {
