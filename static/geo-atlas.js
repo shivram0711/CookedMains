@@ -408,9 +408,21 @@
     var labelBoxes = [];
     var labelHtml = [];
 
+    function getMapShortLabel(rawName) {
+      var s = String(rawName || '').split(' (')[0].split(' — ')[0].split(' – ')[0].trim();
+      if (s.indexOf(':') !== -1) s = s.split(':')[0].trim();
+      for (var pass = 0; pass < 2; pass++) {
+        s = s
+          .replace(/(?:\s*[,&]\s*|\s+)(?:National Parks?|Tiger Reserves?|Wildlife Sanctuar(?:y|ies)|Biosphere Reserves?|Bird Sanctuar(?:y|ies)|Elephant Reserves?|Conservation Reserves?|Community Reserves?|River Systems?|Ramsar Sites?|Ramsar Wetlands?|Wetland Complex|Biosphere|BR|NP|WLS|TR)\b/gi, '')
+          .replace(/[,&\s]+$/, '')
+          .trim();
+      }
+      return s || String(rawName || '').trim();
+    }
+
     function tryPlaceLabel(x, y, text, isSel, priorityColor) {
       var fontSize = (isSel ? 11.5 : 9.8) * invS;
-      var w = Math.min(130, text.length * 5.6 + 8) * invS;
+      var w = Math.min(185, text.length * 5.8 + 10) * invS;
       var h = 15 * invS;
       var flipLeft = (ATLAS_STATE.scope === 'world' && x > 880) || (ATLAS_STATE.scope === 'india' && x > 690);
       var lx = flipLeft ? (x - 9 * invS) : (x + 9 * invS);
@@ -432,7 +444,7 @@
       labelHtml.push(
         '<text x="' + lx.toFixed(1) + '" y="' + ly.toFixed(1) + '"' + (flipLeft ? ' text-anchor="end"' : '') + ' font-size="' + fontSize.toFixed(1) + '" font-weight="' + (isSel ? '800' : '600') + '" ' +
         'fill="' + txtFill + '" stroke="' + haloFill + '" stroke-width="' + (2.6 * invS).toFixed(1) + '" paint-order="stroke" ' +
-        'class="pointer-events-none select-none">' + esc(text.length > 22 ? text.slice(0, 20) + '…' : text) + '</text>'
+        'class="pointer-events-none select-none">' + esc(text) + '</text>'
       );
     }
 
@@ -466,7 +478,7 @@
 
       // Show label if selected, river pin, high PYQ hotspot, or zoomed in
       if (isSel || orderedSingles.length <= 24 || ATLAS_STATE.scale >= 1.55 || (p.pyq_ids.length + p.ca_ids.length) >= 3) {
-        tryPlaceLabel(x, y, p.name.split(' (')[0], isSel, meta.color);
+        tryPlaceLabel(x, y, getMapShortLabel(p.name), isSel, meta.color);
       }
     });
 

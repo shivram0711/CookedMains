@@ -525,6 +525,10 @@
       if (breadcrumb) breadcrumb.textContent = 'Monthly Current Affairs Arena (2026)';
       renderCurrentAffairsArena();
     } else if (mode === 'geo_atlas') {
+      var mobSide = document.getElementById('sidebarNav');
+      var mobBack = document.getElementById('mobileSidebarBackdrop');
+      if (mobSide && window.innerWidth < 768) mobSide.classList.add('-translate-x-full');
+      if (mobBack) mobBack.classList.add('hidden');
       if (geoAtlasView) geoAtlasView.classList.remove('hidden');
       updateSidebarActive('sideNavGeoAtlas');
       if (breadcrumb) breadcrumb.textContent = 'Geo & News Atlas';
@@ -538,7 +542,7 @@
         if (!existingScript) {
           var s = document.createElement('script');
           s.id = 'geoAtlasLazyScript';
-          s.src = '/static/geo-atlas.js?v=20261209d';
+          s.src = '/static/geo-atlas.js?v=20261209g';
           s.onload = function () {
             if (window.__GEO_ATLAS__ && typeof window.__GEO_ATLAS__.init === 'function') {
               window.__GEO_ATLAS__.init();
@@ -8634,7 +8638,7 @@ function renderPlayerDistractorDeepDive(q) {
   window.openGeoAtlas = function (e) {
     if (e && e.preventDefault) e.preventDefault();
     var side = document.getElementById('sidebarNav');
-    var back = document.getElementById('sidebarBackdrop');
+    var back = document.getElementById('mobileSidebarBackdrop');
     if (side && window.innerWidth < 768) side.classList.add('-translate-x-full');
     if (back) back.classList.add('hidden');
     switchViewMode('geo_atlas');
