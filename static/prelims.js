@@ -159,9 +159,15 @@
       if (savedActivity) STATE.activity = JSON.parse(savedActivity);
 
       const savedMocks = readScopedStorage(STORAGE_KEYS.MOCKS);
-      if (savedMocks) STATE.mockHistory = JSON.parse(savedMocks);
+      if (savedMocks) {
+        const parsedMocks = JSON.parse(savedMocks);
+        STATE.mockHistory = Array.isArray(parsedMocks) ? parsedMocks : [];
+      }
       const savedTags = readScopedStorage(STORAGE_KEYS.LEAK_TAGS);
-      if (savedTags) STATE.leakTags = JSON.parse(savedTags);
+      if (savedTags) {
+        const parsedTags = JSON.parse(savedTags);
+        STATE.leakTags = (parsedTags && typeof parsedTags === 'object' && !Array.isArray(parsedTags)) ? parsedTags : {};
+      }
     } catch (e) {
       console.warn('Error loading persisted state:', e);
     }
@@ -542,7 +548,7 @@
         if (!existingScript) {
           var s = document.createElement('script');
           s.id = 'geoAtlasLazyScript';
-          s.src = '/static/geo-atlas.js?v=20261209g';
+          s.src = '/static/geo-atlas.js?v=20261209h';
           s.onload = function () {
             if (window.__GEO_ATLAS__ && typeof window.__GEO_ATLAS__.init === 'function') {
               window.__GEO_ATLAS__.init();
@@ -2274,13 +2280,20 @@
   };
 
   // Submit and compute official UPSC score & forensic scorecard
+  let _lastSubmitExamTs = 0;
   window.submitExamSession = function () {
-    window.closeSubmitConfirmModal();
-    stopExamTimer();
-    clearInProgressSession();
+    const nowTs = Date.now();
+    if (nowTs - _lastSubmitExamTs < 400) return;
+    _lastSubmitExamTs = nowTs;
 
-    const questions = STATE.playerQuestions;
+    try { window.closeSubmitConfirmModal(); } catch (e) {}
+    try { stopExamTimer(); } catch (e) {}
+    try { clearInProgressSession(); } catch (e) {}
+
+    const questions = Array.isArray(STATE.playerQuestions) ? STATE.playerQuestions : [];
     const test = STATE.currentTest || {};
+    if (!STATE.leakTags || typeof STATE.leakTags !== 'object') STATE.leakTags = {};
+    if (!Array.isArray(STATE.mockHistory)) STATE.mockHistory = [];
     let correctCount = 0;
     let wrongCount = 0;
     const wrongQuestions = [];
@@ -2314,9 +2327,9 @@
 
     const attemptedCount = correctCount + wrongCount;
 
-    // GUARD: Report card is generated for mocks of 5 or above questions!
-    if (attemptedCount < 5) {
-      showToast('Practice ended (' + attemptedCount + ' Qs attempted). Scorecards are generated for mocks of 5 or more questions.', 'info');
+    // GUARD: Only skip scorecard if literally 0 questions were attempted
+    if (attemptedCount === 0) {
+      showToast('No questions attempted yet. Returning to section.', 'info');
       window.returnToPreviousSection();
       return;
     }
@@ -2402,27 +2415,50 @@
 
     STATE.testResults = result;
 
-    // Save to Mock & Practice History in localStorage with complete metadata
-    STATE.mockHistory.unshift({
-      id: result.id,
-      title: result.title,
-      timestamp: result.timestamp,
-      netScore: result.netScore,
-      maxMarks: result.maxMarks,
-      accuracy: result.accuracy,
-      attemptedCount: result.attemptedCount,
-      totalQuestions: result.totalQuestions,
-      isAboveCutoff: result.isAboveCutoff,
-      fullResult: result,
-      testAnswers: Object.assign({}, STATE.testAnswers),
-      questionIds: questions.map(function (q) { return q.id; })
-    });
+    // Save to Mock & Practice History in localStorage safely (never block scorecard rendering)
+    try {
+      const compactWrongQs = wrongQuestions.map(function (wq) {
+        return {
+          id: wq.id,
+          year: wq.year,
+          month: wq.month,
+          subject: wq.subject,
+          sub_topic: wq.sub_topic,
+          difficulty: wq.difficulty,
+          question_text: wq.question_text,
+          options: wq.options,
+          correct_index: wq.correct_index,
+          correct_option: wq.correct_option
+        };
+      });
+      const compactResult = Object.assign({}, result, { wrongQuestions: compactWrongQs });
+      STATE.mockHistory.unshift({
+        id: result.id,
+        title: result.title,
+        timestamp: result.timestamp,
+        netScore: result.netScore,
+        maxMarks: result.maxMarks,
+        accuracy: result.accuracy,
+        attemptedCount: result.attemptedCount,
+        totalQuestions: result.totalQuestions,
+        isAboveCutoff: result.isAboveCutoff,
+        fullResult: compactResult,
+        testAnswers: Object.assign({}, STATE.testAnswers),
+        questionIds: questions.map(function (q) { return q.id; })
+      });
 
-    if (STATE.mockHistory.length > 25) STATE.mockHistory.pop();
-    persistState();
+      if (STATE.mockHistory.length > 25) STATE.mockHistory.pop();
+      persistState();
+    } catch (histErr) {
+      console.warn('Could not persist mock history:', histErr);
+    }
 
-    // Render Forensic Scorecard
-    renderForensicScorecard(result);
+    // Render Forensic Scorecard & switch view
+    try {
+      renderForensicScorecard(result);
+    } catch (renderErr) {
+      console.error('renderForensicScorecard error:', renderErr);
+    }
     switchViewMode('report');
     showToast('📊 Practice Report Card Generated!');
   };

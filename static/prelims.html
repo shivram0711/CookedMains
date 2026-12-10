@@ -2967,7 +2967,7 @@
   </div>
 
   <!-- Scripts -->
-  <script src="/static/prelims.js?v=20261209g"></script>
+  <script src="/static/prelims.js?v=20261210_v1"></script>
 
   <!-- ====================================================
        DYNAMIC REVERSE-OSMOSIS CURRENT AFFAIRS GENERATOR MODAL (Phase 5)
@@ -3832,7 +3832,7 @@
           <button type="button" id="returnToTestBtn" class="flex-1 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs cursor-pointer transition">
             Continue Practice
           </button>
-          <button type="button" id="confirmFinalSubmitBtn" class="flex-1 px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-xs shadow-lg cursor-pointer transition flex items-center justify-center gap-1.5">
+          <button type="button" id="confirmFinalSubmitBtn" onclick="if(typeof window.submitExamSession==='function') window.submitExamSession();" class="flex-1 px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-xs shadow-lg cursor-pointer transition flex items-center justify-center gap-1.5">
             <span>🏁</span>
             <span id="confirmFinalSubmitBtnText">Submit &amp; View Report</span>
           </button>
