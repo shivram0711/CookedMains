@@ -14,7 +14,8 @@
     ACTIVITY: 'cookedmains_prelims_activity_v1',
     TARGET: 'cookedmains_prelims_target_v1',
     MOCKS: 'cookedmains_mock_history_v1',
-    LEAK_TAGS: 'cookedmains_prelims_leak_tags_v1'
+    LEAK_TAGS: 'cookedmains_prelims_leak_tags_v1',
+    MISTAKE_STATS: 'cookedmains_prelims_mistake_stats_v1'
   };
 
   function getStorageScopeSuffix() {
@@ -101,6 +102,7 @@
     answers: {}, // { [qId]: { selectedIndex, isCorrect, timestamp, reason } }
     mistakes: new Set(),
     customMistakes: {}, // { [qId]: questionObject }
+    mistakeStats: {}, // { [qId]: { repeatCount, correctedCount, lastResult, lastWrongIndex, lastAttemptedAt } }
     flagged: new Set(),
     leakTags: {}, // { [qId]: 'concept' | 'silly' | 'elimination' | 'memory' }
     mistakesFilter: 'all',
@@ -130,6 +132,7 @@
     STATE.answers = {};
     STATE.mistakes = new Set();
     STATE.customMistakes = {};
+    STATE.mistakeStats = {};
     STATE.flagged = new Set();
     STATE.leakTags = {};
     STATE.slicedStatements = {};
@@ -167,6 +170,11 @@
       if (savedTags) {
         const parsedTags = JSON.parse(savedTags);
         STATE.leakTags = (parsedTags && typeof parsedTags === 'object' && !Array.isArray(parsedTags)) ? parsedTags : {};
+      }
+      const savedMistakeStats = readScopedStorage(STORAGE_KEYS.MISTAKE_STATS);
+      if (savedMistakeStats) {
+        const parsedStats = JSON.parse(savedMistakeStats);
+        STATE.mistakeStats = (parsedStats && typeof parsedStats === 'object' && !Array.isArray(parsedStats)) ? parsedStats : {};
       }
     } catch (e) {
       console.warn('Error loading persisted state:', e);
@@ -302,6 +310,7 @@
       writeScopedStorage(STORAGE_KEYS.ACTIVITY, JSON.stringify(STATE.activity));
       writeScopedStorage(STORAGE_KEYS.MOCKS, JSON.stringify(STATE.mockHistory));
       writeScopedStorage(STORAGE_KEYS.LEAK_TAGS, JSON.stringify(STATE.leakTags || {}));
+      writeScopedStorage(STORAGE_KEYS.MISTAKE_STATS, JSON.stringify(STATE.mistakeStats || {}));
     } catch (e) {}
     debouncedCloudSync();
   }
@@ -2314,7 +2323,8 @@
 
       if (selectedIdx !== undefined) {
         subjectStats[sub].attempted++;
-        if (selectedIdx === q.correct_index) {
+        const isRight = (selectedIdx === q.correct_index);
+        if (isRight) {
           correctCount++;
           subjectStats[sub].correct++;
         } else {
@@ -2322,6 +2332,11 @@
           subjectStats[sub].wrong++;
           wrongQuestions.push(q);
         }
+        try {
+          if (typeof recordMistakeOutcome === 'function') {
+            recordMistakeOutcome(q, isRight, selectedIdx, Boolean(test.isMistakeDrill));
+          }
+        } catch (mErr) {}
       }
     });
 
@@ -3611,11 +3626,42 @@
       updateStrategyHUD();
     }
 
+    if (!STATE.mistakeStats || typeof STATE.mistakeStats !== 'object') STATE.mistakeStats = {};
+    const wasMistake = STATE.mistakes.has(q.id);
+
     if (isCorrect) {
-      STATE.mistakes.delete(q.id);
+      if (wasMistake) {
+        STATE.mistakes.delete(q.id);
+        if (STATE.customMistakes && STATE.customMistakes[q.id]) {
+          delete STATE.customMistakes[q.id];
+        }
+        const prevSt = STATE.mistakeStats[q.id] || {};
+        STATE.mistakeStats[q.id] = Object.assign({}, prevSt, {
+          correctedCount: (prevSt.correctedCount || 0) + 1,
+          lastResult: 'corrected',
+          correctedAt: Date.now(),
+          lastAttemptedAt: Date.now()
+        });
+        showToast('✅ Mistake Corrected! Mastered & updated in Mistakes Notebook.');
+      }
       STATE.activity.correctCount = (STATE.activity.correctCount || 0) + 1;
     } else {
       STATE.mistakes.add(q.id);
+      if (!STATE.pyqMap || !STATE.pyqMap[q.id]) {
+        if (!STATE.customMistakes) STATE.customMistakes = {};
+        STATE.customMistakes[q.id] = q;
+      }
+      const prevSt = STATE.mistakeStats[q.id] || {};
+      const nextRepeat = (prevSt.repeatCount || 0) + 1;
+      STATE.mistakeStats[q.id] = Object.assign({}, prevSt, {
+        repeatCount: nextRepeat,
+        lastResult: 'wrong',
+        lastWrongIndex: stagedIdx,
+        lastAttemptedAt: Date.now()
+      });
+      if (nextRepeat >= 2) {
+        showToast('⚠️ Repeated Mistake (' + nextRepeat + 'x) — flagged as High Priority in Notebook!');
+      }
     }
 
     STATE.activity.mcqCount = (STATE.activity.mcqCount || 0) + 1;
@@ -6575,6 +6621,10 @@ function renderPlayerDistractorDeepDive(q) {
         '</div>'
       );
     } else {
+      try {
+        recordMistakeOutcome(question, false, selectedIdx, true);
+        persistState();
+      } catch (e) {}
       feedbackEl.innerHTML = (
         '<div class="p-3 rounded-2xl bg-rose-500/15 border border-rose-500/30 text-rose-800 dark:text-rose-300 flex items-center gap-2 animate-fade-in text-xs">' +
           '<span>❌</span>' +
@@ -6595,11 +6645,45 @@ function renderPlayerDistractorDeepDive(q) {
     showToast('Question removed from Mistakes Notebook.');
   };
 
+  function recordMistakeOutcome(q, isCorrect, selectedIdx, isMistakeDrill) {
+    if (!q || !q.id) return;
+    if (!STATE.mistakeStats || typeof STATE.mistakeStats !== 'object') STATE.mistakeStats = {};
+    const prevSt = STATE.mistakeStats[q.id] || {};
+    if (isCorrect) {
+      if (STATE.mistakes.has(q.id) || isMistakeDrill) {
+        STATE.mistakes.delete(q.id);
+        if (STATE.customMistakes && STATE.customMistakes[q.id]) {
+          delete STATE.customMistakes[q.id];
+        }
+        STATE.mistakeStats[q.id] = Object.assign({}, prevSt, {
+          correctedCount: (prevSt.correctedCount || 0) + 1,
+          lastResult: 'corrected',
+          correctedAt: Date.now(),
+          lastAttemptedAt: Date.now()
+        });
+      }
+    } else {
+      STATE.mistakes.add(q.id);
+      if (!STATE.pyqMap || !STATE.pyqMap[q.id]) {
+        if (!STATE.customMistakes) STATE.customMistakes = {};
+        STATE.customMistakes[q.id] = q;
+      }
+      STATE.mistakeStats[q.id] = Object.assign({}, prevSt, {
+        repeatCount: (prevSt.repeatCount || 0) + 1,
+        lastResult: 'wrong',
+        lastWrongIndex: selectedIdx,
+        lastAttemptedAt: Date.now()
+      });
+    }
+  }
+
   window.revealMistakeAutopsy = function (qId) {
     var el = document.getElementById('autopsyBox_' + qId);
     var btn = document.getElementById('revealAutopsyBtn_' + qId);
+    var testBar = document.getElementById('testYourselfBar_' + qId);
     if (el) el.classList.remove('hidden');
     if (btn) btn.classList.add('hidden');
+    if (testBar) testBar.classList.add('hidden');
   };
 
   function renderMistakesModal() {
@@ -6832,6 +6916,9 @@ function renderPlayerDistractorDeepDive(q) {
             '</div>' +
 
             '<div class="flex items-center gap-2">' +
+              ((STATE.mistakeStats && STATE.mistakeStats[q.id] && STATE.mistakeStats[q.id].repeatCount > 1)
+                ? '<span class="px-2 py-0.5 rounded-md bg-rose-500 text-white font-mono font-black text-[10px] shadow-xs">🔁 Repeated ' + STATE.mistakeStats[q.id].repeatCount + 'x</span>'
+                : '') +
               tagBadge +
               '<span class="px-2 py-0.5 rounded-md bg-rose-500/10 text-rose-600 dark:text-rose-400 font-mono font-bold text-[10px] border border-rose-500/20">-0.66 Neg.</span>' +
               '<button type="button" onclick="window.dismissMistakeGap(\'' + q.id + '\')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition cursor-pointer" title="Remove question from notebook">' +
@@ -6917,8 +7004,8 @@ function renderPlayerDistractorDeepDive(q) {
           '<!-- Card Footer: Re-Attempt & Categorize -->' +
           '<div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">' +
             
-            '<!-- Inline Test Options (Active Recall) -->' +
-            '<div class="flex items-center gap-1.5 flex-wrap">' +
+            '<!-- Inline Test Options (Active Recall — ONLY visible when solutions are hidden) -->' +
+            '<div id="testYourselfBar_' + q.id + '" class="' + (isBlind ? '' : 'hidden ') + 'flex items-center gap-1.5 flex-wrap">' +
               '<span class="text-[10px] font-bold text-slate-400 uppercase mr-1">Test Yourself:</span>' +
               letters.map(function (ltr, ltrIdx) {
                 return '<button type="button" onclick="window.testMistakeOptionInline(\'' + q.id + '\', ' + ltrIdx + ')" class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-amber-500 hover:text-slate-950 text-slate-700 dark:text-slate-300 font-bold text-xs transition cursor-pointer flex items-center justify-center border border-slate-200 dark:border-slate-700 active:scale-90" title="Click to test option ' + ltr + '">' +
@@ -7543,15 +7630,13 @@ function renderPlayerDistractorDeepDive(q) {
         id: 'mistakes_' + Date.now(),
         title: 'Mistakes Notebook Drill (' + mistakeList.length + ' Qs)',
         mode: 'practice',
+        isMistakeDrill: true,
         totalQuestions: mistakeList.length,
         startTime: Date.now()
       };
+      // Start completely fresh & unanswered so the aspirant genuinely tests themselves
       STATE.testAnswers = {};
-      mistakeList.forEach(function (q) {
-        if (STATE.answers[q.id] && STATE.answers[q.id].selectedIndex !== undefined) {
-          STATE.testAnswers[q.id] = STATE.answers[q.id].selectedIndex;
-        }
-      });
+      STATE.stagedSelection = null;
       switchViewMode('player');
     });
 
