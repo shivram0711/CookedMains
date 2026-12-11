@@ -7,6 +7,7 @@
     layer: 'all',         // 'all' | 'rivers' | 'parks' | 'ramsar' | 'passes' | 'ports_minerals' | 'chokepoints' | 'seas_lakes' | 'news_regions'
     monthFilter: 'all',   // 'all' | 'only_news' | 'January 2026' .. 'November 2026'
     heatmapMode: false,
+    gridOverlay: false,
     selectedPlaceId: null,
     selectedStateName: null,
     activeTab: 'facts',   // 'facts' | 'news' | 'pyqs'
@@ -46,7 +47,7 @@
     if (ATLAS_DATA.loading) return ATLAS_DATA.loading;
 
     ATLAS_DATA.loading = (async function () {
-      var v = '?v=20261209d';
+      var v = '?v=20261210_b1';
       var res = await Promise.all([
         fetch('/static/data/atlas/india_states.json' + v).then(function (r) { return r.json(); }),
         fetch('/static/data/atlas/world_countries.json' + v).then(function (r) { return r.json(); }),
@@ -134,11 +135,12 @@
               '</div>' +
             '</div>' +
 
-            // India / World + Heatmap Switcher
+            // India / World + Heatmap + Spatial Grid Switcher
             '<div class="flex items-center gap-1.5 flex-wrap">' +
               '<button type="button" id="atlasScopeIndiaBtn" onclick="window.__GEO_ATLAS__.setScope(\'india\')" class="px-3 py-1.5 min-h-[38px] rounded-xl text-xs font-extrabold border transition cursor-pointer">🇮🇳 India Atlas</button>' +
               '<button type="button" id="atlasScopeWorldBtn" onclick="window.__GEO_ATLAS__.setScope(\'world\')" class="px-3 py-1.5 min-h-[38px] rounded-xl text-xs font-extrabold border transition cursor-pointer">🌍 World &amp; Chokepoints</button>' +
               '<button type="button" id="atlasHeatmapBtn" onclick="window.__GEO_ATLAS__.toggleHeatmap()" class="px-3 py-1.5 min-h-[38px] rounded-xl text-xs font-extrabold border transition cursor-pointer" title="Shade states by 2011–2026 UPSC PYQ density">🔥 PYQ Heatmap</button>' +
+              '<button type="button" id="atlasGridBtn" onclick="window.__GEO_ATLAS__.toggleGridOverlay()" class="px-3 py-1.5 min-h-[38px] rounded-xl text-xs font-extrabold border transition cursor-pointer" title="Overlay Tropic of Cancer, IST 82.5°E, City Longitudes, Equator, IDL & Degree Channels">🧭 Spatial Grid</button>' +
             '</div>' +
           '</div>' +
 
@@ -180,6 +182,7 @@
                 '</defs>' +
                 '<g id="atlasViewportGroup" transform="translate(0 0) scale(1)">' +
                   '<g id="atlasBasePolygons"></g>' +
+                  '<g id="atlasGridLayer"></g>' +
                   '<g id="atlasRiversLayer"></g>' +
                   '<g id="atlasPinsLayer"></g>' +
                   '<g id="atlasLabelsLayer"></g>' +
@@ -213,6 +216,7 @@
     var inBtn = document.getElementById('atlasScopeIndiaBtn');
     var wdBtn = document.getElementById('atlasScopeWorldBtn');
     var hmBtn = document.getElementById('atlasHeatmapBtn');
+    var grBtn = document.getElementById('atlasGridBtn');
     var ribbon = document.getElementById('atlasLayerRibbon');
     var activeCls = 'bg-amber-500 text-slate-950 border-amber-500 shadow-xs';
     var idleCls = 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-amber-500/60';
@@ -224,6 +228,12 @@
         : idleCls;
       hmBtn.className = 'px-3 py-1.5 min-h-[38px] rounded-xl text-xs font-extrabold border transition cursor-pointer ' + hmCls;
       hmBtn.style.display = ATLAS_STATE.scope === 'india' ? '' : 'none';
+    }
+    if (grBtn) {
+      var grCls = ATLAS_STATE.gridOverlay
+        ? 'bg-sky-500 text-slate-950 border-sky-500 shadow-xs'
+        : idleCls;
+      grBtn.className = 'px-3 py-1.5 min-h-[38px] rounded-xl text-xs font-extrabold border transition cursor-pointer ' + grCls;
     }
     if (ribbon) ribbon.innerHTML = getLayerButtonsHtml();
   }
@@ -290,6 +300,135 @@
     return isDark ? '#0f172a' : '#f1f5f9';
   }
 
+  function projLonToX(lon, proj) {
+    return ((lon - proj.lonMin) / (proj.lonMax - proj.lonMin)) * proj.w;
+  }
+
+  function projLatToY(lat, proj) {
+    var rad = (lat * Math.PI) / 180;
+    var my = Math.log(Math.tan(Math.PI / 4 + rad / 2));
+    return ((proj.myMax - my) / (proj.myMax - proj.myMin)) * proj.h;
+  }
+
+  function renderGridOverlay() {
+    var gridG = document.getElementById('atlasGridLayer');
+    if (!gridG) return;
+    if (!ATLAS_STATE.gridOverlay) {
+      gridG.innerHTML = '';
+      return;
+    }
+
+    var data = ATLAS_STATE.scope === 'india' ? ATLAS_DATA.india : ATLAS_DATA.world;
+    var proj = data && data.proj;
+    if (!proj) { gridG.innerHTML = ''; return; }
+
+    var isDark = document.documentElement.classList.contains('dark');
+    var invS = 1 / Math.max(0.8, Math.pow(ATLAS_STATE.scale, 0.65));
+    var halo = isDark ? '#071122' : '#ffffff';
+    var fs = (9.5 * invS).toFixed(1);
+    var fsSm = (8.3 * invS).toFixed(1);
+    var sw = (1.5 * invS).toFixed(2);
+    var swFine = (1.0 * invS).toFixed(2);
+    var dash = (5 * invS).toFixed(1) + ' ' + (4 * invS).toFixed(1);
+    var dashFine = (3 * invS).toFixed(1) + ' ' + (4 * invS).toFixed(1);
+    var out = [];
+
+    function lineLabel(x, y, txt, col, anchor) {
+      return '<text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '"' + (anchor ? ' text-anchor="' + anchor + '"' : '') +
+        ' font-size="' + fs + '" font-weight="800" fill="' + col + '" stroke="' + halo + '" stroke-width="' + (2.6 * invS).toFixed(1) + '" paint-order="stroke" class="pointer-events-none select-none">' + esc(txt) + '</text>';
+    }
+
+    if (ATLAS_STATE.scope === 'india') {
+      var yTropic = projLatToY(23.5, proj);
+      var yRajArun = projLatToY(28.0, proj);
+      var y10 = projLatToY(10.0, proj);
+      var y8 = projLatToY(8.0, proj);
+      var y6 = projLatToY(6.2, proj);
+      var xIST = projLonToX(82.5, proj);
+      var xDelhi = projLonToX(77.21, proj);
+
+      // Tropic of Cancer (23.5°N)
+      out.push('<line x1="12" y1="' + yTropic.toFixed(1) + '" x2="' + (proj.w - 14) + '" y2="' + yTropic.toFixed(1) + '" stroke="#f59e0b" stroke-width="' + sw + '" stroke-dasharray="' + dash + '"/>');
+      out.push(lineLabel(22, yTropic - 8 * invS, '23°30\'N Tropic of Cancer (8 States W→E)', isDark ? '#fbbf24' : '#b45309'));
+
+      // 28°N Latitude Check (Northern Rajasthan <-> Arunachal Pradesh)
+      out.push('<line x1="80" y1="' + yRajArun.toFixed(1) + '" x2="' + (proj.w - 18) + '" y2="' + yRajArun.toFixed(1) + '" stroke="#10b981" stroke-width="' + swFine + '" stroke-dasharray="' + dashFine + '" opacity="0.85"/>');
+      out.push(lineLabel(proj.w - 22, yRajArun - 5 * invS, '28°N Lat: N. Rajasthan ↔ Arunachal', isDark ? '#34d399' : '#047857', 'end'));
+
+      // IST 82°30'E Meridian
+      out.push('<line x1="' + xIST.toFixed(1) + '" y1="30" x2="' + xIST.toFixed(1) + '" y2="' + (proj.h - 24) + '" stroke="#0ea5e9" stroke-width="' + sw + '" stroke-dasharray="' + dash + '"/>');
+      out.push(lineLabel(xIST + 6 * invS, 54, '82°30\'E IST (+5:30) • 5 States', isDark ? '#38bdf8' : '#0369a1'));
+
+      // Delhi–Bhopal–Bengaluru 77.2°E Meridian Alignment
+      out.push('<line x1="' + xDelhi.toFixed(1) + '" y1="185" x2="' + xDelhi.toFixed(1) + '" y2="' + (proj.h - 85) + '" stroke="#a855f7" stroke-width="' + swFine + '" stroke-dasharray="' + dashFine + '" opacity="0.9"/>');
+
+      // Intersection marker (Tropic of Cancer × IST in Chhattisgarh)
+      out.push('<circle cx="' + xIST.toFixed(1) + '" cy="' + yTropic.toFixed(1) + '" r="' + (4.5 * invS).toFixed(1) + '" fill="#ef4444" stroke="' + halo + '" stroke-width="' + (1.4 * invS).toFixed(1) + '"/>');
+
+      // Maritime Channels (Bay of Bengal & Arabian Sea) — positioned cleanly in open water
+      var xAndL = projLonToX(90.3, proj), xAndR = projLonToX(96.6, proj);
+      out.push('<line x1="' + xAndL.toFixed(1) + '" y1="' + y10.toFixed(1) + '" x2="' + xAndR.toFixed(1) + '" y2="' + y10.toFixed(1) + '" stroke="#06b6d4" stroke-width="' + sw + '" stroke-dasharray="' + dashFine + '"/>');
+      out.push(lineLabel(xAndL - 5 * invS, y10 + 3 * invS, '10° Ch (L. Andaman | Car Nicobar)', isDark ? '#22d3ee' : '#0e7490', 'end'));
+
+      var yDuncan = projLatToY(11.1, proj);
+      out.push('<line x1="' + projLonToX(91.0, proj).toFixed(1) + '" y1="' + yDuncan.toFixed(1) + '" x2="' + projLonToX(95.2, proj).toFixed(1) + '" y2="' + yDuncan.toFixed(1) + '" stroke="#06b6d4" stroke-width="' + swFine + '" stroke-dasharray="' + dashFine + '"/>');
+      out.push(lineLabel(projLonToX(90.7, proj), yDuncan + 2 * invS, 'Duncan Passage', isDark ? '#67e8f9' : '#0e7490', 'end'));
+
+      out.push('<line x1="' + projLonToX(91.5, proj).toFixed(1) + '" y1="' + y6.toFixed(1) + '" x2="' + projLonToX(96.8, proj).toFixed(1) + '" y2="' + y6.toFixed(1) + '" stroke="#f43f5e" stroke-width="' + sw + '" stroke-dasharray="' + dashFine + '"/>');
+      out.push(lineLabel(projLonToX(91.2, proj), y6 + 2 * invS, '6° / Great Ch (Nicobar | Sumatra)', isDark ? '#fb7185' : '#be123c', 'end'));
+
+      var xLakL = projLonToX(70.5, proj), xLakR = projLonToX(75.5, proj);
+      out.push('<line x1="' + xLakL.toFixed(1) + '" y1="' + y8.toFixed(1) + '" x2="' + xLakR.toFixed(1) + '" y2="' + y8.toFixed(1) + '" stroke="#06b6d4" stroke-width="' + swFine + '" stroke-dasharray="' + dashFine + '"/>');
+      out.push(lineLabel(xLakL - 2 * invS, y8 - 6 * invS, '8° Ch (Minicoy–Maldives) | 9° Ch (Lakshadweep)', isDark ? '#22d3ee' : '#0e7490'));
+
+      // City Longitude Reference Dots & Extreme Compass Points
+      var gridPts = [
+        { label: 'Delhi 77.2°E', lat: 28.61, lon: 77.21, col: '#a855f7', dx: -8, dy: 3, align: 'end' },
+        { label: 'Bhopal 77.4°E', lat: 23.25, lon: 77.41, col: '#a855f7', dx: -8, dy: 3, align: 'end' },
+        { label: 'Bengaluru 77.6°E', lat: 12.97, lon: 77.59, col: '#a855f7', dx: -8, dy: 3, align: 'end' },
+        { label: 'Hyderabad 78.5°E', lat: 17.38, lon: 78.48, col: '#94a3b8', dx: 8, dy: 3, align: 'start' },
+        { label: 'Nagpur 79.1°E', lat: 21.15, lon: 79.09, col: '#94a3b8', dx: 8, dy: 3, align: 'start' },
+        { label: 'Ghuar Mota 68.1°E', lat: 23.62, lon: 68.12, col: '#f59e0b', dx: 4, dy: 14, align: 'start' },
+        { label: 'Kibithu 97.4°E', lat: 28.28, lon: 97.42, col: '#f59e0b', dx: -6, dy: 12, align: 'end' }
+      ];
+      gridPts.forEach(function (pt) {
+        var px = projLonToX(pt.lon, proj), py = projLatToY(pt.lat, proj);
+        out.push('<circle cx="' + px.toFixed(1) + '" cy="' + py.toFixed(1) + '" r="' + (3.6 * invS).toFixed(1) + '" fill="' + pt.col + '" stroke="' + halo + '" stroke-width="' + (1.2 * invS).toFixed(1) + '"/>');
+        out.push('<text x="' + (px + pt.dx * invS).toFixed(1) + '" y="' + (py + (pt.dy || 3) * invS).toFixed(1) + '" text-anchor="' + pt.align + '" font-size="' + fsSm + '" font-weight="700" fill="' + (isDark ? '#e2e8f0' : '#1e293b') + '" stroke="' + halo + '" stroke-width="' + (2.3 * invS).toFixed(1) + '" paint-order="stroke" class="pointer-events-none select-none">' + esc(pt.label) + '</text>');
+      });
+    } else {
+      // World Spatial Grid: Equator, Tropics, Arctic Circle, Prime Meridian, IDL (Anadyr vs Nome)
+      var yEq = projLatToY(0, proj);
+      var yCan = projLatToY(23.5, proj);
+      var yCap = projLatToY(-23.5, proj);
+      var yArc = projLatToY(66.5, proj);
+      var xPM = projLonToX(0, proj);
+
+      out.push('<line x1="0" y1="' + yEq.toFixed(1) + '" x2="' + proj.w + '" y2="' + yEq.toFixed(1) + '" stroke="#f59e0b" stroke-width="' + sw + '" stroke-dasharray="' + dash + '"/>');
+      out.push(lineLabel(16, yEq - 5 * invS, '0° Equator (13 Countries • Lake Victoria, Congo ×2)', isDark ? '#fbbf24' : '#b45309'));
+
+      out.push('<line x1="0" y1="' + yCan.toFixed(1) + '" x2="' + proj.w + '" y2="' + yCan.toFixed(1) + '" stroke="#0ea5e9" stroke-width="' + swFine + '" stroke-dasharray="' + dashFine + '" opacity="0.85"/>');
+      out.push(lineLabel(16, yCan - 4 * invS, '23°30\'N Tropic of Cancer (June 21 Overhead • Mahi River ×2)', isDark ? '#38bdf8' : '#0369a1'));
+
+      out.push('<line x1="0" y1="' + yCap.toFixed(1) + '" x2="' + proj.w + '" y2="' + yCap.toFixed(1) + '" stroke="#10b981" stroke-width="' + swFine + '" stroke-dasharray="' + dashFine + '" opacity="0.85"/>');
+      out.push(lineLabel(16, yCap - 4 * invS, '23°30\'S Tropic of Capricorn (Dec 22 Overhead • Limpopo ×2)', isDark ? '#34d399' : '#047857'));
+
+      out.push('<line x1="0" y1="' + yArc.toFixed(1) + '" x2="' + proj.w + '" y2="' + yArc.toFixed(1) + '" stroke="#94a3b8" stroke-width="' + swFine + '" stroke-dasharray="' + dashFine + '" opacity="0.7"/>');
+      out.push(lineLabel(16, yArc - 4 * invS, '66°30\'N Arctic Circle (>24h Sun on June 21)', isDark ? '#cbd5e1' : '#475569'));
+
+      out.push('<line x1="' + xPM.toFixed(1) + '" y1="0" x2="' + xPM.toFixed(1) + '" y2="' + proj.h + '" stroke="#a855f7" stroke-width="' + swFine + '" stroke-dasharray="' + dashFine + '" opacity="0.85"/>');
+      out.push(lineLabel(xPM + 6 * invS, 22, '0° Prime Meridian (GMT)', isDark ? '#c084fc' : '#7e22ce'));
+
+      // International Date Line edges (180°E / 180°W): Anadyr vs Nome (2025-q097)
+      out.push('<line x1="997" y1="20" x2="997" y2="' + (proj.h - 20) + '" stroke="#f43f5e" stroke-width="' + sw + '" stroke-dasharray="' + dash + '"/>');
+      out.push('<line x1="3" y1="20" x2="3" y2="' + (proj.h - 20) + '" stroke="#f43f5e" stroke-width="' + sw + '" stroke-dasharray="' + dash + '"/>');
+      out.push(lineLabel(proj.w - 10, projLatToY(64.7, proj) - 6 * invS, '180° IDL: Anadyr (Siberia, +1 Day Ahead)', isDark ? '#fb7185' : '#be123c', 'end'));
+      out.push(lineLabel(10, projLatToY(64.5, proj) - 6 * invS, '180° IDL: Nome (Alaska)', isDark ? '#fb7185' : '#be123c'));
+    }
+
+    gridG.innerHTML = out.join('');
+  }
+
   function renderMapGeometry() {
     var svg = document.getElementById('atlasSvg');
     var baseG = document.getElementById('atlasBasePolygons');
@@ -334,6 +473,7 @@
   }
 
   function renderMarkersAndLabels() {
+    renderGridOverlay();
     var riversG = document.getElementById('atlasRiversLayer');
     var pinsG = document.getElementById('atlasPinsLayer');
     var labelsG = document.getElementById('atlasLabelsLayer');
@@ -346,16 +486,17 @@
 
     if (hud) {
       var labelScope = ATLAS_STATE.scope === 'india' ? 'India' : 'World';
-      hud.textContent = labelScope + ' • ' + places.length + ' hotspots' + (ATLAS_STATE.heatmapMode ? ' • PYQ Heatmap' : '');
+      hud.textContent = labelScope + ' • ' + places.length + ' hotspots' + (ATLAS_STATE.heatmapMode ? ' • PYQ Heatmap' : '') + (ATLAS_STATE.gridOverlay ? ' • Spatial Grid' : '');
     }
 
-    // 1. Render River polylines (with wide invisible touch stroke + animated DrawSVG active river)
+    // 1. Render River & Mountain-Arc polylines (with wide invisible touch stroke + animated DrawSVG active path)
     var riverHtml = [];
     places.forEach(function (p) {
       if (!p.path_xy || p.path_xy.length < 2) return;
       var d = 'M' + p.path_xy.map(function (pt) { return pt[0] + ',' + pt[1]; }).join(' L');
       var isSel = ATLAS_STATE.selectedPlaceId === p.id;
-      var col = isSel ? '#f59e0b' : '#0ea5e9';
+      var baseCol = p.layer === 'rivers' ? '#0ea5e9' : ((LAYER_META[p.layer] && LAYER_META[p.layer].color) || '#f59e0b');
+      var col = isSel ? '#f59e0b' : baseCol;
       var visW = (isSel ? 4.2 : 2.2) * invS;
       var hitW = 14 * invS;
 
@@ -689,6 +830,11 @@
       return;
     }
 
+    if (ATLAS_STATE.gridOverlay) {
+      renderGridDossier(panel);
+      return;
+    }
+
     var ranked = places.slice().sort(function (a, b) {
       var sa = (a.exam_probability && a.exam_probability.score) || 0;
       var sb = (b.exam_probability && b.exam_probability.score) || 0;
@@ -705,6 +851,93 @@
       '<div class="flex-1 overflow-y-auto p-3.5 space-y-2">' +
         ranked.map(renderHotspotRow).join('') +
       '</div>';
+  }
+
+  function getGridPyqIds() {
+    return ATLAS_STATE.scope === 'india'
+      ? ['2026-q036', '2025-q082', '2018-q029', '2018-q085', '2017-q012', '2017-q098', '2015-q006', '2014-q003', '2012-q043']
+      : ['2025-q043', '2025-q097', '2024-q015', '2022-q029', '2019-q020', '2013-q014'];
+  }
+
+  function renderGridDossier(panel) {
+    var pyqMap = getBridge().getPyqMap() || {};
+    var gridIds = getGridPyqIds();
+    var gridPyqs = gridIds.map(function (id) { return pyqMap[id]; }).filter(Boolean);
+    var isIndia = ATLAS_STATE.scope === 'india';
+
+    var cards = isIndia
+      ? [
+          {
+            title: '23°30\'N Tropic of Cancer (8 States W→E) & 82°30\'E IST',
+            tone: 'border-l-amber-500 bg-amber-50/60 dark:bg-amber-950/25',
+            lblCls: 'text-amber-700 dark:text-amber-300',
+            text: 'Tropic of Cancer crosses 8 states: Gujarat -> Rajasthan -> MP -> Chhattisgarh -> Jharkhand -> West Bengal -> Tripura -> Mizoram (Mahi River cuts it TWICE!). IST 82°30\'E crosses 5 states N->S: UP -> MP -> Chhattisgarh -> Odisha -> Andhra Pradesh. Both intersect in Koriya / Surajpur (Chhattisgarh).'
+          },
+          {
+            title: 'City Longitudes & Parallel Trap (2018-q029 / 2012-q043)',
+            tone: 'border-l-purple-500 bg-purple-50/60 dark:bg-purple-950/25',
+            lblCls: 'text-purple-700 dark:text-purple-300',
+            text: 'Delhi (77.2°E) aligns almost vertically with Bhopal (77.4°E) & Bengaluru (77.6°E) — Bengaluru is closest to Delhi\'s longitude (NOT Hyderabad 78.5°E or Nagpur 79.1°E!). Latitude 28°N of Northern Rajasthan aligns directly with Arunachal Pradesh (~28°N).'
+          },
+          {
+            title: 'Maritime Channels (6° / 8° / 9° / 10° / Duncan)',
+            tone: 'border-l-cyan-500 bg-cyan-50/60 dark:bg-cyan-950/25',
+            lblCls: 'text-cyan-700 dark:text-cyan-300',
+            text: 'Arabian Sea: 8° Ch separates Minicoy–Maldives; 9° Ch separates Minicoy–Lakshadweep. Bay of Bengal N->S: Duncan Passage (South Andaman | Little Andaman) -> 10° Channel (Little Andaman | Car Nicobar, 2014-q003) -> 6° / Great Channel (Great Nicobar | Sumatra, 2017-q098).'
+          },
+          {
+            title: 'State Borders & Extreme Bounds (2026-q036 / 2015-q006)',
+            tone: 'border-l-emerald-500 bg-emerald-50/60 dark:bg-emerald-950/25',
+            lblCls: 'text-emerald-700 dark:text-emerald-300',
+            text: 'UP borders maximum Indian units (8 States + Delhi). Trap (2026-q036): Rajasthan does NOT have the longest international border (West Bengal > Rajasthan!); Meghalaya ALSO borders just 1 Indian state (Assam) alongside Sikkim (West Bengal)! Extents: Ghuar Mota 68°7\'E (Gujarat) to Kibithu 97°25\'E (Arunachal, ~2h sun lag).'
+          }
+        ]
+      : [
+          {
+            title: '0° Equator — 13 Nations & Lake Traps (2025-q043)',
+            tone: 'border-l-amber-500 bg-amber-50/60 dark:bg-amber-950/25',
+            lblCls: 'text-amber-700 dark:text-amber-300',
+            text: 'Crosses 13 countries: Ecuador, Colombia, Brazil; Sao Tome & Principe, Gabon, Congo, DRC, Uganda, Kenya, Somalia; Maldives (water), Indonesia, Kiribati. Lake Victoria sits ON Equator (Congo River crosses twice). Trap (2025-q043): Equator crosses NONE of Lake Tanganyika, Tonle Sap, or Patos Lagoon!'
+          },
+          {
+            title: 'Solstices & Daylight Rules (2024-q015 / 2019-q020)',
+            tone: 'border-l-sky-500 bg-sky-50/60 dark:bg-sky-950/25',
+            lblCls: 'text-sky-700 dark:text-sky-300',
+            text: 'On June 21 (Summer Solstice), Sun is overhead at 23.5°N Tropic of Cancer: Equator gets ~12h+ daylight, Tropic of Cancer & Arctic Circle get >12h and 24h daylight (2024-q015!). Tropic of Capricorn & Antarctic Circle do not set/rise inverted on Dec 22.'
+          },
+          {
+            title: '180° International Date Line: Anadyr vs Nome (2025-q097)',
+            tone: 'border-l-rose-500 bg-rose-50/60 dark:bg-rose-950/25',
+            lblCls: 'text-rose-700 dark:text-rose-300',
+            text: 'Separated by Bering Strait near 180° IDL: Anadyr (Siberia, Russia — west of IDL) is in the Eastern Hemisphere UTC+12 and starts Monday morning ~21 hours AHEAD of Nome (Alaska, USA — east of IDL, Sunday)!'
+          },
+          {
+            title: 'Rivers Crossing Major Parallels Twice',
+            tone: 'border-l-emerald-500 bg-emerald-50/60 dark:bg-emerald-950/25',
+            lblCls: 'text-emerald-700 dark:text-emerald-300',
+            text: 'Mahi River (India) crosses Tropic of Cancer twice (MP -> Rajasthan -> Gujarat). Congo / Zaire River crosses the Equator twice. Limpopo River (Southern Africa) crosses Tropic of Capricorn twice.'
+          }
+        ];
+
+    panel.innerHTML =
+      '<div class="p-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/60 flex items-center justify-between gap-2 shrink-0">' +
+        '<div>' +
+          '<span class="text-[10px] font-mono font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400">Batch 1 Spatial Overlay Active</span>' +
+          '<h3 class="text-base sm:text-lg font-black text-slate-900 dark:text-white">' + (isIndia ? '🇮🇳 India Spatial Grid, Borders & Channels' : '🌍 Global Lat/Long, Solstice & IDL Grid') + '</h3>' +
+          '<div class="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-0.5">' + gridPyqs.length + ' Uncovered UPSC PYQs (2012–2026) Mapped</div>' +
+        '</div>' +
+        '<button type="button" onclick="window.__GEO_ATLAS__.toggleGridOverlay()" class="px-2.5 py-1.5 rounded-lg bg-slate-200/70 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer shrink-0">Hide Grid</button>' +
+      '</div>' +
+      '<div class="flex-1 overflow-y-auto p-4 space-y-3">' +
+        cards.map(function (c) {
+          return '<div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 border-l-4 ' + c.tone + ' space-y-1">' +
+            '<div class="text-[11px] font-mono font-black uppercase tracking-wide ' + c.lblCls + '">' + esc(c.title) + '</div>' +
+            '<p class="text-xs text-slate-800 dark:text-slate-200 leading-relaxed">' + esc(c.text) + '</p>' +
+          '</div>';
+        }).join('') +
+        (gridPyqs.length ? '<div class="pt-1 space-y-2"><div class="text-[10px] font-mono font-bold uppercase text-slate-500 dark:text-slate-400">Linked Spatial Grid PYQs (' + gridPyqs.length + ')</div>' + gridPyqs.map(renderMiniQuestionCard).join('') + '</div>' : '') +
+      '</div>' +
+      (gridPyqs.length ? '<div class="p-3.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/80 shrink-0"><button type="button" onclick="window.__GEO_ATLAS__.drillGridPyqs()" class="w-full py-2.5 px-4 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-black text-xs sm:text-sm shadow-sm transition cursor-pointer flex items-center justify-center gap-2"><span>🧭 Practice All ' + gridPyqs.length + ' Spatial Grid PYQs</span><span>→</span></button></div>' : '');
   }
 
   function renderHotspotRow(p) {
@@ -1020,6 +1253,22 @@
       updateToggleButtons();
       renderMapGeometry();
       renderDossierPanel();
+    },
+    toggleGridOverlay: function () {
+      ATLAS_STATE.gridOverlay = !ATLAS_STATE.gridOverlay;
+      if (ATLAS_STATE.gridOverlay) {
+        ATLAS_STATE.selectedPlaceId = null;
+        ATLAS_STATE.selectedStateName = null;
+        ATLAS_STATE.tx = 0; ATLAS_STATE.ty = 0; ATLAS_STATE.scale = 1;
+        applyTransform();
+      }
+      updateToggleButtons();
+      renderMapGeometry();
+      renderDossierPanel();
+    },
+    drillGridPyqs: function () {
+      var title = ATLAS_STATE.scope === 'india' ? 'India Spatial Grid, Borders & Channels PYQs' : 'Global Lat/Long, Solstice & IDL PYQs';
+      getBridge().launchDrill(getGridPyqIds(), [], title);
     },
     onSearch: function (val) {
       ATLAS_STATE.searchQuery = val || '';
