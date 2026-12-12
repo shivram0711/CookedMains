@@ -21,7 +21,7 @@
     rivers:         { label: 'Rivers',          color: '#0ea5e9', badgeBg: 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30',       icon: '〰️' },
     parks:          { label: 'Parks & TR',      color: '#10b981', badgeBg: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30', icon: '🐯' },
     ramsar:         { label: 'Ramsar Sites',    color: '#06b6d4', badgeBg: 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border-cyan-500/30',     icon: '🦆' },
-    passes:         { label: 'Passes',          color: '#f59e0b', badgeBg: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30',  icon: '⛰️' },
+    passes:         { label: 'Passes & Ranges', color: '#f59e0b', badgeBg: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30',  icon: '⛰️' },
     ports_minerals: { label: 'Ports & Energy',  color: '#a855f7', badgeBg: 'bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-500/30', icon: '⚓' },
     chokepoints:    { label: 'Chokepoints',     color: '#f43f5e', badgeBg: 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30',     icon: '🚢' },
     seas_lakes:     { label: 'Seas & Lakes',    color: '#0ea5e9', badgeBg: 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30',       icon: '🌊' },
@@ -47,7 +47,7 @@
     if (ATLAS_DATA.loading) return ATLAS_DATA.loading;
 
     ATLAS_DATA.loading = (async function () {
-      var v = '?v=20261212_r1';
+      var v = '?v=20261212_r2';
       var res = await Promise.all([
         fetch('/static/data/atlas/india_states.json' + v).then(function (r) { return r.json(); }),
         fetch('/static/data/atlas/world_countries.json' + v).then(function (r) { return r.json(); }),
@@ -526,7 +526,7 @@
     var riverHtml = [];
     var activeBranches = [];
 
-    // Pass 1A: Subtle tributary veins for unselected river basins so basin depth is visible
+    // Pass 1A: Subtle tributary veins & secondary ridges for unselected features so basin/range depth is visible
     places.forEach(function (p) {
       if (!p.sub_paths || !p.sub_paths.length) return;
       var isSel = ATLAS_STATE.selectedPlaceId === p.id;
@@ -534,9 +534,11 @@
       p.sub_paths.forEach(function (sb) {
         if (!sb.path_xy || sb.path_xy.length < 2) return;
         var sd = buildSmoothPath(sb.path_xy);
-        var tribCol = isDark ? '#38bdf8' : '#0284c7';
+        var isMtn = p.layer !== 'rivers';
+        var tribCol = isMtn ? (isDark ? '#f59e0b' : '#d97706') : (isDark ? '#38bdf8' : '#0284c7');
+        var dashAttr = isMtn ? (' stroke-dasharray="' + (4.5 * invS).toFixed(1) + ' ' + (3.2 * invS).toFixed(1) + '"') : '';
         riverHtml.push(
-          '<path d="' + sd + '" fill="none" stroke="' + tribCol + '" stroke-width="' + (1.05 * invS).toFixed(2) + '" stroke-linecap="round" stroke-linejoin="round" opacity="0.40" class="cursor-pointer" onclick="event.stopPropagation();window.__GEO_ATLAS__.selectPlace(\'' + p.id + '\')"/>'
+          '<path d="' + sd + '" fill="none" stroke="' + tribCol + '" stroke-width="' + ((isMtn ? 1.55 : 1.05) * invS).toFixed(2) + '"' + dashAttr + ' stroke-linecap="round" stroke-linejoin="round" opacity="' + (isMtn ? '0.62' : '0.40') + '" class="cursor-pointer" onclick="event.stopPropagation();window.__GEO_ATLAS__.selectPlace(\'' + p.id + '\')"/>'
         );
       });
     });
@@ -551,32 +553,35 @@
     sortedRivers.forEach(function (p) {
       var d = buildSmoothPath(p.path_xy);
       var isSel = ATLAS_STATE.selectedPlaceId === p.id;
+      var isMtn = p.layer !== 'rivers';
       var baseCol = p.layer === 'rivers' ? '#0ea5e9' : ((LAYER_META[p.layer] && LAYER_META[p.layer].color) || '#f59e0b');
       var col = isSel ? '#f59e0b' : baseCol;
-      var visW = (isSel ? 3.8 : 2.1) * invS;
+      var visW = (isSel ? 3.8 : (isMtn ? 2.5 : 2.1)) * invS;
       var hitW = 14 * invS;
+      var mtnDash = (!isSel && isMtn) ? (' stroke-dasharray="' + (6 * invS).toFixed(1) + ' ' + (3.5 * invS).toFixed(1) + '"') : '';
 
       riverHtml.push(
         '<g class="cursor-pointer" onclick="event.stopPropagation();window.__GEO_ATLAS__.selectPlace(\'' + p.id + '\')">' +
           '<path d="' + d + '" fill="none" stroke="transparent" stroke-width="' + hitW.toFixed(1) + '" stroke-linecap="round" stroke-linejoin="round"/>' +
-          '<path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="' + visW.toFixed(1) + '" stroke-linecap="round" stroke-linejoin="round" ' +
+          '<path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="' + visW.toFixed(1) + '"' + mtnDash + ' stroke-linecap="round" stroke-linejoin="round" ' +
             (isSel ? 'filter="url(#atlasGlow)" pathLength="100" stroke-dasharray="100" stroke-dashoffset="0" style="animation: atlasDrawPath 0.65s cubic-bezier(0.22,1,0.36,1);"' : 'opacity="0.86"') +
           '/>' +
           (p.layer === 'rivers' ? buildFlowArrow(p.path_xy, col, invS, isSel ? null : '0.86') : '') +
         '</g>'
       );
 
-      // Highlight selected river's Left-Bank (emerald) vs Right-Bank (cyan) tributaries brightly
+      // Highlight selected river's Left-Bank (emerald) vs Right-Bank (cyan) tributaries OR selected mountain sub-ranges (warm amber)
       if (isSel && p.sub_paths && p.sub_paths.length) {
         p.sub_paths.forEach(function (sb) {
           if (!sb.path_xy || sb.path_xy.length < 2) return;
           var sd = buildSmoothPath(sb.path_xy);
-          var bCol = sb.bank === 'L' ? '#10b981' : '#06b6d4';
+          var bCol = isMtn ? '#fb923c' : (sb.bank === 'L' ? '#10b981' : '#06b6d4');
+          var subDash = isMtn ? (' stroke-dasharray="' + (5 * invS).toFixed(1) + ' ' + (3 * invS).toFixed(1) + '"') : '';
           riverHtml.push(
-            '<path d="' + sd + '" fill="none" stroke="' + bCol + '" stroke-width="' + (2.4 * invS).toFixed(1) + '" stroke-linecap="round" stroke-linejoin="round" opacity="0.95" class="pointer-events-none"/>' +
-            buildFlowArrow(sb.path_xy, bCol, invS * 0.85, '0.95')
+            '<path d="' + sd + '" fill="none" stroke="' + bCol + '" stroke-width="' + (2.5 * invS).toFixed(1) + '"' + subDash + ' stroke-linecap="round" stroke-linejoin="round" opacity="0.95" class="pointer-events-none"/>' +
+            (p.layer === 'rivers' ? buildFlowArrow(sb.path_xy, bCol, invS * 0.85, '0.95') : '')
           );
-          activeBranches.push(sb);
+          activeBranches.push({ sb: sb, isMtn: isMtn });
         });
       }
     });
@@ -585,7 +590,7 @@
     // 2. Zoom-Gated Clustering for point markers so dense clusters never collide on mobile!
     var pointPlaces = places.filter(function (p) { return !p.path_xy || p.path_xy.length < 2; });
     var riverPins = places.filter(function (p) { return p.path_xy && p.path_xy.length >= 2; });
-    var useClustering = (ATLAS_STATE.scale < 1.55) && (pointPlaces.length > 22);
+    var useClustering = (ATLAS_STATE.scale < 1.48) && (pointPlaces.length > 26);
 
     var clusters = [];
     var singles = [];
@@ -708,13 +713,16 @@
       tryPlaceLabel(cl.x + 6 * invS, cl.y, cl.name, false, '#f59e0b');
     });
 
-    // Also render clean map labels for all highlighted tributaries of the currently selected river
+    // Also render clean map labels for all highlighted tributaries / sub-ranges of the selected feature
     if (activeBranches.length) {
-      activeBranches.forEach(function (sb) {
+      activeBranches.forEach(function (item) {
+        var sb = item.sb, isMtn = item.isMtn;
         var pt = sb.path_xy[0];
-        var bCol = sb.bank === 'L' ? (isDark ? '#34d399' : '#047857') : (isDark ? '#22d3ee' : '#0e7490');
+        var bCol = isMtn
+          ? (isDark ? '#fb923c' : '#c2410c')
+          : (sb.bank === 'L' ? (isDark ? '#34d399' : '#047857') : (isDark ? '#22d3ee' : '#0e7490'));
         var fontSize = 9.0 * invS;
-        var bText = sb.name + ' (' + sb.bank + ')';
+        var bText = isMtn ? sb.name : (sb.name + ' (' + sb.bank + ')');
         var w = Math.min(165, bText.length * 5.2 + 8) * invS;
         var h = 13 * invS;
         var flipLeft = pt[0] > 660;
@@ -841,7 +849,11 @@
           '</div>'
         : '';
 
+      var isMtnPlace = place.layer === 'passes';
       var subPills = (place.sub_paths || []).map(function (sb) {
+        if (isMtnPlace) {
+          return '<span class="px-2 py-0.5 rounded-lg text-[10px] font-bold border bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/30">⛰️ ' + esc(sb.name) + '</span>';
+        }
         var bCls = sb.bank === 'L'
           ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
           : 'bg-cyan-500/12 text-cyan-700 dark:text-cyan-300 border-cyan-500/30';
@@ -853,7 +865,7 @@
           probCardHtml +
           '<div class="space-y-2.5">' + dimsHtml + '</div>' +
           trapHtml +
-          (subPills ? '<div class="pt-1"><div class="text-[10px] font-mono uppercase font-bold text-slate-500 dark:text-slate-400 mb-1.5 flex items-center gap-2"><span>Mapped Tributaries on Map</span><span class="text-emerald-600 dark:text-emerald-400">● L-Bank</span><span class="text-cyan-600 dark:text-cyan-400">● R-Bank</span></div><div class="flex flex-wrap gap-1.5">' + subPills + '</div></div>' : '') +
+          (subPills ? '<div class="pt-1"><div class="text-[10px] font-mono uppercase font-bold text-slate-500 dark:text-slate-400 mb-1.5 flex items-center gap-2"><span>' + (isMtnPlace ? 'Mapped Hill Ridges on Map' : 'Mapped Tributaries on Map') + '</span>' + (isMtnPlace ? '' : '<span class="text-emerald-600 dark:text-emerald-400">● L-Bank</span><span class="text-cyan-600 dark:text-cyan-400">● R-Bank</span>') + '</div><div class="flex flex-wrap gap-1.5">' + subPills + '</div></div>' : '') +
           (statesPills ? '<div class="pt-1"><div class="text-[10px] font-mono uppercase font-bold text-slate-500 dark:text-slate-400 mb-1.5">States / UTs Traversed</div><div class="flex flex-wrap gap-1.5">' + statesPills + '</div></div>' : '') +
           (place.news_note ? '<div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-xs text-slate-800 dark:text-slate-200"><div class="font-extrabold text-emerald-700 dark:text-emerald-400 mb-0.5">📰 2026 Current Affairs Trigger</div>' + esc(place.news_note) + '</div>' : '') +
         '</div>';
