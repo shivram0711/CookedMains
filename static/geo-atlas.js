@@ -47,7 +47,7 @@
     if (ATLAS_DATA.loading) return ATLAS_DATA.loading;
 
     ATLAS_DATA.loading = (async function () {
-      var v = '?v=20261210_b1';
+      var v = '?v=20261212_r1';
       var res = await Promise.all([
         fetch('/static/data/atlas/india_states.json' + v).then(function (r) { return r.json(); }),
         fetch('/static/data/atlas/world_countries.json' + v).then(function (r) { return r.json(); }),
@@ -472,6 +472,39 @@
     renderMarkersAndLabels();
   }
 
+  function buildSmoothPath(pts) {
+    if (!pts || pts.length < 2) return '';
+    if (pts.length === 2) return 'M' + pts[0][0] + ',' + pts[0][1] + ' L' + pts[1][0] + ',' + pts[1][1];
+    var d = 'M' + pts[0][0] + ',' + pts[0][1];
+    for (var i = 0; i < pts.length - 1; i++) {
+      var p0 = pts[i > 0 ? i - 1 : i];
+      var p1 = pts[i];
+      var p2 = pts[i + 1];
+      var p3 = pts[i + 2 < pts.length ? i + 2 : i + 1];
+      var cp1x = p1[0] + (p2[0] - p0[0]) / 6;
+      var cp1y = p1[1] + (p2[1] - p0[1]) / 6;
+      var cp2x = p2[0] - (p3[0] - p1[0]) / 6;
+      var cp2y = p2[1] - (p3[1] - p1[1]) / 6;
+      d += ' C' + cp1x.toFixed(1) + ',' + cp1y.toFixed(1) + ' ' + cp2x.toFixed(1) + ',' + cp2y.toFixed(1) + ' ' + p2[0] + ',' + p2[1];
+    }
+    return d;
+  }
+
+  function buildFlowArrow(pts, col, invS, opacity) {
+    if (!pts || pts.length < 2) return '';
+    var a = pts[pts.length - 2], b = pts[pts.length - 1];
+    var dx = b[0] - a[0], dy = b[1] - a[1];
+    var len = Math.hypot(dx, dy);
+    if (len < 1) return '';
+    var ux = dx / len, uy = dy / len;
+    var sz = 5.2 * invS;
+    var wx = -uy * (sz * 0.62), wy = ux * (sz * 0.62);
+    var p1x = b[0] - ux * sz + wx, p1y = b[1] - uy * sz + wy;
+    var p2x = b[0] - ux * sz - wx, p2y = b[1] - uy * sz - wy;
+    return '<path d="M' + p1x.toFixed(1) + ',' + p1y.toFixed(1) + ' L' + b[0].toFixed(1) + ',' + b[1].toFixed(1) + ' L' + p2x.toFixed(1) + ',' + p2y.toFixed(1) +
+      '" fill="none" stroke="' + col + '" stroke-width="' + (1.7 * invS).toFixed(1) + '" stroke-linecap="round" stroke-linejoin="round"' + (opacity ? ' opacity="' + opacity + '"' : '') + '/>';
+  }
+
   function renderMarkersAndLabels() {
     renderGridOverlay();
     var riversG = document.getElementById('atlasRiversLayer');
@@ -489,25 +522,63 @@
       hud.textContent = labelScope + ' • ' + places.length + ' hotspots' + (ATLAS_STATE.heatmapMode ? ' • PYQ Heatmap' : '') + (ATLAS_STATE.gridOverlay ? ' • Spatial Grid' : '');
     }
 
-    // 1. Render River & Mountain-Arc polylines (with wide invisible touch stroke + animated DrawSVG active path)
+    // 1. Render Tributary Sub-Branches + Smooth River & Mountain-Arc Curves
     var riverHtml = [];
+    var activeBranches = [];
+
+    // Pass 1A: Subtle tributary veins for unselected river basins so basin depth is visible
     places.forEach(function (p) {
-      if (!p.path_xy || p.path_xy.length < 2) return;
-      var d = 'M' + p.path_xy.map(function (pt) { return pt[0] + ',' + pt[1]; }).join(' L');
+      if (!p.sub_paths || !p.sub_paths.length) return;
+      var isSel = ATLAS_STATE.selectedPlaceId === p.id;
+      if (isSel) return;
+      p.sub_paths.forEach(function (sb) {
+        if (!sb.path_xy || sb.path_xy.length < 2) return;
+        var sd = buildSmoothPath(sb.path_xy);
+        var tribCol = isDark ? '#38bdf8' : '#0284c7';
+        riverHtml.push(
+          '<path d="' + sd + '" fill="none" stroke="' + tribCol + '" stroke-width="' + (1.05 * invS).toFixed(2) + '" stroke-linecap="round" stroke-linejoin="round" opacity="0.40" class="cursor-pointer" onclick="event.stopPropagation();window.__GEO_ATLAS__.selectPlace(\'' + p.id + '\')"/>'
+        );
+      });
+    });
+
+    // Pass 1B: Main smooth river trunks + Mountain arcs (selected drawn last on top)
+    var sortedRivers = places.filter(function (p) { return p.path_xy && p.path_xy.length >= 2; }).sort(function (a, b) {
+      if (a.id === ATLAS_STATE.selectedPlaceId) return 1;
+      if (b.id === ATLAS_STATE.selectedPlaceId) return -1;
+      return 0;
+    });
+
+    sortedRivers.forEach(function (p) {
+      var d = buildSmoothPath(p.path_xy);
       var isSel = ATLAS_STATE.selectedPlaceId === p.id;
       var baseCol = p.layer === 'rivers' ? '#0ea5e9' : ((LAYER_META[p.layer] && LAYER_META[p.layer].color) || '#f59e0b');
       var col = isSel ? '#f59e0b' : baseCol;
-      var visW = (isSel ? 4.2 : 2.2) * invS;
+      var visW = (isSel ? 3.8 : 2.1) * invS;
       var hitW = 14 * invS;
 
       riverHtml.push(
         '<g class="cursor-pointer" onclick="event.stopPropagation();window.__GEO_ATLAS__.selectPlace(\'' + p.id + '\')">' +
           '<path d="' + d + '" fill="none" stroke="transparent" stroke-width="' + hitW.toFixed(1) + '" stroke-linecap="round" stroke-linejoin="round"/>' +
           '<path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="' + visW.toFixed(1) + '" stroke-linecap="round" stroke-linejoin="round" ' +
-            (isSel ? 'filter="url(#atlasGlow)" pathLength="100" stroke-dasharray="100" stroke-dashoffset="0" style="animation: atlasDrawPath 0.65s cubic-bezier(0.22,1,0.36,1);"' : 'opacity="0.82"') +
+            (isSel ? 'filter="url(#atlasGlow)" pathLength="100" stroke-dasharray="100" stroke-dashoffset="0" style="animation: atlasDrawPath 0.65s cubic-bezier(0.22,1,0.36,1);"' : 'opacity="0.86"') +
           '/>' +
+          (p.layer === 'rivers' ? buildFlowArrow(p.path_xy, col, invS, isSel ? null : '0.86') : '') +
         '</g>'
       );
+
+      // Highlight selected river's Left-Bank (emerald) vs Right-Bank (cyan) tributaries brightly
+      if (isSel && p.sub_paths && p.sub_paths.length) {
+        p.sub_paths.forEach(function (sb) {
+          if (!sb.path_xy || sb.path_xy.length < 2) return;
+          var sd = buildSmoothPath(sb.path_xy);
+          var bCol = sb.bank === 'L' ? '#10b981' : '#06b6d4';
+          riverHtml.push(
+            '<path d="' + sd + '" fill="none" stroke="' + bCol + '" stroke-width="' + (2.4 * invS).toFixed(1) + '" stroke-linecap="round" stroke-linejoin="round" opacity="0.95" class="pointer-events-none"/>' +
+            buildFlowArrow(sb.path_xy, bCol, invS * 0.85, '0.95')
+          );
+          activeBranches.push(sb);
+        });
+      }
     });
     riversG.innerHTML = riverHtml.join('');
 
@@ -637,6 +708,34 @@
       tryPlaceLabel(cl.x + 6 * invS, cl.y, cl.name, false, '#f59e0b');
     });
 
+    // Also render clean map labels for all highlighted tributaries of the currently selected river
+    if (activeBranches.length) {
+      activeBranches.forEach(function (sb) {
+        var pt = sb.path_xy[0];
+        var bCol = sb.bank === 'L' ? (isDark ? '#34d399' : '#047857') : (isDark ? '#22d3ee' : '#0e7490');
+        var fontSize = 9.0 * invS;
+        var bText = sb.name + ' (' + sb.bank + ')';
+        var w = Math.min(165, bText.length * 5.2 + 8) * invS;
+        var h = 13 * invS;
+        var flipLeft = pt[0] > 660;
+        var lx = flipLeft ? (pt[0] - 5 * invS) : (pt[0] + 5 * invS);
+        var ly = pt[1] + 2.5 * invS;
+        var box = flipLeft ? [lx - w, ly - h, lx, ly + 2] : [lx, ly - h, lx + w, ly + 2];
+        var hitCollision = false;
+        for (var i = 0; i < labelBoxes.length; i++) {
+          var b = labelBoxes[i];
+          if (!(box[2] < b[0] || box[0] > b[2] || box[3] < b[1] || box[1] > b[3])) { hitCollision = true; break; }
+        }
+        if (!hitCollision) {
+          labelBoxes.push(box);
+          var haloFill = isDark ? '#071122' : '#ffffff';
+          labelHtml.push(
+            '<text x="' + lx.toFixed(1) + '" y="' + ly.toFixed(1) + '"' + (flipLeft ? ' text-anchor="end"' : '') + ' font-size="' + fontSize.toFixed(1) + '" font-weight="800" fill="' + bCol + '" stroke="' + haloFill + '" stroke-width="' + (2.3 * invS).toFixed(1) + '" paint-order="stroke" class="pointer-events-none select-none">' + esc(bText) + '</text>'
+          );
+        }
+      });
+    }
+
     pinsG.innerHTML = pinHtml.join('');
     labelsG.innerHTML = labelHtml.join('');
   }
@@ -742,11 +841,19 @@
           '</div>'
         : '';
 
+      var subPills = (place.sub_paths || []).map(function (sb) {
+        var bCls = sb.bank === 'L'
+          ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
+          : 'bg-cyan-500/12 text-cyan-700 dark:text-cyan-300 border-cyan-500/30';
+        return '<span class="px-2 py-0.5 rounded-lg text-[10px] font-bold border ' + bCls + '">' + esc(sb.name) + ' (' + esc(sb.bank) + '-Bank)</span>';
+      }).join('');
+
       bodyHtml =
         '<div class="space-y-3">' +
           probCardHtml +
           '<div class="space-y-2.5">' + dimsHtml + '</div>' +
           trapHtml +
+          (subPills ? '<div class="pt-1"><div class="text-[10px] font-mono uppercase font-bold text-slate-500 dark:text-slate-400 mb-1.5 flex items-center gap-2"><span>Mapped Tributaries on Map</span><span class="text-emerald-600 dark:text-emerald-400">● L-Bank</span><span class="text-cyan-600 dark:text-cyan-400">● R-Bank</span></div><div class="flex flex-wrap gap-1.5">' + subPills + '</div></div>' : '') +
           (statesPills ? '<div class="pt-1"><div class="text-[10px] font-mono uppercase font-bold text-slate-500 dark:text-slate-400 mb-1.5">States / UTs Traversed</div><div class="flex flex-wrap gap-1.5">' + statesPills + '</div></div>' : '') +
           (place.news_note ? '<div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-xs text-slate-800 dark:text-slate-200"><div class="font-extrabold text-emerald-700 dark:text-emerald-400 mb-0.5">📰 2026 Current Affairs Trigger</div>' + esc(place.news_note) + '</div>' : '') +
         '</div>';
