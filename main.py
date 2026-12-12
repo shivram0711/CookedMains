@@ -666,7 +666,93 @@ async def prelims_subject_page(subject_slug: str):
             media_type="text/html; charset=utf-8",
             headers={"Cache-Control": "public, max-age=3600"}
         )
-    if slug_clean in ["current-affairs", "currentaffairs", "ca", "monthly-ca", "current-affairs-arena", "geo-atlas", "geo-map", "places-in-news", "atlas"]:
+    if slug_clean in ["geo-atlas", "geo-map", "places-in-news", "atlas"]:
+        prelims_html_path = os.path.join(os.path.dirname(__file__), "static", "prelims.html")
+        with open(prelims_html_path, "r", encoding="utf-8") as f:
+            html_doc = f.read()
+
+        atlas_title = "UPSC Geo &amp; Places-in-News Atlas (2011–2026 PYQs) | Indian Rivers, Parks, Ramsar &amp; World Map | CookedMains"
+        atlas_desc = (
+            "Interactive Survey of India-aligned UPSC Prelims Mapping Atlas: 144+ verified Indian Rivers & Tributaries, "
+            "National Parks, Tiger Reserves, Ramsar Wetlands, Mountain Passes, World Chokepoints, Geopolitical Blocs & 2026 Places in News linked to 2011–2026 PYQs."
+        )
+        canonical_url = "https://cookedmains.com/prelims/geo-atlas"
+        atlas_head_inject = f"""  <link rel="canonical" href="{canonical_url}">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="keywords" content="UPSC Geography Mapping, Places in News 2026 UPSC, Indian Rivers and Tributaries Map UPSC, National Parks and Tiger Reserves Map India, Ramsar Sites India UPSC, Tropic of Cancer States India, World Chokepoints Map UPSC">
+  <meta property="og:title" content="UPSC Geo &amp; Places-in-News Atlas (2011–2026 PYQs) | CookedMains">
+  <meta property="og:description" content="{atlas_desc}">
+  <meta property="og:url" content="{canonical_url}">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {{
+    "@context": "https://schema.org",
+    "@graph": [
+      {{
+        "@type": "LearningResource",
+        "name": "UPSC Geo & Places-in-News Atlas (2011–2026 PYQs)",
+        "description": "{atlas_desc}",
+        "url": "{canonical_url}",
+        "educationalLevel": "UPSC Civil Services Prelims (GS Paper 1)",
+        "learningResourceType": "Interactive Map & PYQ Practice Atlas",
+        "inLanguage": "en",
+        "provider": {{ "@type": "Organization", "name": "CookedMains", "url": "https://cookedmains.com" }}
+      }},
+      {{
+        "@type": "FAQPage",
+        "mainEntity": [
+          {{
+            "@type": "Question",
+            "name": "Which 8 Indian states does the Tropic of Cancer (23°30'N) pass through?",
+            "acceptedAnswer": {{ "@type": "Answer", "text": "West to East: Gujarat, Rajasthan, Madhya Pradesh, Chhattisgarh, Jharkhand, West Bengal, Tripura, and Mizoram. The Mahi River crosses the Tropic of Cancer twice." }}
+          }},
+          {{
+            "@type": "Question",
+            "name": "Which Indian states does the 82°30'E Indian Standard Time (IST) meridian cross?",
+            "acceptedAnswer": {{ "@type": "Answer", "text": "North to South across 5 states: Uttar Pradesh, Madhya Pradesh, Chhattisgarh, Odisha, and Andhra Pradesh. It intersects the Tropic of Cancer in Chhattisgarh." }}
+          }},
+          {{
+            "@type": "Question",
+            "name": "Which Himalayan rivers join the Ganga downstream of Prayagraj from West to East?",
+            "acceptedAnswer": {{ "@type": "Answer", "text": "Strictly West to East downstream of Prayagraj: Gomti, Ghaghara, Gandak, and Kosi (UPSC Prelims 2024). Ramganga joins upstream at Kannauj and Mahananda is the easternmost left-bank tributary." }}
+          }},
+          {{
+            "@type": "Question",
+            "name": "Which Indian rivers rise from the Eastern Ghats vs Chota Nagpur Plateau?",
+            "acceptedAnswer": {{ "@type": "Answer", "text": "Vamsadhara and Nagavali rise directly in the Eastern Ghats of Odisha, whereas Brahmani (Sankh + South Koel) and Subarnarekha rise on the Chota Nagpur / Ranchi Plateau (UPSC Prelims 2021)." }}
+          }},
+          {{
+            "@type": "Question",
+            "name": "Which countries does the Equator (0°) cross and what are the common UPSC traps?",
+            "acceptedAnswer": {{ "@type": "Answer", "text": "The Equator crosses 13 countries including Ecuador, Colombia, Brazil, Gabon, Congo, DRC, Uganda, Kenya, Somalia, Maldives, Indonesia, and Kiribati. Lake Victoria lies on the Equator, whereas Lake Tanganyika, Tonle Sap, and Patos Lagoon do not (UPSC Prelims 2025)." }}
+          }}
+        ]
+      }}
+    ]
+  }}
+  </script>
+</head>"""
+
+        html_doc = html_doc.replace(
+            "<title>UPSC Prelims Dashboard &amp; 1,200+ PYQ Practice Engine (2011–2026) | CookedMains</title>",
+            f"<title>{atlas_title}</title>",
+            1,
+        )
+        html_doc = html_doc.replace(
+            '<meta name="description" content="Master 1,200+ authentic UPSC CSE Prelims PYQs with focus question player, sideway dashboard, Topper\'s Trap Detector, Statement Slicer, and Cutoff EV optimizer.">',
+            f'<meta name="description" content="{atlas_desc}">',
+            1,
+        )
+        html_doc = html_doc.replace("</head>", atlas_head_inject, 1)
+
+        return HTMLResponse(
+            content=html_doc,
+            status_code=200,
+            headers={"Cache-Control": "no-cache, must-revalidate"}
+        )
+
+    if slug_clean in ["current-affairs", "currentaffairs", "ca", "monthly-ca", "current-affairs-arena"]:
         return FileResponse(
             os.path.join(os.path.dirname(__file__), "static", "prelims.html"),
             media_type="text/html; charset=utf-8",
