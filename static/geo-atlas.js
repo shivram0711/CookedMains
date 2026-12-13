@@ -61,7 +61,7 @@
     if (ATLAS_DATA.loading) return ATLAS_DATA.loading;
 
     ATLAS_DATA.loading = (async function () {
-      var v = '?v=20261213_s2c';
+      var v = '?v=20261213_s2d';
       var res = await Promise.all([
         fetch('/static/data/atlas/india_states.json' + v).then(function (r) { return r.json(); }),
         fetch('/static/data/atlas/world_countries.json' + v).then(function (r) { return r.json(); }),
@@ -81,7 +81,7 @@
   function ensureBlocsData() {
     if (ATLAS_DATA.blocs) return Promise.resolve(ATLAS_DATA.blocs);
     if (ATLAS_DATA.blocsLoading) return ATLAS_DATA.blocsLoading;
-    ATLAS_DATA.blocsLoading = fetch('/static/data/atlas/world_blocs.json?v=20261213_s2c')
+    ATLAS_DATA.blocsLoading = fetch('/static/data/atlas/world_blocs.json?v=20261213_s2d')
       .then(function (r) { return r.json(); })
       .then(function (d) { ATLAS_DATA.blocs = d; return d; })
       .catch(function () { ATLAS_DATA.blocsLoading = null; return null; });
@@ -91,7 +91,7 @@
   function ensureThematicData() {
     if (ATLAS_DATA.thematic) return Promise.resolve(ATLAS_DATA.thematic);
     if (ATLAS_DATA.thematicLoading) return ATLAS_DATA.thematicLoading;
-    ATLAS_DATA.thematicLoading = fetch('/static/data/atlas/thematic_india.json?v=20261213_s2c')
+    ATLAS_DATA.thematicLoading = fetch('/static/data/atlas/thematic_india.json?v=20261213_s2d')
       .then(function (r) { return r.json(); })
       .then(function (d) { ATLAS_DATA.thematic = d; return d; })
       .catch(function () { ATLAS_DATA.thematicLoading = null; return null; });
@@ -101,7 +101,7 @@
   function ensureHistoryData() {
     if (ATLAS_DATA.history) return Promise.resolve(ATLAS_DATA.history);
     if (ATLAS_DATA.historyLoading) return ATLAS_DATA.historyLoading;
-    ATLAS_DATA.historyLoading = fetch('/static/data/atlas/history_sites.json?v=20261213_s2c')
+    ATLAS_DATA.historyLoading = fetch('/static/data/atlas/history_sites.json?v=20261213_s2d')
       .then(function (r) { return r.json(); })
       .then(function (d) { ATLAS_DATA.history = d; return d; })
       .catch(function () { ATLAS_DATA.historyLoading = null; return null; });
@@ -1010,6 +1010,19 @@
     labelsG.innerHTML = labelHtml.join('');
   }
 
+  function renderBulletHtml(text, textCls, dotCls) {
+    var lines = String(text || '').split(/\n+/).map(function (s) {
+      return s.replace(/^[•\-]\s*/, '').trim();
+    }).filter(Boolean);
+    if (!lines.length) return '';
+    var tc = textCls || 'text-xs sm:text-[13px] text-slate-800 dark:text-slate-200 leading-snug';
+    var dc = dotCls || 'text-amber-500';
+    return '<ul class="space-y-1.5 ' + tc + '">' +
+      lines.map(function (ln) {
+        return '<li class="flex items-start gap-1.5"><span class="' + dc + ' font-black shrink-0">•</span><span>' + esc(ln) + '</span></li>';
+      }).join('') + '</ul>';
+  }
+
   function renderDossierPanel() {
     var panel = document.getElementById('atlasDossierPanel');
     if (!panel) return;
@@ -1090,24 +1103,40 @@
           (dimTagsHtml ? '<div class="pt-1 flex items-center gap-1 flex-wrap"><span class="text-[10px] font-mono font-bold text-slate-500 mr-1">PYQ Angles:</span>' + dimTagsHtml + '</div>' : '') +
         '</div>';
 
+      var yearsStripHtml = (place.pyq_years && place.pyq_years.length)
+        ? '<div class="px-3 py-2 rounded-xl bg-amber-500/8 dark:bg-amber-950/25 border border-amber-500/20 flex items-center gap-1.5 flex-wrap">' +
+            '<span class="text-[10px] font-mono font-black uppercase tracking-wider text-amber-700 dark:text-amber-300 mr-1">📅 Asked in UPSC:</span>' +
+            place.pyq_years.slice().sort(function (a, b) { return b - a; }).map(function (yr) {
+              return '<span class="px-2 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-amber-500/30 text-[10px] font-mono font-extrabold text-amber-800 dark:text-amber-300">' + esc(yr) + '</span>';
+            }).join('') +
+          '</div>'
+        : '';
+
       var dims = (place.dimensions && place.dimensions.length)
         ? place.dimensions
         : (place.facts || []).map(function (ft, idx) { return { key: 'Key Fact ' + (idx + 1), icon: '📌', tone: 'sky', text: ft }; });
 
       var dimsHtml = dims.map(function (d) {
         var st = TONE_MAP[d.tone] || TONE_MAP.sky;
-        return '<div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 border-l-4 ' + st.border + ' ' + st.bg + ' space-y-1">' +
+        return '<div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 border-l-4 ' + st.border + ' ' + st.bg + ' space-y-1.5">' +
           '<div class="text-[11px] font-mono font-black uppercase tracking-wide flex items-center gap-1.5 ' + st.label + '">' +
             '<span>' + esc(d.icon || '📌') + '</span><span>' + esc(d.key) + '</span>' +
           '</div>' +
-          '<p class="text-xs sm:text-[13px] text-slate-800 dark:text-slate-200 leading-relaxed">' + esc(d.text) + '</p>' +
+          renderBulletHtml(d.text) +
         '</div>';
       }).join('');
 
+      var extraFactsHtml = (place.dimensions && place.dimensions.length && place.facts && place.facts.length)
+        ? '<div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 border-l-4 border-l-amber-500 bg-amber-500/5 space-y-1.5">' +
+            '<div class="text-[11px] font-mono font-black uppercase tracking-wide text-amber-700 dark:text-amber-300 flex items-center gap-1.5"><span>⚡</span><span>Quick Revision Bullets</span></div>' +
+            renderBulletHtml(place.facts.join('\n')) +
+          '</div>'
+        : '';
+
       var trapHtml = place.trap
-        ? '<div class="p-3.5 rounded-xl bg-rose-500/10 dark:bg-rose-950/30 border border-rose-500/30 border-l-4 border-l-rose-500 space-y-1">' +
+        ? '<div class="p-3.5 rounded-xl bg-rose-500/10 dark:bg-rose-950/30 border border-rose-500/30 border-l-4 border-l-rose-500 space-y-1.5">' +
             '<div class="text-[11px] font-mono font-black uppercase tracking-wide text-rose-700 dark:text-rose-300 flex items-center gap-1.5"><span>⚠️</span><span>Classic UPSC Examiner Trap</span></div>' +
-            '<p class="text-xs text-slate-800 dark:text-slate-200 leading-relaxed font-medium">' + esc(place.trap) + '</p>' +
+            renderBulletHtml(place.trap, 'text-xs text-slate-800 dark:text-slate-200 leading-snug font-medium', 'text-rose-500') +
           '</div>'
         : '';
 
@@ -1125,7 +1154,9 @@
       bodyHtml =
         '<div class="space-y-3">' +
           probCardHtml +
+          yearsStripHtml +
           '<div class="space-y-2.5">' + dimsHtml + '</div>' +
+          extraFactsHtml +
           trapHtml +
           (subPills ? '<div class="pt-1"><div class="text-[10px] font-mono uppercase font-bold text-slate-500 dark:text-slate-400 mb-1.5 flex items-center gap-2"><span>' + (isMtnPlace ? 'Mapped Hill Ridges on Map' : 'Mapped Tributaries on Map') + '</span>' + (isMtnPlace ? '' : '<span class="text-emerald-600 dark:text-emerald-400">● L-Bank</span><span class="text-cyan-600 dark:text-cyan-400">● R-Bank</span>') + '</div><div class="flex flex-wrap gap-1.5">' + subPills + '</div></div>' : '') +
           (statesPills ? '<div class="pt-1"><div class="text-[10px] font-mono uppercase font-bold text-slate-500 dark:text-slate-400 mb-1.5">States / UTs Traversed</div><div class="flex flex-wrap gap-1.5">' + statesPills + '</div></div>' : '') +
@@ -1324,8 +1355,8 @@
         '</div>' +
         (isAct || (!selCatId && selStateCat && selStateCat.id === c.id) ? (
           '<div class="mt-2.5 pt-2.5 border-t border-slate-200 dark:border-slate-700 space-y-2">' +
-            '<p class="text-[11px] leading-relaxed text-slate-700 dark:text-slate-200">' + esc(c.facts) + '</p>' +
-            (c.trap ? '<div class="p-2 rounded-lg bg-rose-50 dark:bg-rose-950/35 border border-rose-200 dark:border-rose-800/50 text-[11px] text-rose-800 dark:text-rose-200"><span class="font-black">⚠️ Examiner Trap:</span> ' + esc(c.trap) + '</div>' : '') +
+            renderBulletHtml(c.facts, 'text-[11px] leading-snug text-slate-700 dark:text-slate-200', 'text-emerald-500') +
+            (c.trap ? '<div class="p-2 rounded-lg bg-rose-50 dark:bg-rose-950/35 border border-rose-200 dark:border-rose-800/50 text-[11px] text-rose-800 dark:text-rose-200 space-y-1"><div class="font-black">⚠️ Examiner Trap</div>' + renderBulletHtml(c.trap, 'text-[11px] leading-snug text-rose-800 dark:text-rose-200', 'text-rose-500') + '</div>' : '') +
             '<div class="flex flex-wrap gap-1 pt-0.5">' + stateChips + '</div>' +
           '</div>'
         ) : '') +
