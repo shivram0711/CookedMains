@@ -1,11 +1,15 @@
 (function () {
   'use strict';
 
-  var ATLAS_DATA = { india: null, world: null, places: null, blocs: null, loaded: false, loading: false, blocsLoading: null };
+  var ATLAS_DATA = { india: null, world: null, places: null, blocs: null, thematic: null, history: null, loaded: false, loading: false, blocsLoading: null, thematicLoading: null, historyLoading: null };
   var LAST_MOUNTED_SCOPE = null;
   var ATLAS_STATE = {
+    atlasMode: 'geo',     // 'geo' | 'thematic' | 'history'
     scope: 'india',       // 'india' | 'world'
-    layer: 'all',         // 'all' | 'rivers' | 'parks' | 'ramsar' | 'passes' | 'ports_minerals' | 'chokepoints' | 'seas_lakes' | 'news_regions'
+    layer: 'all',
+    thematicTab: 'soils', // 'soils' | 'forests' | 'crops'
+    thematicCatId: null,  // legend isolation filter
+    historyLayer: 'all',  // 'all' | 'ivc' | 'ashoka' | 'buddhist_jain' | 'temples' | 'freedom'
     monthFilter: 'all',   // 'all' | 'only_news' | 'January 2026' .. 'November 2026'
     heatmapMode: false,
     gridOverlay: false,
@@ -30,7 +34,12 @@
     ports_minerals: { label: 'Ports & Energy',  color: '#a855f7', badgeBg: 'bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-500/30', icon: '⚓' },
     chokepoints:    { label: 'Chokepoints',     color: '#f43f5e', badgeBg: 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30',     icon: '🚢' },
     seas_lakes:     { label: 'Seas & Lakes',    color: '#0ea5e9', badgeBg: 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30',       icon: '🌊' },
-    news_regions:   { label: '2026 News Spots', color: '#f59e0b', badgeBg: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30', icon: '📰' }
+    news_regions:   { label: '2026 News Spots', color: '#f59e0b', badgeBg: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30', icon: '📰' },
+    ivc:            { label: 'IVC Sites',       color: '#f59e0b', badgeBg: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30', icon: '🏺' },
+    ashoka:         { label: 'Ashokan Edicts',  color: '#0ea5e9', badgeBg: 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30',       icon: '📜' },
+    buddhist_jain:  { label: 'Buddhist & Jain', color: '#10b981', badgeBg: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30', icon: '☸️' },
+    temples:        { label: 'Temples & Caves', color: '#ec4899', badgeBg: 'bg-pink-500/15 text-pink-700 dark:text-pink-300 border-pink-500/30',    icon: '🛕' },
+    freedom:        { label: 'Freedom Centres', color: '#6366f1', badgeBg: 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/30', icon: '🇮🇳' }
   };
 
   function esc(s) {
@@ -52,7 +61,7 @@
     if (ATLAS_DATA.loading) return ATLAS_DATA.loading;
 
     ATLAS_DATA.loading = (async function () {
-      var v = '?v=20261212_s1';
+      var v = '?v=20261213_s2';
       var res = await Promise.all([
         fetch('/static/data/atlas/india_states.json' + v).then(function (r) { return r.json(); }),
         fetch('/static/data/atlas/world_countries.json' + v).then(function (r) { return r.json(); }),
@@ -72,16 +81,49 @@
   function ensureBlocsData() {
     if (ATLAS_DATA.blocs) return Promise.resolve(ATLAS_DATA.blocs);
     if (ATLAS_DATA.blocsLoading) return ATLAS_DATA.blocsLoading;
-    ATLAS_DATA.blocsLoading = fetch('/static/data/atlas/world_blocs.json?v=20261212_s1')
+    ATLAS_DATA.blocsLoading = fetch('/static/data/atlas/world_blocs.json?v=20261213_s2')
       .then(function (r) { return r.json(); })
       .then(function (d) { ATLAS_DATA.blocs = d; return d; })
       .catch(function () { ATLAS_DATA.blocsLoading = null; return null; });
     return ATLAS_DATA.blocsLoading;
   }
 
+  function ensureThematicData() {
+    if (ATLAS_DATA.thematic) return Promise.resolve(ATLAS_DATA.thematic);
+    if (ATLAS_DATA.thematicLoading) return ATLAS_DATA.thematicLoading;
+    ATLAS_DATA.thematicLoading = fetch('/static/data/atlas/thematic_india.json?v=20261213_s2')
+      .then(function (r) { return r.json(); })
+      .then(function (d) { ATLAS_DATA.thematic = d; return d; })
+      .catch(function () { ATLAS_DATA.thematicLoading = null; return null; });
+    return ATLAS_DATA.thematicLoading;
+  }
+
+  function ensureHistoryData() {
+    if (ATLAS_DATA.history) return Promise.resolve(ATLAS_DATA.history);
+    if (ATLAS_DATA.historyLoading) return ATLAS_DATA.historyLoading;
+    ATLAS_DATA.historyLoading = fetch('/static/data/atlas/history_sites.json?v=20261213_s2')
+      .then(function (r) { return r.json(); })
+      .then(function (d) { ATLAS_DATA.history = d; return d; })
+      .catch(function () { ATLAS_DATA.historyLoading = null; return null; });
+    return ATLAS_DATA.historyLoading;
+  }
+
   function getFilteredPlaces() {
-    if (!ATLAS_DATA.places) return [];
+    if (ATLAS_STATE.atlasMode === 'thematic') return [];
     var q = (ATLAS_STATE.searchQuery || '').trim().toLowerCase();
+    if (ATLAS_STATE.atlasMode === 'history') {
+      var hList = (ATLAS_DATA.history && ATLAS_DATA.history.places) || [];
+      return hList.filter(function (p) {
+        if (ATLAS_STATE.historyLayer !== 'all' && p.layer !== ATLAS_STATE.historyLayer) return false;
+        if (q) {
+          var dimTxt = (p.dimensions || []).map(function (d) { return d.key + ' ' + d.text; }).join(' ');
+          var hay = (p.name + ' ' + p.region + ' ' + (p.states || []).join(' ') + ' ' + dimTxt + ' ' + (p.trap || '')).toLowerCase();
+          if (hay.indexOf(q) === -1) return false;
+        }
+        return true;
+      });
+    }
+    if (!ATLAS_DATA.places) return [];
     return (ATLAS_DATA.places.places || []).filter(function (p) {
       if (p.scope !== ATLAS_STATE.scope) return false;
       if (ATLAS_STATE.layer !== 'all' && p.layer !== ATLAS_STATE.layer) return false;
@@ -100,11 +142,42 @@
   }
 
   function getPlaceById(pid) {
-    if (!ATLAS_DATA.places || !pid) return null;
+    if (!pid) return null;
+    if (ATLAS_STATE.atlasMode === 'history' && ATLAS_DATA.history) {
+      return (ATLAS_DATA.history.places || []).find(function (p) { return p.id === pid; }) || null;
+    }
+    if (!ATLAS_DATA.places) return null;
     return (ATLAS_DATA.places.places || []).find(function (p) { return p.id === pid; }) || null;
   }
 
   function getLayerButtonsHtml() {
+    if (ATLAS_STATE.atlasMode === 'thematic') {
+      var tabs = [
+        { k: 'soils', label: 'ICAR Soils', icon: '🪨' },
+        { k: 'forests', label: 'ISFR Forests', icon: '🌲' },
+        { k: 'crops', label: 'Cropping Belts', icon: '🌾' }
+      ];
+      return tabs.map(function (t) {
+        var active = ATLAS_STATE.thematicTab === t.k;
+        var cls = active
+          ? 'bg-emerald-500 text-slate-950 font-black border-emerald-500 shadow-xs'
+          : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-emerald-500/60';
+        return '<button type="button" onclick="window.__GEO_ATLAS__.setThematicTab(\'' + t.k + '\')" class="shrink-0 px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold border transition cursor-pointer flex items-center gap-1.5 ' + cls + '">' +
+          '<span>' + t.icon + '</span><span>' + esc(t.label) + '</span></button>';
+      }).join('');
+    }
+    if (ATLAS_STATE.atlasMode === 'history') {
+      var hLayers = ['all', 'ivc', 'ashoka', 'buddhist_jain', 'temples', 'freedom'];
+      return hLayers.map(function (lk) {
+        var active = ATLAS_STATE.historyLayer === lk;
+        var meta = LAYER_META[lk] || { label: 'All History', icon: '🏛️' };
+        var cls = active
+          ? 'bg-amber-500 text-slate-950 font-black border-amber-500 shadow-xs'
+          : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-amber-500/60';
+        return '<button type="button" onclick="window.__GEO_ATLAS__.setHistoryLayer(\'' + lk + '\')" class="shrink-0 px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold border transition cursor-pointer flex items-center gap-1.5 ' + cls + '">' +
+          '<span>' + meta.icon + '</span><span>' + esc(meta.label) + '</span></button>';
+      }).join('');
+    }
     var layers = ATLAS_STATE.scope === 'india'
       ? ['all', 'rivers', 'parks', 'ramsar', 'passes', 'ports_minerals']
       : ['all', 'chokepoints', 'seas_lakes', 'news_regions'];
@@ -150,12 +223,14 @@
               '</div>' +
             '</div>' +
 
-            // India / World + Heatmap + Spatial Grid + World Blocs Switcher
+            // Mode + Scope + Overlay Switcher
             '<div class="flex items-center gap-1.5 flex-wrap">' +
               '<button type="button" id="atlasScopeIndiaBtn" onclick="window.__GEO_ATLAS__.setScope(\'india\')" class="px-3 py-1.5 min-h-[38px] rounded-xl text-xs font-extrabold border transition cursor-pointer">🇮🇳 India Atlas</button>' +
-              '<button type="button" id="atlasScopeWorldBtn" onclick="window.__GEO_ATLAS__.setScope(\'world\')" class="px-3 py-1.5 min-h-[38px] rounded-xl text-xs font-extrabold border transition cursor-pointer">🌍 World &amp; Chokepoints</button>' +
-              '<button type="button" id="atlasHeatmapBtn" onclick="window.__GEO_ATLAS__.toggleHeatmap()" class="px-3 py-1.5 min-h-[38px] rounded-xl text-xs font-extrabold border transition cursor-pointer" title="Shade states by 2011–2026 UPSC PYQ density">🔥 PYQ Heatmap</button>' +
-              '<button type="button" id="atlasGridBtn" onclick="window.__GEO_ATLAS__.toggleGridOverlay()" class="px-3 py-1.5 min-h-[38px] rounded-xl text-xs font-extrabold border transition cursor-pointer" title="Overlay Tropic of Cancer, IST 82.5°E, Equator, IDL & Highlight States/Countries">🧭 Spatial Grid</button>' +
+              '<button type="button" id="atlasScopeWorldBtn" onclick="window.__GEO_ATLAS__.setScope(\'world\')" class="px-3 py-1.5 min-h-[38px] rounded-xl text-xs font-extrabold border transition cursor-pointer">🌍 World</button>' +
+              '<button type="button" id="atlasModeThematicBtn" onclick="window.__GEO_ATLAS__.setAtlasMode(\'thematic\')" class="px-3 py-1.5 min-h-[38px] rounded-xl text-xs font-extrabold border transition cursor-pointer" title="ICAR Soils, ISFR Forests & Cropping Belts">🌾 Soils &amp; Forests</button>' +
+              '<button type="button" id="atlasModeHistoryBtn" onclick="window.__GEO_ATLAS__.setAtlasMode(\'history\')" class="px-3 py-1.5 min-h-[38px] rounded-xl text-xs font-extrabold border transition cursor-pointer" title="IVC, Ashokan Edicts, Buddhist/Jain, Temples & Freedom Sites">🏛️ History Sites</button>' +
+              '<button type="button" id="atlasHeatmapBtn" onclick="window.__GEO_ATLAS__.toggleHeatmap()" class="px-3 py-1.5 min-h-[38px] rounded-xl text-xs font-extrabold border transition cursor-pointer" title="Shade states by 2011–2026 UPSC PYQ density">🔥 Heatmap</button>' +
+              '<button type="button" id="atlasGridBtn" onclick="window.__GEO_ATLAS__.toggleGridOverlay()" class="px-3 py-1.5 min-h-[38px] rounded-xl text-xs font-extrabold border transition cursor-pointer" title="Overlay Tropic of Cancer, IST 82.5°E, Equator, IDL & Highlight States/Countries">🧭 Grid</button>' +
               '<select id="atlasBlocSelect" onchange="window.__GEO_ATLAS__.setBloc(this.value)" style="display:none" aria-label="Highlight World Geopolitical Bloc" class="px-2.5 py-1.5 min-h-[38px] rounded-xl text-xs font-extrabold border bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 border-slate-200 dark:border-slate-700 cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-500/50">' +
                 '<option value="">🌐 Blocs: Off</option>' +
                 '<option value="brics">🌐 BRICS+ (10)</option>' +
@@ -263,6 +338,8 @@
   function updateToggleButtons() {
     var inBtn = document.getElementById('atlasScopeIndiaBtn');
     var wdBtn = document.getElementById('atlasScopeWorldBtn');
+    var thBtn = document.getElementById('atlasModeThematicBtn');
+    var hiBtn = document.getElementById('atlasModeHistoryBtn');
     var hmBtn = document.getElementById('atlasHeatmapBtn');
     var grBtn = document.getElementById('atlasGridBtn');
     var blSel = document.getElementById('atlasBlocSelect');
@@ -270,23 +347,27 @@
     var ribbon = document.getElementById('atlasLayerRibbon');
     var activeCls = 'bg-amber-500 text-slate-950 border-amber-500 shadow-xs';
     var idleCls = 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-amber-500/60';
-    if (inBtn) inBtn.className = 'px-3 py-1.5 min-h-[38px] rounded-xl text-xs font-extrabold border transition cursor-pointer ' + (ATLAS_STATE.scope === 'india' ? activeCls : idleCls);
-    if (wdBtn) wdBtn.className = 'px-3 py-1.5 min-h-[38px] rounded-xl text-xs font-extrabold border transition cursor-pointer ' + (ATLAS_STATE.scope === 'world' ? activeCls : idleCls);
+    var isGeo = ATLAS_STATE.atlasMode === 'geo';
+    if (inBtn) inBtn.className = 'px-3 py-1.5 min-h-[38px] rounded-xl text-xs font-extrabold border transition cursor-pointer ' + (isGeo && ATLAS_STATE.scope === 'india' ? activeCls : idleCls);
+    if (wdBtn) wdBtn.className = 'px-3 py-1.5 min-h-[38px] rounded-xl text-xs font-extrabold border transition cursor-pointer ' + (isGeo && ATLAS_STATE.scope === 'world' ? activeCls : idleCls);
+    if (thBtn) thBtn.className = 'px-3 py-1.5 min-h-[38px] rounded-xl text-xs font-extrabold border transition cursor-pointer ' + (ATLAS_STATE.atlasMode === 'thematic' ? 'bg-emerald-500 text-slate-950 border-emerald-500 shadow-xs' : idleCls);
+    if (hiBtn) hiBtn.className = 'px-3 py-1.5 min-h-[38px] rounded-xl text-xs font-extrabold border transition cursor-pointer ' + (ATLAS_STATE.atlasMode === 'history' ? 'bg-amber-500 text-slate-950 border-amber-500 shadow-xs' : idleCls);
     if (hmBtn) {
       var hmCls = ATLAS_STATE.heatmapMode
         ? 'bg-rose-500 text-white border-rose-500 shadow-xs'
         : idleCls;
       hmBtn.className = 'px-3 py-1.5 min-h-[38px] rounded-xl text-xs font-extrabold border transition cursor-pointer ' + hmCls;
-      hmBtn.style.display = ATLAS_STATE.scope === 'india' ? '' : 'none';
+      hmBtn.style.display = (isGeo && ATLAS_STATE.scope === 'india') ? '' : 'none';
     }
     if (grBtn) {
       var grCls = ATLAS_STATE.gridOverlay
         ? 'bg-sky-500 text-slate-950 border-sky-500 shadow-xs'
         : idleCls;
       grBtn.className = 'px-3 py-1.5 min-h-[38px] rounded-xl text-xs font-extrabold border transition cursor-pointer ' + grCls;
+      grBtn.style.display = isGeo ? '' : 'none';
     }
     if (blSel) {
-      blSel.style.display = ATLAS_STATE.scope === 'world' ? '' : 'none';
+      blSel.style.display = (isGeo && ATLAS_STATE.scope === 'world') ? '' : 'none';
       blSel.value = ATLAS_STATE.activeBlocId || '';
     }
     if (msBtn) {
@@ -515,6 +596,15 @@
     var highlightedStates = (selectedPlace && selectedPlace.states) ? selectedPlace.states : [];
     var activeParallel = getActiveParallelObj();
     var activeBloc = getActiveBlocObj();
+    var thematicMap = {};
+    if (ATLAS_STATE.scope === 'india' && ATLAS_STATE.atlasMode === 'thematic' && ATLAS_DATA.thematic) {
+      var tObj = ATLAS_DATA.thematic[ATLAS_STATE.thematicTab];
+      if (tObj && tObj.categories) {
+        tObj.categories.forEach(function (cat) {
+          (cat.states || []).forEach(function (st) { thematicMap[st] = cat; });
+        });
+      }
+    }
 
     // Mount SVG polygon DOM nodes ONLY once per scope switch (fast <2ms attribute patching thereafter!)
     if (LAST_MOUNTED_SCOPE !== ATLAS_STATE.scope || baseG.children.length !== (data.features || []).length) {
@@ -535,9 +625,14 @@
                   highlightedStates.indexOf(fname) !== -1;
       var inParallel = activeParallel && activeParallel.units.indexOf(fname) !== -1;
       var inBloc = activeBloc && activeBloc.members_poly.indexOf(fname) !== -1;
+      var tCat = thematicMap[fname];
 
       var fill, stroke;
-      if (isSel) {
+      if (tCat) {
+        var dimmed = ATLAS_STATE.thematicCatId && ATLAS_STATE.thematicCatId !== tCat.id;
+        fill = dimmed ? (isDark ? '#0f172a' : '#e2e8f0') : tCat.color;
+        stroke = isSel ? '#f59e0b' : (isDark ? '#0f172a' : '#ffffff');
+      } else if (isSel) {
         fill = isDark ? 'rgba(245, 158, 11, 0.34)' : '#fed7aa';
         stroke = '#f59e0b';
       } else if (inParallel) {
@@ -1140,6 +1235,11 @@
       return;
     }
 
+    if (ATLAS_STATE.atlasMode === 'thematic') {
+      renderThematicDossier(panel);
+      return;
+    }
+
     var ranked = places.slice().sort(function (a, b) {
       var sa = (a.exam_probability && a.exam_probability.score) || 0;
       var sb = (b.exam_probability && b.exam_probability.score) || 0;
@@ -1162,6 +1262,99 @@
     return ATLAS_STATE.scope === 'india'
       ? ['2026-q036', '2025-q082', '2018-q029', '2018-q085', '2017-q012', '2017-q098', '2015-q006', '2014-q003', '2012-q043']
       : ['2025-q043', '2025-q097', '2024-q015', '2022-q029', '2019-q020', '2013-q014'];
+  }
+
+  function renderThematicDossier(panel) {
+    var tRoot = ATLAS_DATA.thematic;
+    if (!tRoot) {
+      panel.innerHTML = '<div class="p-6 text-center text-xs text-slate-500">Loading Thematic India layers…</div>';
+      return;
+    }
+    var tData = tRoot[ATLAS_STATE.thematicTab] || tRoot.soils;
+    if (!tData) return;
+
+    var pyqMap = getBridge().getPyqMap();
+    var pyqObjs = (tData.pyqs || []).map(function (id) { return pyqMap[id]; }).filter(Boolean);
+    var cats = tData.categories || [];
+    var selCatId = ATLAS_STATE.thematicCatId;
+
+    var selStateCat = null;
+    if (ATLAS_STATE.selectedStateName) {
+      selStateCat = cats.find(function (c) {
+        return (c.states || []).indexOf(ATLAS_STATE.selectedStateName) !== -1;
+      }) || null;
+    }
+
+    var stateBanner = ATLAS_STATE.selectedStateName ? (
+      '<div class="mb-3 p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 flex items-center justify-between gap-2">' +
+        '<div class="text-[11px] text-amber-900 dark:text-amber-200">' +
+          '<span class="font-black">' + esc(ATLAS_STATE.selectedStateName) + '</span>' +
+          (selStateCat ? ' — <span class="font-bold">' + esc(selStateCat.label) + '</span>' : '') +
+        '</div>' +
+        '<button type="button" onclick="window.__GEO_ATLAS__.clearSelection()" class="text-[10px] font-bold px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300 cursor-pointer shrink-0">Clear</button>' +
+      '</div>'
+    ) : '';
+
+    var cardsHtml = cats.map(function (c) {
+      var isAct = selCatId === c.id;
+      var isDim = selCatId && !isAct;
+      var stateChips = (c.states || []).map(function (st) {
+        var stAct = ATLAS_STATE.selectedStateName === st;
+        return '<button type="button" onclick="event.stopPropagation();window.__GEO_ATLAS__.selectRegion(\'' + esc(st).replace(/'/g, "\\'") + '\')" ' +
+          'class="px-2 py-0.5 rounded-md text-[10px] font-semibold border transition cursor-pointer ' +
+          (stAct
+            ? 'bg-amber-500 text-slate-950 border-amber-500'
+            : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-amber-400') +
+          '">' + esc(st) + '</button>';
+      }).join('');
+
+      return '<div onclick="window.__GEO_ATLAS__.setThematicCat(\'' + esc(c.id) + '\')" ' +
+        'class="p-3 rounded-xl border transition cursor-pointer ' +
+        (isAct
+          ? 'bg-slate-50 dark:bg-slate-800/80 border-amber-500 ring-1 ring-amber-400/50 shadow-sm'
+          : 'bg-white dark:bg-slate-900/70 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700') +
+        (isDim ? ' opacity-55' : '') + '">' +
+        '<div class="flex items-center justify-between gap-2">' +
+          '<div class="flex items-center gap-2 min-w-0">' +
+            '<span class="w-3.5 h-3.5 rounded-full shrink-0 border border-black/15" style="background:' + esc(c.color) + '"></span>' +
+            '<span class="text-xs font-extrabold text-slate-900 dark:text-white truncate">' + esc(c.label) + '</span>' +
+          '</div>' +
+          '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 shrink-0">' + (c.states || []).length + ' States</span>' +
+        '</div>' +
+        (isAct || (!selCatId && selStateCat && selStateCat.id === c.id) ? (
+          '<div class="mt-2.5 pt-2.5 border-t border-slate-200 dark:border-slate-700 space-y-2">' +
+            '<p class="text-[11px] leading-relaxed text-slate-700 dark:text-slate-200">' + esc(c.facts) + '</p>' +
+            (c.trap ? '<div class="p-2 rounded-lg bg-rose-50 dark:bg-rose-950/35 border border-rose-200 dark:border-rose-800/50 text-[11px] text-rose-800 dark:text-rose-200"><span class="font-black">⚠️ Examiner Trap:</span> ' + esc(c.trap) + '</div>' : '') +
+            '<div class="flex flex-wrap gap-1 pt-0.5">' + stateChips + '</div>' +
+          '</div>'
+        ) : '') +
+      '</div>';
+    }).join('');
+
+    var pyqSection = pyqObjs.length ? (
+      '<div class="mt-4 pt-3 border-t border-slate-200 dark:border-slate-800">' +
+        '<div class="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Linked UPSC Prelims PYQs (' + pyqObjs.length + ')</div>' +
+        '<div class="space-y-2">' + pyqObjs.map(renderMiniQuestionCard).join('') + '</div>' +
+      '</div>'
+    ) : '';
+
+    panel.innerHTML =
+      '<div class="p-4 border-b border-slate-200 dark:border-slate-800 shrink-0">' +
+        '<div class="flex items-start justify-between gap-2">' +
+          '<div>' +
+            '<div class="text-[10px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Thematic India Choropleth</div>' +
+            '<h3 class="text-sm sm:text-base font-black text-slate-900 dark:text-white leading-snug">' + esc(tData.title) + '</h3>' +
+            '<p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">' + esc(tData.subtitle || '') + '</p>' +
+          '</div>' +
+          (selCatId ? '<button type="button" onclick="window.__GEO_ATLAS__.setThematicCat(\'' + esc(selCatId) + '\')" class="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-400/40 text-[10px] font-extrabold shrink-0 cursor-pointer">Show All</button>' : '') +
+        '</div>' +
+      '</div>' +
+      '<div class="flex-1 overflow-y-auto p-3.5 space-y-2.5">' +
+        stateBanner +
+        cardsHtml +
+        pyqSection +
+      '</div>' +
+      (pyqObjs.length ? '<div class="p-3.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/80 shrink-0"><button type="button" onclick="window.__GEO_ATLAS__.drillThematicPyqs()" class="w-full py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs sm:text-sm shadow-sm transition cursor-pointer flex items-center justify-center gap-2"><span>🌾 Practice ' + pyqObjs.length + ' Thematic PYQs</span><span>→</span></button></div>' : '');
   }
 
   function renderGridDossier(panel) {
@@ -1585,7 +1778,8 @@
       if (ATLAS_DATA.loaded) renderMapGeometry();
     },
     setScope: function (scope) {
-      if (ATLAS_STATE.scope === scope) return;
+      if (ATLAS_STATE.scope === scope && ATLAS_STATE.atlasMode === 'geo') return;
+      ATLAS_STATE.atlasMode = 'geo';
       ATLAS_STATE.scope = scope;
       ATLAS_STATE.layer = 'all';
       ATLAS_STATE.selectedPlaceId = null;
@@ -1600,6 +1794,75 @@
       renderMapGeometry();
       renderDossierPanel();
     },
+    setAtlasMode: function (mode) {
+      if (ATLAS_STATE.atlasMode === mode && ATLAS_STATE.scope === 'india') return;
+      ATLAS_STATE.atlasMode = mode;
+      ATLAS_STATE.scope = 'india';
+      ATLAS_STATE.selectedPlaceId = null;
+      ATLAS_STATE.selectedStateName = null;
+      ATLAS_STATE.activeParallelId = null;
+      ATLAS_STATE.activeBlocId = null;
+      ATLAS_STATE.heatmapMode = false;
+      ATLAS_STATE.gridOverlay = false;
+      ATLAS_STATE.measureMode = false;
+      ATLAS_STATE.measurePoints = [];
+      ATLAS_STATE.tx = 0; ATLAS_STATE.ty = 0; ATLAS_STATE.scale = 1;
+      updateToggleButtons();
+      applyTransform();
+      renderMapGeometry();
+      renderMarkersAndLabels();
+      renderDossierPanel();
+      if (mode === 'thematic') {
+        ensureThematicData().then(function () {
+          if (ATLAS_STATE.atlasMode === 'thematic') {
+            renderMapGeometry();
+            renderMarkersAndLabels();
+            renderDossierPanel();
+          }
+        });
+      } else if (mode === 'history') {
+        ensureHistoryData().then(function () {
+          if (ATLAS_STATE.atlasMode === 'history') {
+            renderMapGeometry();
+            renderMarkersAndLabels();
+            renderDossierPanel();
+          }
+        });
+      }
+    },
+
+    setThematicTab: function (tab) {
+      if (ATLAS_STATE.thematicTab === tab) return;
+      ATLAS_STATE.thematicTab = tab;
+      ATLAS_STATE.thematicCatId = null;
+      ATLAS_STATE.selectedStateName = null;
+      updateToggleButtons();
+      renderMapGeometry();
+      renderDossierPanel();
+    },
+
+    setThematicCat: function (cid) {
+      ATLAS_STATE.thematicCatId = (ATLAS_STATE.thematicCatId === cid) ? null : cid;
+      renderMapGeometry();
+      renderDossierPanel();
+    },
+
+    setHistoryLayer: function (lk) {
+      ATLAS_STATE.historyLayer = lk;
+      ATLAS_STATE.selectedPlaceId = null;
+      updateToggleButtons();
+      renderMapGeometry();
+      renderMarkersAndLabels();
+      renderDossierPanel();
+    },
+
+    drillThematicPyqs: function () {
+      var tRoot = ATLAS_DATA.thematic;
+      var tData = tRoot && (tRoot[ATLAS_STATE.thematicTab] || tRoot.soils);
+      if (!tData || !(tData.pyqs || []).length) return;
+      getBridge().launchDrill(tData.pyqs || [], [], tData.title + ' — UPSC PYQ Drill');
+    },
+
     setLayer: function (lk) {
       ATLAS_STATE.layer = lk;
       updateToggleButtons();
@@ -1698,7 +1961,9 @@
         renderDossierPanel();
         return;
       }
-      var allPlaces = (ATLAS_DATA.places && ATLAS_DATA.places.places) || [];
+      var allPlaces = ATLAS_STATE.atlasMode === 'history'
+        ? ((ATLAS_DATA.history && ATLAS_DATA.history.places) || [])
+        : ((ATLAS_DATA.places && ATLAS_DATA.places.places) || []);
       var hits = allPlaces.filter(function (p) {
         var dimTxt = (p.dimensions || []).map(function (d) { return d.key + ' ' + d.text; }).join(' ');
         return (p.name + ' ' + p.region + ' ' + (p.states || []).join(' ') + ' ' + dimTxt + ' ' + (p.trap || '')).toLowerCase().indexOf(q) !== -1;
