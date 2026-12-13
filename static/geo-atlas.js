@@ -31,6 +31,7 @@
     parks:          { label: 'Parks & TR',      color: '#10b981', badgeBg: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30', icon: '🐯' },
     ramsar:         { label: 'Ramsar Sites',    color: '#06b6d4', badgeBg: 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border-cyan-500/30',     icon: '🦆' },
     passes:         { label: 'Passes & Ranges', color: '#f59e0b', badgeBg: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30',  icon: '⛰️' },
+    peaks:          { label: 'Mountain Peaks',  color: '#f97316', badgeBg: 'bg-orange-500/15 text-orange-700 dark:text-orange-300 border-orange-500/30', icon: '🏔️' },
     ports_minerals: { label: 'Ports & Energy',  color: '#a855f7', badgeBg: 'bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-500/30', icon: '⚓' },
     chokepoints:    { label: 'Chokepoints',     color: '#f43f5e', badgeBg: 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30',     icon: '🚢' },
     seas_lakes:     { label: 'Seas & Lakes',    color: '#0ea5e9', badgeBg: 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30',       icon: '🌊' },
@@ -61,7 +62,7 @@
     if (ATLAS_DATA.loading) return ATLAS_DATA.loading;
 
     ATLAS_DATA.loading = (async function () {
-      var v = '?v=20261213_s2d';
+      var v = '?v=20261213_s3p';
       var res = await Promise.all([
         fetch('/static/data/atlas/india_states.json' + v).then(function (r) { return r.json(); }),
         fetch('/static/data/atlas/world_countries.json' + v).then(function (r) { return r.json(); }),
@@ -81,7 +82,7 @@
   function ensureBlocsData() {
     if (ATLAS_DATA.blocs) return Promise.resolve(ATLAS_DATA.blocs);
     if (ATLAS_DATA.blocsLoading) return ATLAS_DATA.blocsLoading;
-    ATLAS_DATA.blocsLoading = fetch('/static/data/atlas/world_blocs.json?v=20261213_s2d')
+    ATLAS_DATA.blocsLoading = fetch('/static/data/atlas/world_blocs.json?v=20261213_s3p')
       .then(function (r) { return r.json(); })
       .then(function (d) { ATLAS_DATA.blocs = d; return d; })
       .catch(function () { ATLAS_DATA.blocsLoading = null; return null; });
@@ -91,7 +92,7 @@
   function ensureThematicData() {
     if (ATLAS_DATA.thematic) return Promise.resolve(ATLAS_DATA.thematic);
     if (ATLAS_DATA.thematicLoading) return ATLAS_DATA.thematicLoading;
-    ATLAS_DATA.thematicLoading = fetch('/static/data/atlas/thematic_india.json?v=20261213_s2d')
+    ATLAS_DATA.thematicLoading = fetch('/static/data/atlas/thematic_india.json?v=20261213_s3p')
       .then(function (r) { return r.json(); })
       .then(function (d) { ATLAS_DATA.thematic = d; return d; })
       .catch(function () { ATLAS_DATA.thematicLoading = null; return null; });
@@ -101,7 +102,7 @@
   function ensureHistoryData() {
     if (ATLAS_DATA.history) return Promise.resolve(ATLAS_DATA.history);
     if (ATLAS_DATA.historyLoading) return ATLAS_DATA.historyLoading;
-    ATLAS_DATA.historyLoading = fetch('/static/data/atlas/history_sites.json?v=20261213_s2d')
+    ATLAS_DATA.historyLoading = fetch('/static/data/atlas/history_sites.json?v=20261213_s3p')
       .then(function (r) { return r.json(); })
       .then(function (d) { ATLAS_DATA.history = d; return d; })
       .catch(function () { ATLAS_DATA.historyLoading = null; return null; });
@@ -180,8 +181,8 @@
       }).join('');
     }
     var layers = ATLAS_STATE.scope === 'india'
-      ? ['all', 'rivers', 'parks', 'ramsar', 'passes', 'ports_minerals']
-      : ['all', 'chokepoints', 'seas_lakes', 'news_regions'];
+      ? ['all', 'rivers', 'parks', 'ramsar', 'passes', 'peaks', 'ports_minerals']
+      : ['all', 'chokepoints', 'seas_lakes', 'peaks', 'news_regions'];
 
     return layers.map(function (lk) {
       var active = ATLAS_STATE.layer === lk;
@@ -947,11 +948,22 @@
         ringHtml = '<circle cx="' + x + '" cy="' + y + '" r="' + (rVis + 3.8 * invS).toFixed(1) + '" fill="none" stroke="' + (isSel ? '#f59e0b' : '#10b981') + '" stroke-width="' + (1.4 * invS).toFixed(1) + '" opacity="' + (isSel ? '0.95' : '0.65') + '"/>';
       }
 
+      var markerShapeHtml = '';
+      if (p.layer === 'peaks') {
+        var sTri = (isSel ? 8.6 : 6.4) * invS;
+        var triPts = x.toFixed(1) + ',' + (y - sTri).toFixed(1) + ' ' +
+          (x + sTri * 0.92).toFixed(1) + ',' + (y + sTri * 0.72).toFixed(1) + ' ' +
+          (x - sTri * 0.92).toFixed(1) + ',' + (y + sTri * 0.72).toFixed(1);
+        markerShapeHtml = '<polygon points="' + triPts + '" fill="' + (isSel ? '#f59e0b' : meta.color) + '" stroke="' + (isDark ? '#0f172a' : '#ffffff') + '" stroke-width="' + (1.5 * invS).toFixed(1) + '" stroke-linejoin="round"/>';
+      } else {
+        markerShapeHtml = '<circle cx="' + x + '" cy="' + y + '" r="' + rVis.toFixed(1) + '" fill="' + (isSel ? '#f59e0b' : meta.color) + '" stroke="' + (isDark ? '#0f172a' : '#ffffff') + '" stroke-width="' + (1.6 * invS).toFixed(1) + '"/>';
+      }
+
       pinHtml.push(
         '<g class="cursor-pointer" onclick="event.stopPropagation();window.__GEO_ATLAS__.selectPlace(\'' + p.id + '\')">' +
           '<circle cx="' + x + '" cy="' + y + '" r="' + rHit.toFixed(1) + '" fill="transparent"/>' +
           ringHtml +
-          '<circle cx="' + x + '" cy="' + y + '" r="' + rVis.toFixed(1) + '" fill="' + (isSel ? '#f59e0b' : meta.color) + '" stroke="' + (isDark ? '#0f172a' : '#ffffff') + '" stroke-width="' + (1.6 * invS).toFixed(1) + '"/>' +
+          markerShapeHtml +
         '</g>'
       );
 
