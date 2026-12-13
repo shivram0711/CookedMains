@@ -177,14 +177,19 @@ async def add_security_headers(request: Request, call_next):
     response.headers["Permissions-Policy"] = "microphone=(), geolocation=()"
     response.headers["X-XSS-Protection"] = "1; mode=block"
 
-    # Browser Cache-Control: prevent repeat visitors from re-downloading static files
+    # Browser + Cloudflare CDN Cache-Control: prevent repeat visitors & bots from hitting Render origin
     path = request.url.path
     if re.search(r'\.(css|js|png|jpg|jpeg|gif|ico|woff2?|ttf|svg|webp|json)$', path, re.IGNORECASE) or path.startswith("/static/data/"):
         response.headers["Cache-Control"] = "public, max-age=604800, immutable"
+        response.headers["CDN-Cache-Control"] = "public, max-age=604800"
+    elif path.startswith("/prelims/pyqs") or path.startswith("/sitemap"):
+        response.headers["CDN-Cache-Control"] = "public, max-age=86400"
     elif path == "/api/samples":
         response.headers["Cache-Control"] = "public, max-age=3600"
+        response.headers["CDN-Cache-Control"] = "public, max-age=3600"
     elif path.startswith("/api/samples/"):
         response.headers["Cache-Control"] = "public, max-age=86400"
+        response.headers["CDN-Cache-Control"] = "public, max-age=86400"
     return response
 
 
