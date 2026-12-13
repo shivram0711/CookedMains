@@ -81,7 +81,16 @@
     }
 
     try {
-      const res = await fetch('/static/data/prelims_pyqs.json');
+      const localUrl = '/static/data/prelims_pyqs.json';
+      const isLocalHost = /^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname || '');
+      let res = null;
+      if (!isLocalHost) {
+        try {
+          res = await fetch('https://cdn.jsdelivr.net/gh/shivram0711/CookedMains@main' + localUrl);
+          if (!res.ok) res = null;
+        } catch (_) { res = null; }
+      }
+      if (!res) res = await fetch(localUrl);
       if (!res.ok) throw new Error('Failed to fetch questions');
       const pyqs = await res.json();
       if (!pyqs || pyqs.length === 0) return;

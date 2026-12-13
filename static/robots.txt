@@ -2,6 +2,7 @@
 # Configured for comprehensive search engine indexing, AI discovery & zero-leak privacy
 
 User-agent: *
+Crawl-delay: 10
 Allow: /
 Allow: /about-us
 Allow: /contact-us

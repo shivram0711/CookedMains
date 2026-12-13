@@ -5187,6 +5187,18 @@
   }
 
   // Fetch Questions
+  async function fetchJsonCdn(localUrl) {
+    var cleanPath = String(localUrl || '').split('?')[0];
+    var isLocal = /^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname || '');
+    if (!isLocal && cleanPath.startsWith('/static/')) {
+      try {
+        var r = await fetch('https://cdn.jsdelivr.net/gh/shivram0711/CookedMains@main' + cleanPath);
+        if (r && r.ok) return r;
+      } catch (_) {}
+    }
+    return fetch(localUrl);
+  }
+
   async function initQuestions() {
     if (!STATE.pyqs || STATE.pyqs.length === 0) {
       renderVaultLoadingSkeletons();
@@ -5194,10 +5206,10 @@
     }
     try {
       const [resPyqs, resCa, resOther, resAi] = await Promise.all([
-        fetch('/static/data/prelims_pyqs.json?v=1795622969418'),
-        fetch('/static/data/current_affairs_pyqs.json?v=20261206'),
-        fetch('/static/data/upsc_other_exams_pyqs.json?v=20261123v2'),
-        fetch('/static/data/ai_mock_questions_2026.json?v=20261123v2')
+        fetchJsonCdn('/static/data/prelims_pyqs.json?v=1795622969418'),
+        fetchJsonCdn('/static/data/current_affairs_pyqs.json?v=20261206'),
+        fetchJsonCdn('/static/data/upsc_other_exams_pyqs.json?v=20261123v2'),
+        fetchJsonCdn('/static/data/ai_mock_questions_2026.json?v=20261123v2')
       ]);
       STATE.pyqMap = {};
       if (resPyqs.ok) {
@@ -8665,7 +8677,7 @@ function renderPlayerDistractorDeepDive(q) {
   async function ensureCaQuestionsLoaded() {
     if (STATE.ca_pyqs && STATE.ca_pyqs.length > 0) return STATE.ca_pyqs;
     try {
-      const res = await fetch('/static/data/current_affairs_pyqs.json?v=20261206');
+      const res = await fetchJsonCdn('/static/data/current_affairs_pyqs.json?v=20261206');
       if (res.ok) {
         STATE.ca_pyqs = await res.json();
         if (!STATE.pyqMap) STATE.pyqMap = {};

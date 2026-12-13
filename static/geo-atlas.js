@@ -71,6 +71,22 @@
     };
   }
 
+  function fetchAtlasCdnJson(localUrl) {
+    var cleanPath = String(localUrl || '').split('?')[0];
+    var isLocal = /^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname || '');
+    if (!isLocal && cleanPath.indexOf('/static/') === 0) {
+      return fetch('https://cdn.jsdelivr.net/gh/shivram0711/CookedMains@main' + cleanPath)
+        .then(function (r) {
+          if (r && r.ok) return r.json();
+          return fetch(localUrl).then(function (r2) { return r2.json(); });
+        })
+        .catch(function () {
+          return fetch(localUrl).then(function (r2) { return r2.json(); });
+        });
+    }
+    return fetch(localUrl).then(function (r) { return r.json(); });
+  }
+
   async function ensureAtlasData() {
     if (ATLAS_DATA.loaded) return ATLAS_DATA;
     if (ATLAS_DATA.loading) return ATLAS_DATA.loading;
@@ -78,8 +94,8 @@
     ATLAS_DATA.loading = (async function () {
       var v = '?v=20261213_s3d';
       var res = await Promise.all([
-        fetch('/static/data/atlas/india_states.json' + v).then(function (r) { return r.json(); }),
-        fetch('/static/data/atlas/world_countries.json' + v).then(function (r) { return r.json(); }),
+        fetchAtlasCdnJson('/static/data/atlas/india_states.json' + v),
+        fetchAtlasCdnJson('/static/data/atlas/world_countries.json' + v),
         fetch('/static/data/atlas/places_atlas.json' + v).then(function (r) { return r.json(); }),
         getBridge().ensureCaLoaded().catch(function () { return []; })
       ]);
@@ -96,8 +112,7 @@
   function ensureBlocsData() {
     if (ATLAS_DATA.blocs) return Promise.resolve(ATLAS_DATA.blocs);
     if (ATLAS_DATA.blocsLoading) return ATLAS_DATA.blocsLoading;
-    ATLAS_DATA.blocsLoading = fetch('/static/data/atlas/world_blocs.json?v=20261213_s3d')
-      .then(function (r) { return r.json(); })
+    ATLAS_DATA.blocsLoading = fetchAtlasCdnJson('/static/data/atlas/world_blocs.json?v=20261213_s3d')
       .then(function (d) { ATLAS_DATA.blocs = d; return d; })
       .catch(function () { ATLAS_DATA.blocsLoading = null; return null; });
     return ATLAS_DATA.blocsLoading;
