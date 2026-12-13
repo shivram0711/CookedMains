@@ -258,25 +258,6 @@ async def _self_keep_alive_loop():
             pass
         await asyncio.sleep(600)  # Every 10 minutes
 
-async def _instagram_auto_comment_poller():
-    """
-    24/7 Background worker: Continuously monitors recent Reels every 35 seconds.
-    When any aspirant comments (e.g. 'MAINS'), automatically dispatches
-    the DM with https://cookedmains.com and posts a public confirmation reply.
-    Replaces ManyChat with zero limits and 100% free uptime.
-    """
-    await asyncio.sleep(5)
-    while True:
-        try:
-            from instagram_dm_bot import load_rules
-            rules = load_rules()
-            if rules.get("enabled", True):
-                await scan_instagram_reels_for_comments()
-        except Exception as e:
-            pass
-        await asyncio.sleep(35)
-
-
 @app.on_event("startup")
 async def _startup_keep_alive():
     try:
@@ -285,7 +266,6 @@ async def _startup_keep_alive():
         print(f"Startup bounce session cleanup notice: {_ce}")
     if not os.environ.get("TESTING"):
         asyncio.create_task(_self_keep_alive_loop())
-        asyncio.create_task(_instagram_auto_comment_poller())
 
 @app.get("/health")
 @app.head("/health")
