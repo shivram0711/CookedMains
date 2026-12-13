@@ -61,7 +61,7 @@
     if (ATLAS_DATA.loading) return ATLAS_DATA.loading;
 
     ATLAS_DATA.loading = (async function () {
-      var v = '?v=20261213_s2b';
+      var v = '?v=20261213_s2c';
       var res = await Promise.all([
         fetch('/static/data/atlas/india_states.json' + v).then(function (r) { return r.json(); }),
         fetch('/static/data/atlas/world_countries.json' + v).then(function (r) { return r.json(); }),
@@ -81,7 +81,7 @@
   function ensureBlocsData() {
     if (ATLAS_DATA.blocs) return Promise.resolve(ATLAS_DATA.blocs);
     if (ATLAS_DATA.blocsLoading) return ATLAS_DATA.blocsLoading;
-    ATLAS_DATA.blocsLoading = fetch('/static/data/atlas/world_blocs.json?v=20261213_s2b')
+    ATLAS_DATA.blocsLoading = fetch('/static/data/atlas/world_blocs.json?v=20261213_s2c')
       .then(function (r) { return r.json(); })
       .then(function (d) { ATLAS_DATA.blocs = d; return d; })
       .catch(function () { ATLAS_DATA.blocsLoading = null; return null; });
@@ -91,7 +91,7 @@
   function ensureThematicData() {
     if (ATLAS_DATA.thematic) return Promise.resolve(ATLAS_DATA.thematic);
     if (ATLAS_DATA.thematicLoading) return ATLAS_DATA.thematicLoading;
-    ATLAS_DATA.thematicLoading = fetch('/static/data/atlas/thematic_india.json?v=20261213_s2b')
+    ATLAS_DATA.thematicLoading = fetch('/static/data/atlas/thematic_india.json?v=20261213_s2c')
       .then(function (r) { return r.json(); })
       .then(function (d) { ATLAS_DATA.thematic = d; return d; })
       .catch(function () { ATLAS_DATA.thematicLoading = null; return null; });
@@ -101,7 +101,7 @@
   function ensureHistoryData() {
     if (ATLAS_DATA.history) return Promise.resolve(ATLAS_DATA.history);
     if (ATLAS_DATA.historyLoading) return ATLAS_DATA.historyLoading;
-    ATLAS_DATA.historyLoading = fetch('/static/data/atlas/history_sites.json?v=20261213_s2b')
+    ATLAS_DATA.historyLoading = fetch('/static/data/atlas/history_sites.json?v=20261213_s2c')
       .then(function (r) { return r.json(); })
       .then(function (d) { ATLAS_DATA.history = d; return d; })
       .catch(function () { ATLAS_DATA.historyLoading = null; return null; });
