@@ -22416,7 +22416,7 @@ window.confirmLogoutAspirant = function() {
   };
 
   setTimeout(() => window.sendPresenceHeartbeat(), 1500);
-  setInterval(() => window.sendPresenceHeartbeat(), 90000); // Relaxed from 30s to 90s (reduces idle server load by 66%)
+  setInterval(() => window.sendPresenceHeartbeat(), 180000); // Relaxed to 3 min to minimize idle server load
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) {
       window.sendPresenceHeartbeat(); // Instantly refresh status when user returns to tab

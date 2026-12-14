@@ -2138,13 +2138,9 @@ def save_evaluation_record(
     user = get_or_create_user(email)
     eval_id = forced_eval_id or f"eval_{int(datetime.now(timezone.utc).timestamp())}_{uuid.uuid4().hex[:6]}"
     
-    compact_pages = _compact_pages_for_cloud_json(pages_list)
-    if not thumbnail and compact_pages and len(compact_pages) > 0:
-        thumbnail = compact_pages[0]
-    elif not thumbnail and pages_list and len(pages_list) > 0:
-        thumbnail = pages_list[0]
-    elif not thumbnail and file_url:
-        thumbnail = file_url
+    # Lean Analytics Mode: Do NOT store answer-sheet images or thumbnails in DB/Cloud
+    compact_pages = []
+    thumbnail = ""
 
     conn_check = get_db()
     cur_check = conn_check.cursor()
@@ -2166,46 +2162,41 @@ def save_evaluation_record(
         question_text=question
     )
 
-    enriched_dict = dict(evaluation_dict)
-    enriched_dict["_meta_eval_id"] = eval_id
-    enriched_dict["_meta_created_at"] = authentic_created_at
-    enriched_dict["created_at"] = authentic_created_at
-    enriched_dict["evaluated_at"] = authentic_created_at
+    # Store only lean GS evaluation telemetry (< 500 bytes) in DB/Supabase — full dossier stays in user's browser Locker
+    ev_src = evaluation_dict if isinstance(evaluation_dict, dict) else {}
+    enriched_dict = {
+        "_meta_eval_id": eval_id,
+        "_meta_created_at": authentic_created_at,
+        "created_at": authentic_created_at,
+        "evaluated_at": authentic_created_at,
+        "_meta_user_email": (email or "").strip().lower(),
+        "_meta_paper": paper,
+        "_meta_max_marks": max_marks,
+        "_meta_is_rewrite": 1 if is_rewrite else 0,
+        "_meta_baseline_eval_id": baseline_eval_id,
+        "_meta_file_hash": file_hash,
+        "overall_score": float(overall_score or 0.0),
+        "max_marks": int(max_marks or 10),
+        "percentage": float(percentage or 0.0),
+        "detected_paper": str(ev_src.get("detected_paper") or paper or "GS"),
+        "question": str(question or "")[:240],
+        "eval_status": "success"
+    }
     if isinstance(evaluation_dict, dict):
         evaluation_dict["_meta_created_at"] = authentic_created_at
         evaluation_dict["created_at"] = authentic_created_at
         evaluation_dict["evaluated_at"] = authentic_created_at
-    enriched_dict["_meta_user_email"] = (email or "").strip().lower()
-    enriched_dict["_meta_paper"] = paper
-    enriched_dict["_meta_max_marks"] = max_marks
-    enriched_dict["_meta_is_rewrite"] = 1 if is_rewrite else 0
-    enriched_dict["_meta_baseline_eval_id"] = baseline_eval_id
-    enriched_dict["_meta_file_hash"] = file_hash
-    if "_meta_visual_hashes" not in enriched_dict and pages_list:
-        enriched_dict["_meta_visual_hashes"] = compute_visual_handwriting_signature(pages_list)
-    enriched_dict["_meta_thumbnail"] = (compact_pages[0] if compact_pages else (thumbnail or ""))
-    enriched_dict["_meta_pages"] = compact_pages if compact_pages else ([file_url] if file_url else [])
         
-    # 1. Supabase Persistent Database Insert (with automatic lightweight fallback so insert never fails)
+    # 1. Supabase Persistent Database Insert (lean summary only)
     if supabase and user and user.get("id"):
         try:
             supa_row = insert_supabase_evaluation(
                 user_id=user["id"],
                 question_title=question,
-                file_url=file_url,
+                file_url="",
                 total_marks=max_marks,
                 result_json=enriched_dict
             )
-            if not supa_row:
-                slim_dict = dict(enriched_dict)
-                slim_dict["_meta_pages"] = [file_url] if file_url else (compact_pages[:1] if compact_pages else [])
-                supa_row = insert_supabase_evaluation(
-                    user_id=user["id"],
-                    question_title=question,
-                    file_url=file_url,
-                    total_marks=max_marks,
-                    result_json=slim_dict
-                )
             if supa_row and supa_row.get("id") and not forced_eval_id:
                 eval_id = str(supa_row["id"])
                 enriched_dict["_meta_eval_id"] = eval_id

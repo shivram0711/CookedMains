@@ -3425,68 +3425,10 @@ async def evaluate_answer(
                         "credits_deducted": 0
                     }
 
-            # Supabase Persistent Storage and Record Insertion
+            # Lean Privacy & Zero-Storage Policy: do NOT upload answer-sheet PDFs/images to Supabase Storage
             user_id = user["id"] if (user and user.get("id")) else get_deterministic_user_id(user_email or "guest@upsc.gov.in")
             public_file_url = None
             uploaded_storage_urls: List[str] = []
-
-            if raw_files_data:
-                if is_pdf and primary_content:
-                    try:
-                        p_url = upload_file_to_supabase(
-                            user_id=user_id,
-                            file_bytes=primary_content,
-                            file_ext=".pdf",
-                            content_type="application/pdf"
-                        )
-                        if p_url:
-                            uploaded_storage_urls.append(p_url)
-                            public_file_url = p_url
-                    except Exception as se:
-                        print(f"Notice: Supabase storage upload error: {se}")
-                else:
-                    async def _upload_page_task(idx: int, rfd: Dict[str, Any]):
-                        f_bytes = rfd.get("content")
-                        if not f_bytes:
-                            return None
-                        f_name = rfd.get("filename") or f"page_{idx+1}.jpg"
-                        f_ext = os.path.splitext(f_name)[1] or ".jpg"
-                        f_mime = "image/png" if f_ext == ".png" else "image/jpeg"
-                        try:
-                            return await asyncio.to_thread(
-                                upload_file_to_supabase,
-                                user_id=user_id,
-                                file_bytes=f_bytes,
-                                file_ext=f_ext,
-                                content_type=f_mime
-                            )
-                        except Exception as se:
-                            print(f"Notice: Supabase page {idx+1} upload error: {se}")
-                            return None
-
-                    upload_results = await asyncio.gather(*[
-                        _upload_page_task(idx, rfd) for idx, rfd in enumerate(raw_files_data)
-                    ])
-                    uploaded_storage_urls.extend([u for u in upload_results if u])
-                    if uploaded_storage_urls:
-                        public_file_url = uploaded_storage_urls[0]
-            elif primary_content:
-                file_ext = ".pdf" if is_pdf else (os.path.splitext(primary_filename)[1] or ".jpg")
-                mime_type = "application/pdf" if is_pdf else ("image/png" if file_ext == ".png" else "image/jpeg")
-                try:
-                    public_file_url = upload_file_to_supabase(
-                        user_id=user_id,
-                        file_bytes=primary_content,
-                        file_ext=file_ext,
-                        content_type=mime_type
-                    )
-                    if public_file_url:
-                        uploaded_storage_urls.append(public_file_url)
-                except Exception as se:
-                    print(f"Notice: Supabase storage upload error: {se}")
-
-            if not uploaded_page_previews and public_file_url:
-                uploaded_page_previews.append(public_file_url)
 
             eval_id = None
             user_info = None
