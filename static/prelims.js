@@ -2308,7 +2308,7 @@
     const wrongQuestions = [];
     const subjectStats = {};
 
-    questions.forEach(function (q) {
+    (STATE.playerQuestions || []).forEach(function (q) {
       const sub = q.subject || 'General';
       if (!subjectStats[sub]) {
         subjectStats[sub] = { total: 0, correct: 0, wrong: 0, attempted: 0 };
@@ -2446,10 +2446,19 @@
           correct_option: wq.correct_option
         };
       });
+      const subjList = Object.keys(result.subjectStats || {});
+      const topicSet = {};
+      (STATE.playerQuestions || []).forEach(function (q) {
+        var tp = (q && (q.sub_topic || q.topic || q.section || '')).trim();
+        if (tp) topicSet[tp] = true;
+      });
+      const topicList = Object.keys(topicSet);
       const compactResult = Object.assign({}, result, { wrongQuestions: compactWrongQs });
       STATE.mockHistory.unshift({
         id: result.id,
         title: result.title,
+        subjects: subjList,
+        topics: topicList,
         timestamp: result.timestamp,
         netScore: result.netScore,
         maxMarks: result.maxMarks,
@@ -2587,7 +2596,7 @@
     let stmtTotal = 0, stmtCorrect = 0;
     let multiTotal = 0, multiCorrect = 0;
 
-    questions.forEach(function (q) {
+    (STATE.playerQuestions || []).forEach(function (q) {
       const qText = q.question_text || '';
       const selected = STATE.testAnswers[q.id];
       const isRight = (selected !== undefined && selected === q.correct_index);
@@ -2671,6 +2680,40 @@
   }
 
   // Dashboard Mock Tests & Practice Sessions History Widget
+  function buildScorecardHeading(h) {
+    var subjects = (h && h.subjects && h.subjects.length) ? h.subjects.slice() : [];
+    var topics = (h && h.topics && h.topics.length) ? h.topics.slice() : [];
+    if (!subjects.length && h && h.fullResult && h.fullResult.subjectStats) {
+      subjects = Object.keys(h.fullResult.subjectStats);
+    }
+    var pyqMap = STATE.pyqMap || {};
+    if ((!subjects.length || !topics.length) && h && Array.isArray(h.questionIds)) {
+      var sMap = {}, tMap = {};
+      subjects.forEach(function (s) { sMap[s] = true; });
+      topics.forEach(function (t) { tMap[t] = true; });
+      h.questionIds.forEach(function (qid) {
+        var q = pyqMap[qid];
+        if (q) {
+          if (q.subject) sMap[q.subject] = true;
+          var tp = (q.sub_topic || q.topic || q.section || '').trim();
+          if (tp) tMap[tp] = true;
+        }
+      });
+      if (!subjects.length) subjects = Object.keys(sMap);
+      if (!topics.length) topics = Object.keys(tMap);
+    }
+    var rawTitle = String((h && h.title) || 'UPSC Mock Test');
+    var heading = rawTitle;
+    if (subjects.length) {
+      var subjStr = subjects.slice(0, 3).join(' • ') + (subjects.length > 3 ? ' +' + (subjects.length - 3) : '');
+      var yrMatch = rawTitle.match(/\b(20\d{2}(?:[–-]20\d{2})?)\b/);
+      var isCa = /contemporary|current affairs|magazine|ca\b/i.test(rawTitle);
+      heading = subjStr + (isCa ? ' (Current Affairs)' : '') + (yrMatch && subjStr.indexOf(yrMatch[1]) === -1 ? ' • ' + yrMatch[1] : '');
+    }
+    var topicLine = topics.length ? topics.slice(0, 3).join(' · ') + (topics.length > 3 ? ' +' + (topics.length - 3) + ' more' : '') : '';
+    return { heading: heading, topicLine: topicLine };
+  }
+
   function renderDashboardMockHistory() {
     const badge = document.getElementById('dashMockCountBadge');
     const container = document.getElementById('dashMockHistoryContainer');
@@ -2695,22 +2738,25 @@
       return;
     }
 
-    container.innerHTML = history.slice(0, 5).map(function (h) {
+    container.innerHTML = history.map(function (h) {
       const dateStr = new Date(h.timestamp).toLocaleDateString('en-IN', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+      const info = buildScorecardHeading(h);
+      const qTotalTxt = h.totalQuestions ? ('/' + h.totalQuestions) : '';
       return (
-        '<div class="mock-history-item p-3.5 rounded-2xl bg-slate-50 hover:bg-amber-500/10 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 hover:border-amber-500/50 flex items-center justify-between text-xs cursor-pointer transition-all shadow-xs group" data-mockid="' + h.id + '">' +
-          '<div class="flex flex-col">' +
-            '<div class="flex items-center gap-1.5">' +
-              '<span class="font-bold text-slate-800 dark:text-white group-hover:text-amber-600 dark:group-hover:text-amber-400 truncate max-w-[150px] sm:max-w-[180px]">' + escapeHtml(h.title) + '</span>' +
-              '<span class="text-[9px] px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-800 dark:text-amber-300 font-bold">Scorecard →</span>' +
+        '<button type="button" class="mock-history-item w-full text-left p-3.5 rounded-2xl bg-slate-50 hover:bg-amber-500/10 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 hover:border-amber-500/50 flex items-start justify-between gap-2 text-xs cursor-pointer transition-all shadow-xs group" data-mockid="' + escapeHtml(String(h.id)) + '">' +
+          '<div class="flex flex-col min-w-0 flex-1">' +
+            '<div class="flex items-start justify-between gap-1.5">' +
+              '<span class="font-extrabold text-slate-900 dark:text-white group-hover:text-amber-600 dark:group-hover:text-amber-400 leading-snug">' + escapeHtml(info.heading) + '</span>' +
+              '<span class="text-[9px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-800 dark:text-amber-300 font-bold shrink-0">Scorecard →</span>' +
             '</div>' +
-            '<span class="text-[10px] text-slate-500 dark:text-slate-400 font-mono mt-0.5">' + dateStr + ' · ' + h.accuracy + '% acc · ' + (h.attemptedCount || 'All') + ' attempted</span>' +
+            (info.topicLine ? '<span class="text-[11px] text-slate-600 dark:text-slate-300 font-medium mt-1 leading-snug">' + escapeHtml(info.topicLine) + '</span>' : '') +
+            '<span class="text-[10px] text-slate-500 dark:text-slate-400 font-mono mt-1">' + dateStr + ' · ' + h.accuracy + '% acc · ' + (h.attemptedCount != null ? h.attemptedCount : 'All') + qTotalTxt + ' attempted</span>' +
           '</div>' +
-          '<div class="flex flex-col items-end shrink-0 pl-2">' +
+          '<div class="flex flex-col items-end shrink-0 pl-1">' +
             '<span class="font-black font-mono text-sm ' + (h.isAboveCutoff ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400') + '">' + (h.netScore > 0 ? '+' : '') + h.netScore + '</span>' +
             '<span class="text-[9px] font-mono text-slate-400">/ ' + h.maxMarks + ' Marks</span>' +
           '</div>' +
-        '</div>'
+        '</button>'
       );
     }).join('');
 
@@ -2983,11 +3029,14 @@
 
 
   window.openMockHistoryResult = function (mockId) {
-    const item = (STATE.mockHistory || []).find(function (h) { return h.id === mockId; });
+    const item = (STATE.mockHistory || []).find(function (h) { return String(h.id) === String(mockId); });
     if (!item) return;
 
+    const info = buildScorecardHeading(item);
+    const displayTitle = info.topicLine ? (info.heading + ' — ' + info.topicLine) : info.heading;
+
     if (item.fullResult) {
-      STATE.testResults = item.fullResult;
+      STATE.testResults = Object.assign({}, item.fullResult, { title: displayTitle });
     } else {
       const qTotal = item.totalQuestions || 25;
       const att = item.attemptedCount || qTotal;
@@ -3029,8 +3078,9 @@
     }
 
     if (item.questionIds && item.questionIds.length > 0) {
+      const pyqMap = STATE.pyqMap || {};
       STATE.playerQuestions = item.questionIds.map(function (id) {
-        return STATE.pyqs.find(function (q) { return q.id === id; });
+        return pyqMap[id] || STATE.pyqs.find(function (q) { return q.id === id; }) || (STATE.ca_pyqs || []).find(function (q) { return q.id === id; });
       }).filter(Boolean);
     }
     if (!STATE.playerQuestions || STATE.playerQuestions.length === 0) {
@@ -3038,14 +3088,14 @@
     }
 
     STATE.testAnswers = item.testAnswers || {};
-    STATE.currentTest = { title: item.title };
+    STATE.currentTest = { title: displayTitle };
     STATE.isExamMode = false;
     STATE.isReviewMode = true;
     STATE.playerIndex = 0;
 
     renderForensicScorecard(STATE.testResults);
     switchViewMode('report');
-    showToast('📊 Loaded Forensic Scorecard for ' + item.title);
+    showToast('📊 Loaded Scorecard: ' + info.heading);
   };
 
 
