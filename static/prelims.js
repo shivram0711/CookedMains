@@ -164,7 +164,7 @@
       const savedMocks = readScopedStorage(STORAGE_KEYS.MOCKS);
       if (savedMocks) {
         const parsedMocks = JSON.parse(savedMocks);
-        STATE.mockHistory = Array.isArray(parsedMocks) ? parsedMocks : [];
+        STATE.mockHistory = Array.isArray(parsedMocks) ? deduplicateMockHistory(parsedMocks) : [];
       }
       const savedTags = readScopedStorage(STORAGE_KEYS.LEAK_TAGS);
       if (savedTags) {
@@ -2454,7 +2454,7 @@
       });
       const topicList = Object.keys(topicSet);
       const compactResult = Object.assign({}, result, { wrongQuestions: compactWrongQs });
-      STATE.mockHistory.unshift({
+      const newEntry = {
         id: result.id,
         title: result.title,
         subjects: subjList,
@@ -2469,9 +2469,10 @@
         fullResult: compactResult,
         testAnswers: Object.assign({}, STATE.testAnswers),
         questionIds: questions.map(function (q) { return q.id; })
-      });
+      };
+      STATE.mockHistory = deduplicateMockHistory([newEntry].concat(STATE.mockHistory || []));
 
-      if (STATE.mockHistory.length > 25) STATE.mockHistory.pop();
+      if (STATE.mockHistory.length > 20) STATE.mockHistory = STATE.mockHistory.slice(0, 20);
       persistState();
     } catch (histErr) {
       console.warn('Could not persist mock history:', histErr);
@@ -2714,12 +2715,38 @@
     return { heading: heading, topicLine: topicLine };
   }
 
+  function deduplicateMockHistory(list) {
+    if (!Array.isArray(list)) return [];
+    const seenIds = new Set();
+    const seenSigs = new Set();
+    const out = [];
+    list.forEach(function (item) {
+      if (!item || typeof item !== 'object') return;
+      const id = String(item.id || '').trim();
+      const qIds = Array.isArray(item.questionIds) ? item.questionIds.slice(0, 10).join(',') : '';
+      const sig = [
+        String(item.title || '').trim().toLowerCase(),
+        String(item.netScore !== undefined ? item.netScore : ''),
+        String(item.attemptedCount !== undefined ? item.attemptedCount : ''),
+        String(item.totalQuestions !== undefined ? item.totalQuestions : ''),
+        qIds
+      ].join('|');
+      if (id && seenIds.has(id)) return;
+      if (seenSigs.has(sig)) return;
+      if (id) seenIds.add(id);
+      seenSigs.add(sig);
+      out.push(item);
+    });
+    return out;
+  }
+
   function renderDashboardMockHistory() {
     const badge = document.getElementById('dashMockCountBadge');
     const container = document.getElementById('dashMockHistoryContainer');
     if (!container) return;
 
-    const history = STATE.mockHistory || [];
+    const history = deduplicateMockHistory(STATE.mockHistory || []);
+    STATE.mockHistory = history;
     if (badge) badge.textContent = history.length + ' Test' + (history.length === 1 ? '' : 's');
 
     if (history.length === 0) {
@@ -3729,7 +3756,68 @@
   STATE.heatmapFilter = STATE.heatmapFilter || 'all';
   STATE.heatmapSubjectFilter = STATE.heatmapSubjectFilter || 'all';
 
-  // Compute & Render Categorized Topic Performance
+  // Group hyper-granular question sub-topics into meaningful UPSC Macro-Topics
+  function resolveMacroTopic(q) {
+    if (!q) return { topic: 'General Studies', subject: 'GS-1' };
+    const subjRaw = String(q.subject || 'GS-1');
+    const subjLow = subjRaw.toLowerCase();
+    const txt = (String(q.sub_topic || '') + ' ' + String(q.static_root || '') + ' ' + String(q.question_text || '')).toLowerCase();
+
+    if (subjLow.includes('polity') || subjLow.includes('governance')) {
+      if (/\b(?:parliament|lok sabha|rajya sabha|speaker|money bill|ordinance|president|governor|cabinet|council of ministers|supreme court|high court|judiciary|tribunal|collegium|writ)\b/.test(txt)) {
+        return { topic: 'Parliament, Executive & Judiciary', subject: subjRaw };
+      }
+      if (/\b(?:fundamental right|dpsp|directive principle|preamble|citizenship|constitutional|basic structure|amendment|schedule)\b/.test(txt)) {
+        return { topic: 'Constitutional Framework & Rights', subject: subjRaw };
+      }
+      return { topic: 'Federalism, Bodies & Governance', subject: subjRaw };
+    }
+    if (subjLow.includes('econom') || subjLow.includes('agri')) {
+      if (/\b(?:rbi|monetary|inflation|repo|bank|nbfc|sebi|bond|currency|forex|upi|cbdc|credit)\b/.test(txt)) {
+        return { topic: 'Monetary Policy, Banking & Markets', subject: subjRaw };
+      }
+      if (/\b(?:budget|fiscal|tax|gst|finance commission|deficit|devolution|subsidy|disinvestment)\b/.test(txt)) {
+        return { topic: 'Fiscal Policy, Budget & Tax', subject: subjRaw };
+      }
+      if (/\b(?:agri|crop|msp|irrigation|farmer|fertilizer|soil|dairy|tea|pds)\b/.test(txt)) {
+        return { topic: 'Agriculture, MSP & Food Security', subject: subjRaw };
+      }
+      return { topic: 'Growth, Trade & Infrastructure', subject: subjRaw };
+    }
+    if (subjLow.includes('history') || subjLow.includes('culture') || subjLow.includes('art')) {
+      if (/\b(?:national movement|gandhi|congress|non-cooperation|civil disobedience|quit india|1857|revolt|swadeshi|british|act of|viceroy|governor-general|modern)\b/.test(txt)) {
+        return { topic: 'Modern History & Freedom Struggle', subject: subjRaw };
+      }
+      if (/\b(?:medieval|sultanate|mughal|bhakti|sufi|vijayanagara|chola|maratha|ahom|saraighat|akbar|aurangzeb)\b/.test(txt)) {
+        return { topic: 'Medieval History & Bhakti-Sufi', subject: subjRaw };
+      }
+      return { topic: 'Ancient History, Art & Culture', subject: subjRaw };
+    }
+    if (subjLow.includes('environ') || subjLow.includes('ecology')) {
+      if (/\b(?:climate|paris|unfccc|cop|carbon|emission|ozone|montreal|green hydrogen|pollution|aqi|stocktake)\b/.test(txt)) {
+        return { topic: 'Climate Change, Treaties & Pollution', subject: subjRaw };
+      }
+      return { topic: 'Biodiversity, Parks, Ramsar & Forests', subject: subjRaw };
+    }
+    if (subjLow.includes('geo')) {
+      if (/\b(?:river|drainage|monsoon|el nino|cyclone|ocean|plate|volcan|earthquake|geomorph|soil|climate)\b/.test(txt)) {
+        return { topic: 'Physical Geography, Rivers & Climate', subject: subjRaw };
+      }
+      return { topic: 'Indian & World Mapping / Resources', subject: subjRaw };
+    }
+    if (subjLow.includes('science') || subjLow.includes('tech')) {
+      if (/\b(?:space|isro|satellite|navic|orbit|missile|defence|drdo|quantum|nuclear|uranium)\b/.test(txt)) {
+        return { topic: 'Space, Defence & Quantum Tech', subject: subjRaw };
+      }
+      return { topic: 'Biotech, Health, AI & Emerging Tech', subject: subjRaw };
+    }
+    if (subjLow.includes('international') || subjLow.includes('ir')) {
+      return { topic: 'International Orgs, Summits & Treaties', subject: subjRaw };
+    }
+    return { topic: subjRaw, subject: subjRaw };
+  }
+
+  // Compute & Render Categorized Topic Performance (Aggregated by UPSC Macro-Topic)
   function updateSubTopicHeatmap() {
     const listEl = document.getElementById('subTopicHeatmapList');
     const badgeEl = document.getElementById('heatmapThemesCountBadge');
@@ -3741,14 +3829,17 @@
     const topicStats = {};
     Object.keys(STATE.answers).forEach(function (qId) {
       const ans = STATE.answers[qId];
-      const q = STATE.pyqs.find(function (item) { return item.id === qId; });
-      if (!q || !q.sub_topic) return;
+      const q = (STATE.pyqMap && STATE.pyqMap[qId])
+        || (STATE.pyqs || []).find(function (item) { return item.id === qId; })
+        || (STATE.ca_pyqs || []).find(function (item) { return item.id === qId; });
+      if (!q) return;
 
-      const topic = q.sub_topic;
+      const macro = resolveMacroTopic(q);
+      const topic = macro.topic;
       if (!topicStats[topic]) {
         topicStats[topic] = {
           topic: topic,
-          subject: q.subject || 'GS-1',
+          subject: macro.subject,
           total: 0,
           correct: 0,
           incorrect: 0
@@ -3760,7 +3851,7 @@
     });
 
     let topics = Object.values(topicStats);
-    if (badgeEl) badgeEl.textContent = topics.length + ' Topic' + (topics.length === 1 ? '' : 's');
+    if (badgeEl) badgeEl.textContent = topics.length + ' Macro-Topic' + (topics.length === 1 ? '' : 's');
 
     // Sort by lowest accuracy first, then by highest attempts
     topics.sort(function (a, b) {
@@ -3852,8 +3943,9 @@
         statusLabel = 'Moderate';
       }
 
-      const totalThemeQuestions = STATE.pyqs.filter(function (q) {
-        return q.sub_topic && q.sub_topic.toLowerCase() === t.topic.toLowerCase();
+      const allPool = (STATE.pyqs || []).concat(STATE.ca_pyqs || []);
+      const totalThemeQuestions = allPool.filter(function (q) {
+        return resolveMacroTopic(q).topic === t.topic;
       }).length;
 
       return (
@@ -3906,9 +3998,18 @@
 
   function launchThemeDrill(topicName) {
     if (!topicName) return;
-    const gapQuestions = STATE.pyqs.filter(function (q) {
-      return q.sub_topic && q.sub_topic.toLowerCase() === topicName.toLowerCase();
+    const allPool = (STATE.pyqs || []).concat(STATE.ca_pyqs || []);
+    let gapQuestions = allPool.filter(function (q) {
+      return resolveMacroTopic(q).topic === topicName || (q.sub_topic && q.sub_topic.toLowerCase() === topicName.toLowerCase());
     });
+    gapQuestions.sort(function (a, b) {
+      const aAns = STATE.answers[a.id];
+      const bAns = STATE.answers[b.id];
+      const aPri = !aAns ? 0 : (!aAns.isCorrect ? 1 : 2);
+      const bPri = !bAns ? 0 : (!bAns.isCorrect ? 1 : 2);
+      return aPri - bPri;
+    });
+    gapQuestions = gapQuestions.slice(0, 25);
     if (gapQuestions.length > 0) {
       STATE.playerQuestions = gapQuestions;
       STATE.playerIndex = 0;
@@ -3922,11 +4023,7 @@
         startTime: Date.now()
       };
       STATE.testAnswers = {};
-      gapQuestions.forEach(function (q) {
-        if (STATE.answers[q.id] && STATE.answers[q.id].selectedIndex !== undefined) {
-          STATE.testAnswers[q.id] = STATE.answers[q.id].selectedIndex;
-        }
-      });
+      STATE.stagedSelection = null;
       switchViewMode('player');
       showToast('🎯 Focus Mode: Drilling ' + gapQuestions.length + ' questions on ' + topicName + '!');
     } else {
