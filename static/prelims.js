@@ -758,9 +758,22 @@
     const badge = document.getElementById('sidebarProgressResumeBadge');
     if (!badge) return;
     const sessions = getPausedSessions();
+    let overdueCount = 0;
+    try {
+      if (typeof getTargetSprintsData === 'function' && typeof calculateSprintStats === 'function') {
+        const sData = getTargetSprintsData();
+        overdueCount = (sData.targets || []).filter(function (t) {
+          return calculateSprintStats(t).isOverdue;
+        }).length;
+      }
+    } catch (e) {}
+
     if (sessions.length > 0) {
       badge.textContent = sessions.length === 1 ? 'RESUME' : (sessions.length + ' PAUSED');
       badge.className = 'px-1.5 py-0.5 rounded bg-amber-500 text-slate-950 text-[9px] font-black uppercase font-mono shadow-sm';
+    } else if (overdueCount > 0) {
+      badge.textContent = overdueCount + ' BACKLOG';
+      badge.className = 'px-1.5 py-0.5 rounded bg-rose-500 text-white text-[9px] font-black uppercase font-mono shadow-sm';
     } else {
       badge.textContent = 'TRACK';
       badge.className = 'px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 text-[9px] font-black uppercase font-mono';
@@ -844,13 +857,86 @@
         if (sprintStats.completedCount >= sprintStats.goal) {
           sPaceBadge.textContent = 'Goal Met! 🎉';
           sPaceBadge.className = 'text-xs sm:text-sm font-extrabold text-emerald-600 dark:text-emerald-400';
+        } else if (sprintStats.isOverdue) {
+          sPaceBadge.textContent = 'Overdue (' + sprintStats.overdueDays + 'd) ⚠️';
+          sPaceBadge.className = 'text-xs sm:text-sm font-extrabold text-rose-600 dark:text-rose-400';
         } else {
           sPaceBadge.textContent = 'On Track ⚡';
           sPaceBadge.className = 'text-xs sm:text-sm font-extrabold text-amber-600 dark:text-amber-400';
         }
       }
       if (sPaceAdvice) {
-        sPaceAdvice.textContent = sprintStats.completedCount >= sprintStats.goal ? 'Ready for next goal' : (sprintStats.pace + ' Qs/day needed');
+        if (sprintStats.completedCount >= sprintStats.goal) {
+          sPaceAdvice.textContent = 'Ready for next goal';
+        } else if (sprintStats.isOverdue) {
+          sPaceAdvice.textContent = sprintStats.pendingCount + ' Qs backlog • Clear or extend';
+        } else {
+          sPaceAdvice.textContent = sprintStats.pace + ' Qs/day needed';
+        }
+      }
+    }
+
+    // 1b. Render Target Sprint Backlogs (Overdue Sprints)
+    const backlogsSection = document.getElementById('targetBacklogsSection');
+    const backlogsContainer = document.getElementById('targetBacklogsContainer');
+    const backlogsBadge = document.getElementById('targetBacklogsCountBadge');
+    if (backlogsSection && backlogsContainer && typeof getTargetSprintsData === 'function' && typeof calculateSprintStats === 'function') {
+      const sData = getTargetSprintsData();
+      const overdueItems = (sData.targets || []).map(function (t) {
+        return { sprint: t, stats: calculateSprintStats(t) };
+      }).filter(function (item) {
+        return item.stats.isOverdue;
+      });
+
+      if (overdueItems.length > 0) {
+        backlogsSection.classList.remove('hidden');
+        if (backlogsBadge) {
+          backlogsBadge.textContent = overdueItems.length + ' Overdue';
+        }
+        backlogsContainer.innerHTML = overdueItems.map(function (item) {
+          const t = item.sprint;
+          const st = item.stats;
+          const safeTid = escapeHtml(t.id || '');
+          const topicDisplay = (t.topicLabel && t.topicLabel !== 'All Topics') ? t.topicLabel : 'All Topics';
+          return (
+            '<div class="p-3.5 sm:p-4 rounded-2xl bg-rose-50/70 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-500/30 flex flex-col gap-3 transition-all">' +
+              '<div class="flex items-start justify-between gap-2.5 flex-wrap">' +
+                '<div class="flex items-start gap-2.5 min-w-0">' +
+                  '<div class="w-8 h-8 rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center text-sm font-bold shrink-0 mt-0.5">⏰</div>' +
+                  '<div class="flex flex-col min-w-0">' +
+                    '<h4 class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white leading-snug">' + escapeHtml(t.subject) + ' &bull; ' + escapeHtml(topicDisplay) + '</h4>' +
+                    '<span class="text-[11px] text-rose-700 dark:text-rose-300 font-semibold mt-0.5">' +
+                      'Crossed ' + st.daysTotal + '-day target &bull; Overdue by ' + st.overdueDays + ' day' + (st.overdueDays === 1 ? '' : 's') +
+                    '</span>' +
+                  '</div>' +
+                '</div>' +
+                '<span class="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30 text-[10px] font-bold font-mono uppercase whitespace-nowrap shrink-0">' +
+                  'Backlog: ' + st.pendingCount + ' Qs' +
+                '</span>' +
+              '</div>' +
+              '<div class="w-full h-1.5 rounded-full bg-rose-200/70 dark:bg-slate-800 overflow-hidden">' +
+                '<div class="h-full bg-rose-500 rounded-full transition-all duration-300" style="width: ' + st.pct + '%;"></div>' +
+              '</div>' +
+              '<div class="flex items-center justify-between gap-2 flex-wrap pt-0.5">' +
+                '<span class="text-[11px] font-mono text-slate-600 dark:text-slate-300">' +
+                  st.completedCount + ' / ' + st.goal + ' Qs solved (' + st.pct + '%)' +
+                '</span>' +
+                '<div class="flex items-center gap-2">' +
+                  '<button type="button" onclick="window.extendSprintDeadline(\'' + safeTid + '\', 7)" class="px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-[11px] font-bold transition cursor-pointer whitespace-nowrap">' +
+                    '📅 Extend +7 Days' +
+                  '</button>' +
+                  '<button type="button" onclick="window.launchSprintFocusMode(true, \'' + safeTid + '\')" class="btn-action-emerald px-3.5 py-1.5 rounded-xl text-xs font-bold shadow-xs transition cursor-pointer flex items-center gap-1 whitespace-nowrap">' +
+                    '<span>⚡ Clear Backlog (' + st.pendingCount + ')</span>' +
+                    '<span>→</span>' +
+                  '</button>' +
+                '</div>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+      } else {
+        backlogsSection.classList.add('hidden');
+        backlogsContainer.innerHTML = '';
       }
     }
 
@@ -4529,10 +4615,37 @@
     ]
   };
 
+  function getLocalCalendarDayMs(tsOrDate) {
+    const d = tsOrDate ? new Date(tsOrDate) : new Date();
+    if (isNaN(d.getTime())) {
+      const now = new Date();
+      return new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    }
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  }
+
   function getTargetSprintsData() {
     try {
       const raw = readScopedStorage(TARGET_SPRINTS_KEY);
-      if (raw) return JSON.parse(raw);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        let needsSave = false;
+        const todayMs = getLocalCalendarDayMs(Date.now());
+        if (parsed && Array.isArray(parsed.targets)) {
+          parsed.targets.forEach(function (t) {
+            if (!t.daysTotal) {
+              t.daysTotal = Math.max(1, parseInt(t.daysLeft || 7, 10));
+              needsSave = true;
+            }
+            if (!t.startDate) {
+              t.startDate = todayMs;
+              needsSave = true;
+            }
+          });
+          if (needsSave) saveTargetSprintsData(parsed);
+        }
+        return parsed;
+      }
     } catch (e) {}
 
     // Migration from old single sprint key (ONLY for matching signed-in user, never Guest!)
@@ -4549,6 +4662,7 @@
       } catch (e) {}
     }
 
+    const todayMs = getLocalCalendarDayMs(Date.now());
     const defaultData = {
       activeId: 'target_1',
       targets: [
@@ -4558,8 +4672,9 @@
           topic: 'all',
           topicLabel: 'All Topics',
           goal: initialGoal,
-          daysLeft: 4,
-          daysTotal: 7
+          daysLeft: 7,
+          daysTotal: 7,
+          startDate: todayMs
         }
       ]
     };
@@ -4675,8 +4790,15 @@
     const goal = sprint.goal || 30;
     const completedCount = solved.length;
     const pendingCount = Math.max(0, goal - completedCount);
-    const daysLeft = sprint.daysLeft || 4;
-    const pace = Math.ceil(pendingCount / Math.max(1, daysLeft));
+    const daysTotal = Math.max(1, parseInt(sprint.daysTotal || sprint.daysLeft || 7, 10));
+    const startDayMs = getLocalCalendarDayMs(sprint.startDate || sprint.createdAt || Date.now());
+    const todayDayMs = getLocalCalendarDayMs(Date.now());
+    const elapsedDays = Math.max(0, Math.round((todayDayMs - startDayMs) / 86400000));
+    const rawDaysLeft = daysTotal - elapsedDays;
+    const daysLeft = Math.max(0, rawDaysLeft);
+    const isOverdue = pendingCount > 0 && rawDaysLeft <= 0;
+    const overdueDays = isOverdue ? (1 - rawDaysLeft) : 0;
+    const pace = pendingCount <= 0 ? 0 : (daysLeft > 0 ? Math.ceil(pendingCount / daysLeft) : pendingCount);
     const accuracy = completedCount > 0 ? Math.round((correct.length / completedCount) * 100) : 0;
     const pct = Math.min(100, Math.round((completedCount / goal) * 100));
 
@@ -4689,12 +4811,30 @@
       completedCount: completedCount,
       pendingCount: pendingCount,
       unattemptedInPool: unattempted.length,
+      daysTotal: daysTotal,
       daysLeft: daysLeft,
+      isOverdue: isOverdue,
+      overdueDays: overdueDays,
       pace: pace,
       accuracy: accuracy,
       pct: pct
     };
   }
+
+  window.extendSprintDeadline = function (targetId, extraDays) {
+    const days = Math.max(1, parseInt(extraDays || 7, 10));
+    const data = getTargetSprintsData();
+    const target = (data.targets || []).find(function (t) { return t.id === targetId; });
+    if (!target) return;
+    target.daysTotal = days;
+    target.daysLeft = days;
+    target.startDate = getLocalCalendarDayMs(Date.now());
+    saveTargetSprintsData(data);
+    updateTargetSprint();
+    if (typeof window.renderProgressTracker === 'function') window.renderProgressTracker();
+    if (typeof updateProgressTrackerBadge === 'function') updateProgressTrackerBadge();
+    showToast('📅 Extended "' + target.subject.split('&')[0].trim() + '" sprint by ' + days + ' days!');
+  };
 
   function updateTargetSprint() {
     const data = getTargetSprintsData();
@@ -4711,9 +4851,10 @@
           ? 'bg-emerald-500 text-slate-950 font-black shadow-xs'
           : 'bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80';
         const shortSubj = t.subject.split('&')[0].trim();
+        const overdueIcon = tStats.isOverdue ? '⚠️ ' : '';
         return (
           '<button type="button" class="sprint-tab-btn px-2.5 py-1 rounded-lg text-[11px] whitespace-nowrap transition cursor-pointer flex items-center gap-1 ' + activeCls + '" data-tid="' + t.id + '">' +
-            '<span>🎯 ' + shortSubj + '</span>' +
+            '<span>' + overdueIcon + '🎯 ' + shortSubj + '</span>' +
             '<span class="text-[9px] font-mono opacity-80">(' + tStats.completedCount + '/' + t.goal + ')</span>' +
           '</button>'
         );
@@ -4743,6 +4884,7 @@
     // Dashboard Widget Card Fields
     const subjEl = document.getElementById('targetCardSubject');
     const topicTextEl = document.getElementById('targetCardTopicText');
+    const badgeEl = document.getElementById('targetCardBadge');
     const barEl = document.getElementById('targetCardProgressBar');
     const ratioEl = document.getElementById('targetCardRatio');
     const pendingEl = document.getElementById('targetCardPending');
@@ -4753,17 +4895,42 @@
 
     if (subjEl) subjEl.textContent = sprint.subject;
     if (topicTextEl) topicTextEl.textContent = sprint.topicLabel || 'All Topics';
+    if (badgeEl) {
+      if (stats.completedCount >= stats.goal) {
+        badgeEl.textContent = 'Goal Met';
+        badgeEl.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 font-bold border border-emerald-500/30';
+      } else if (stats.isOverdue) {
+        badgeEl.textContent = 'Overdue';
+        badgeEl.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-700 dark:text-rose-400 font-bold border border-rose-500/30';
+      } else {
+        badgeEl.textContent = 'Active';
+        badgeEl.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 font-bold border border-emerald-500/30';
+      }
+    }
     if (barEl) barEl.style.width = stats.pct + '%';
     if (ratioEl) ratioEl.textContent = stats.completedCount + ' / ' + stats.goal;
     if (pendingEl) pendingEl.textContent = stats.pendingCount + ' Qs';
-    if (daysEl) daysEl.textContent = stats.daysLeft + ' Days';
+    if (daysEl) {
+      if (stats.isOverdue) {
+        daysEl.textContent = 'Overdue ' + stats.overdueDays + 'd';
+        daysEl.className = 'font-bold text-rose-600 dark:text-rose-400';
+      } else {
+        daysEl.textContent = stats.daysLeft + ' Day' + (stats.daysLeft === 1 ? '' : 's');
+        daysEl.className = 'font-bold text-slate-800 dark:text-slate-200';
+      }
+    }
     if (btnPendingEl) btnPendingEl.textContent = stats.pendingCount;
 
     if (paceEl) {
       if (stats.completedCount >= stats.goal) {
         paceEl.textContent = '🎉 Goal Completed! Reset or add next sprint!';
+        paceEl.className = 'text-[11px] text-emerald-700 dark:text-emerald-300 font-semibold';
+      } else if (stats.isOverdue) {
+        paceEl.textContent = '⚠️ Deadline crossed (' + stats.overdueDays + 'd overdue) — ' + stats.pendingCount + ' Qs backlog! Clear now or check Progress Tracker.';
+        paceEl.className = 'text-[11px] text-rose-600 dark:text-rose-400 font-semibold';
       } else {
         paceEl.textContent = 'Need ' + stats.pace + ' Qs/day to hit goal';
+        paceEl.className = 'text-[11px] text-emerald-700 dark:text-emerald-300 font-semibold';
       }
     }
     if (accEl) {
@@ -4786,10 +4953,11 @@
     if (mBar) mBar.style.width = stats.pct + '%';
     if (mRatio) mRatio.textContent = stats.completedCount + ' / ' + stats.goal;
     if (mRem) mRem.textContent = stats.pendingCount + ' Qs';
-    if (mPace) mPace.textContent = stats.pace + ' Qs / Day';
-    if (mDays) mDays.textContent = stats.daysLeft + ' Day' + (stats.daysLeft === 1 ? '' : 's') + ' Left';
+    if (mPace) mPace.textContent = stats.isOverdue ? (stats.pendingCount + ' Qs Backlog') : (stats.pace + ' Qs / Day');
+    if (mDays) mDays.textContent = stats.isOverdue ? ('Overdue ' + stats.overdueDays + 'd') : (stats.daysLeft + ' Day' + (stats.daysLeft === 1 ? '' : 's') + ' Left');
     if (mAcc) mAcc.textContent = 'Accuracy: ' + (stats.completedCount > 0 ? stats.accuracy : 0) + '%';
     if (mPendingBtnText) mPendingBtnText.textContent = stats.pendingCount;
+    if (typeof updateProgressTrackerBadge === 'function') updateProgressTrackerBadge();
 
     // Also update modal target tab label in-place if open
     const activeModalTab = document.querySelector('#modalTargetTabs .modal-target-tab-btn[data-tid="' + sprint.id + '"]');
@@ -4811,7 +4979,7 @@
 
     document.querySelectorAll('.sprint-duration-btn').forEach(function (btn) {
       const days = parseInt(btn.getAttribute('data-days'), 10);
-      if (days === sprint.daysTotal || days === sprint.daysLeft) {
+      if (days === sprint.daysTotal) {
         btn.className = 'sprint-duration-btn px-2.5 py-1 rounded-lg border text-[11px] font-mono cursor-pointer transition border-emerald-500 bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-bold';
       } else {
         btn.className = 'sprint-duration-btn px-2.5 py-1 rounded-lg border text-[11px] font-mono cursor-pointer transition border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-slate-700 dark:text-slate-300 hover:border-slate-400 dark:hover:border-slate-700';
@@ -4848,7 +5016,8 @@
           topicLabel: 'All Topics',
           goal: 25,
           daysLeft: 7,
-          daysTotal: 7
+          daysTotal: 7,
+          startDate: getLocalCalendarDayMs(Date.now())
         };
         data.targets.push(newTarget);
         data.activeId = newId;
@@ -5071,7 +5240,7 @@
     const customDaysInput = document.getElementById('sprintCustomDaysInput');
     if (customDaysInput) {
       if (document.activeElement !== customDaysInput) {
-        customDaysInput.value = sprint.daysLeft || sprint.daysTotal || 7;
+        customDaysInput.value = sprint.daysTotal || sprint.daysLeft || 7;
       }
       customDaysInput.oninput = function () {
         const d = parseInt(customDaysInput.value, 10);
@@ -5079,6 +5248,7 @@
           const res = mutateActiveSprint(function (sp) {
             sp.daysTotal = d;
             sp.daysLeft = d;
+            sp.startDate = getLocalCalendarDayMs(Date.now());
           }, 'Timeline Updated');
           syncGoalAndDurationButtons(res.sprint);
         }
@@ -5091,6 +5261,7 @@
         const res = mutateActiveSprint(function (sp) {
           sp.daysTotal = d;
           sp.daysLeft = d;
+          sp.startDate = getLocalCalendarDayMs(Date.now());
         }, 'Timeline Updated');
         syncGoalAndDurationButtons(res.sprint);
       };
@@ -5103,6 +5274,7 @@
         const res = mutateActiveSprint(function (sp) {
           sp.daysTotal = days;
           sp.daysLeft = days;
+          sp.startDate = getLocalCalendarDayMs(Date.now());
         }, 'Timeline Updated');
         syncGoalAndDurationButtons(res.sprint);
         showToast('🎯 Target timeline set to ' + days + ' day' + (days === 1 ? '' : 's'));
