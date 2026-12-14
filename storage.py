@@ -292,6 +292,9 @@ def _seed_vault_if_empty(cursor) -> None:
 
 
 DUMMY_EMAILS_TUPLE = (
+    'aspirant@cookedmains.in',
+    'aspirant@cookedmains.com',
+    'guest@cookedmains.in',
     'candidate@test.com',
     'essay_mock_tester@upsc.in',
     'eval_verifier@cookedmains.com',
@@ -308,7 +311,7 @@ DUMMY_EMAILS_TUPLE = (
 )
 
 DUMMY_EMAIL_PATTERNS = (
-    '@test.com', '@example.com', 'audit_', 'cadet.test', 'cadet.upsc', 'cadet.instant',
+    '@test.com', '@example.com', '@cookedmains.in', 'audit_', 'cadet.test', 'cadet.upsc', 'cadet.instant',
     'aspirant.sharma', 'aspirant.vikram', 'test_audit@', 'essay_mock_tester', 'candidate@'
 )
 
@@ -532,6 +535,10 @@ def _purge_legacy_seed_rows():
         cursor = conn.cursor()
         placeholders = ",".join("?" for _ in dummy_emails)
         cursor.execute(f"DELETE FROM evaluations WHERE LOWER(user_email) IN ({placeholders})", dummy_emails)
+        cursor.execute(
+            "DELETE FROM evaluations WHERE (user_email IS NULL OR TRIM(user_email) = '' OR COALESCE(overall_score, 0) <= 0) "
+            "AND COALESCE(question, '') NOT LIKE '__USER_%' AND COALESCE(question, '') NOT LIKE '__SYSTEM_%'"
+        )
         cursor.execute(f"DELETE FROM users WHERE LOWER(email) IN ({placeholders})", dummy_emails)
         cursor.execute(f"DELETE FROM activity_logs WHERE LOWER(user_email) IN ({placeholders})", dummy_emails)
         cursor.execute(f"DELETE FROM user_sessions WHERE LOWER(user_email) IN ({placeholders})", dummy_emails)
@@ -560,8 +567,12 @@ def _purge_legacy_seed_rows():
             if not has_dummy and seed_eval_ids:
                 check2 = supabase.table("evaluations").select("id").in_("id", seed_eval_ids[:10]).limit(1).execute()
                 has_dummy = bool(check2 and check2.data)
+            if not has_dummy:
+                check3 = supabase.table("evaluations").select("id").lte("overall_score", 0).neq("question_title", "__USER_ACCOUNT_PROFILE__").neq("question_title", "__USER_PRELIMS_DOSSIER__").limit(1).execute()
+                has_dummy = bool(check3 and check3.data)
             if has_dummy:
                 supabase.table("evaluations").delete().in_("user_email", list(dummy_emails)).execute()
+                supabase.table("evaluations").delete().lte("overall_score", 0).neq("question_title", "__USER_ACCOUNT_PROFILE__").neq("question_title", "__USER_PRELIMS_DOSSIER__").execute()
                 supabase.table("activity_logs").delete().in_("user_email", list(dummy_emails)).execute()
                 supabase.table("user_sessions").delete().in_("user_email", list(dummy_emails)).execute()
                 supabase.table("users").delete().in_("email", list(dummy_emails)).execute()
@@ -4700,9 +4711,7 @@ def sync_supabase_to_sqlite(force: bool = False) -> Dict[str, Any]:
             u_id = str(r.get("user_id") or "")
             u_email = user_id_to_email.get(u_id) or ev.get("_meta_user_email") or ev.get("user_email") or r.get("user_email") or ""
             u_email = canonicalize_email(u_email) if u_email else ""
-            if not u_email:
-                u_email = "aspirant@cookedmains.in"
-            if is_dummy_or_demo_email(u_email):
+            if not u_email or is_dummy_or_demo_email(u_email):
                 continue
 
             score = float(ev.get("overall_score") or r.get("overall_score") or 0.0)
@@ -5776,7 +5785,7 @@ def get_admin_evaluations_feed(
                         continue
                     r = _extract_eval_summary_fields(raw_r, user_lookup)
                     u_em = r["user_email"]
-                    if is_dummy_or_demo_email(u_em):
+                    if not u_em or is_dummy_or_demo_email(u_em) or (r.get("overall_score") or 0.0) <= 0.0:
                         continue
                     if em_f and em_f not in u_em:
                         continue
@@ -5917,7 +5926,7 @@ def get_admin_evaluations_stats() -> Dict[str, Any]:
     }
     if _supabase_available():
         try:
-            res = supabase.table("evaluations").select("id, paper, created_at, question, question_title").neq("question_title", "__USER_ACCOUNT_PROFILE__").limit(2500).execute()
+            res = supabase.table("evaluations").select("id, user_email, overall_score, paper, created_at, question, question_title").neq("question_title", "__USER_ACCOUNT_PROFILE__").neq("question_title", "__USER_PRELIMS_DOSSIER__").limit(2500).execute()
             if res and res.data is not None:
                 ist_now = datetime.utcnow() + timedelta(hours=5, minutes=30)
                 yest_s = (ist_now - timedelta(days=1)).strftime("%Y-%m-%d")
@@ -5926,6 +5935,9 @@ def get_admin_evaluations_stats() -> Dict[str, Any]:
                 for r in res.data:
                     q_txt = str(r.get("question") or r.get("question_title") or "")
                     if q_txt in ("__USER_ACCOUNT_PROFILE__", "__USER_PRELIMS_DOSSIER__") or q_txt.startswith("__SYSTEM_"):
+                        continue
+                    u_em = str(r.get("user_email") or "").strip().lower()
+                    if not u_em or is_dummy_or_demo_email(u_em) or float(r.get("overall_score") or 0.0) <= 0.0:
                         continue
                     stats["total"] += 1
                     p_up = str(r.get("paper") or "").upper()

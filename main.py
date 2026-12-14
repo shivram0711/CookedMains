@@ -2741,8 +2741,8 @@ async def evaluate_answer(
         user = None
         prev_record = None
         rewrite_loophole_warning = None
-        if (user_email or is_rewrite) and not sample_id:
-            effective_email = (user_email or "aspirant@cookedmains.in").strip()
+        if user_email and not sample_id:
+            effective_email = user_email.strip()
             user = get_or_create_user(effective_email)
             is_pro = True
             daily_quota = get_user_daily_quota(effective_email)
