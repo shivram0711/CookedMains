@@ -6188,7 +6188,10 @@ function renderPlayerDistractorDeepDive(q) {
     var total = questions.length;
     var easy = 0, mod = 0, hard = 0;
     var multi = 0, pairs = 0, direct = 0;
-    var topicFreq = {};
+    var macroFreq = {};
+    var yearFreq = {};
+    var extremeCount = 0;
+    var recentCount = 0;
 
     questions.forEach(function (q) {
       var diff = (q.difficulty || 'Moderate').toLowerCase();
@@ -6201,9 +6204,19 @@ function renderPlayerDistractorDeepDive(q) {
       else if (txt.includes('1 and 2') || txt.includes('consider the following statements')) multi++;
       else direct++;
 
-      if (q.sub_topic) {
-        topicFreq[q.sub_topic] = (topicFreq[q.sub_topic] || 0) + 1;
+      if (/\b(?:only|all|none|exclusively|always|never|solely)\b/.test(txt + ' ' + String(q.elimination_trap || '').toLowerCase())) {
+        extremeCount++;
       }
+
+      var yr = parseInt(q.year, 10);
+      if (!isNaN(yr)) {
+        yearFreq[yr] = (yearFreq[yr] || 0) + 1;
+        if (yr >= 2022) recentCount++;
+      }
+
+      var macro = resolveMacroTopic(q);
+      var mTopic = macro.topic || q.sub_topic || q.subject || 'General';
+      macroFreq[mTopic] = (macroFreq[mTopic] || 0) + 1;
     });
 
     var easyPct = total ? Math.round((easy / total) * 100) : 0;
@@ -6254,22 +6267,75 @@ function renderPlayerDistractorDeepDive(q) {
       );
     }
 
-    // High Yield Micro-Topic Badges
+    // Dynamic Macro-Topic Weightage & Subject-Aware Examiner Trap Insights
+    var sortedMacros = Object.keys(macroFreq).sort(function (a, b) {
+      return macroFreq[b] - macroFreq[a];
+    });
+    var topMacros = sortedMacros.slice(0, 5);
+
+    var peakYear = null, peakCount = 0;
+    Object.keys(yearFreq).forEach(function (y) {
+      if (yearFreq[y] > peakCount) {
+        peakCount = yearFreq[y];
+        peakYear = y;
+      }
+    });
+
+    var insightEl = document.getElementById('vaultKeyInsightText');
+    if (insightEl) {
+      if (total === 0) {
+        insightEl.textContent = 'No questions in current filter. Reset filters or try a broader topic to view PYQ weightage trends.';
+      } else {
+        var top1 = topMacros[0];
+        var top2 = topMacros[1];
+        var topShare = top1 ? Math.round(((macroFreq[top1] + (top2 ? macroFreq[top2] : 0)) / total) * 100) : 0;
+        var recentShare = Math.round((recentCount / total) * 100);
+        var extremeShare = Math.round((extremeCount / total) * 100);
+
+        var subjKey = String(STATE.vaultSelectedSubject || 'all').toLowerCase();
+        var trapFocus = 'extreme qualifiers ("only", "all", "exclusively") and institutional swaps';
+        if (subjKey.includes('history')) {
+          trapFocus = 'chronology shifts, technical/epigraphic terms, and personality/chronicle swaps';
+        } else if (subjKey.includes('polity')) {
+          trapFocus = 'constitutional vs statutory status, quorum/majority rules, and discretionary powers';
+        } else if (subjKey.includes('econom')) {
+          trapFocus = 'directional macro-trends (RBI/inflation/deficit) and scheme-ministry pairings';
+        } else if (subjKey.includes('environ')) {
+          trapFocus = 'species habitat/endemicity, IUCN/CITES schedules, and treaty bindingness';
+        } else if (subjKey.includes('geo')) {
+          trapFocus = 'river-tributary order, mountain passes/plateaus, and latitudinal/climatic belts';
+        } else if (subjKey.includes('science')) {
+          trapFocus = 'real-world applications, biological vs synthetic mechanisms, and orbit/spectrum claims';
+        }
+
+        var focusHeadline = top1
+          ? ('Focus First: <strong>' + escapeHtml(top1) + '</strong>' + (top2 ? (' + <strong>' + escapeHtml(top2) + '</strong>') : '') + ' cover <strong>' + topShare + '%</strong> of these ' + total + ' Qs. ')
+          : '';
+        var trendMeta = (peakYear ? ('Peak year: <strong>' + peakYear + '</strong> (' + peakCount + ' Qs) · ') : '') +
+          '2022–26 share: <strong>' + recentShare + '%</strong> · Trap density: <strong>' + extremeShare + '%</strong>. Watch for ' + trapFocus + '.';
+        insightEl.innerHTML = focusHeadline + trendMeta;
+      }
+    }
+
     var topTopicsGroup = document.getElementById('vaultTopTopicsPillGroup');
     if (topTopicsGroup) {
-      var sortedTopics = Object.keys(topicFreq).sort(function (a, b) {
-        return topicFreq[b] - topicFreq[a];
-      }).slice(0, 5);
-
-      topTopicsGroup.innerHTML = sortedTopics.map(function (tp) {
+      topTopicsGroup.innerHTML = topMacros.map(function (tp) {
+        var cnt = macroFreq[tp] || 0;
+        var pct = total ? Math.round((cnt / total) * 100) : 0;
         return (
-          '<span class="px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20">' +
-            escapeHtml(tp) + ' (' + topicFreq[tp] + ')' +
-          '</span>'
+          '<button type="button" onclick="window.drillVaultMacroTrend(\'' + escapeHtml(tp).replace(/'/g, "\\'") + '\')" class="px-2.5 py-1 rounded-lg bg-amber-500/10 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 border border-amber-500/25 font-semibold cursor-pointer transition text-left" title="Click to practice this high-yield macro-topic">' +
+            escapeHtml(tp) + ' <span class="font-black">(' + cnt + ' · ' + pct + '%)</span>' +
+          '</button>'
         );
       }).join('');
     }
   }
+
+  window.drillVaultMacroTrend = function (macroTopic) {
+    if (typeof launchThemeDrill === 'function') {
+      launchThemeDrill(macroTopic);
+    }
+  };
 
   function renderVaultDrawerContent(q) {
     var letters = ['A', 'B', 'C', 'D'];
