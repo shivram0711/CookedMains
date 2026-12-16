@@ -1300,6 +1300,41 @@ def render_subject_page(meta: Dict[str, Any], questions: List[Dict[str, Any]]) -
         ref = html.escape(q.get("standard_book_ref", "Standard UPSC Reference Material"))
         trap = html.escape(q.get("elimination_trap", ""))
 
+        q_slug_val = html.escape(build_question_slug(q))
+        raw_q_line = " ".join(str(q.get("question_text", "")).replace("\n", " ").split())
+        searchable_raw = f"{q_id} {year} {raw_st} {raw_q_line[:160]}".lower()
+        searchable_attr = html.escape(searchable_raw)
+
+        if idx > 25:
+            preview_txt = html.escape(raw_q_line[:190] + ("..." if len(raw_q_line) > 190 else ""))
+            cards_html.append(f'''
+        <article data-subtopic="{sub_topic}" data-year="{html.escape(str(year))}" data-search="{searchable_attr}" class="pyq-article-card p-4 sm:p-5 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 shadow-sm hover:border-amber-500/40 transition light-card" id="{q_id}">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2 py-0.5 rounded-md text-xs font-bold bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/30">UPSC {year}</span>
+              <span class="px-2 py-0.5 rounded-md text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">{sub_topic}</span>
+              <span class="px-2 py-0.5 rounded-md text-xs font-semibold border {diff_color}">{difficulty}</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <a href="/prelims/question/{q_slug_val}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition">
+                <span>Full Solution &amp; Key</span>
+                <span>→</span>
+              </a>
+              <a href="/prelims?subject={meta['slug']}&qid={q_id}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-amber-700 dark:text-amber-300 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 transition">
+                <span>Solve</span>
+                <span>→</span>
+              </a>
+            </div>
+          </div>
+          <p class="text-slate-900 dark:text-slate-100 font-medium text-sm leading-relaxed">
+            <a href="/prelims/question/{q_slug_val}" class="hover:text-amber-700 dark:hover:text-amber-400 transition">
+              <span class="font-bold text-amber-700 dark:text-amber-400 mr-1">Q{idx}.</span> {preview_txt}
+            </a>
+          </p>
+        </article>
+        ''')
+            continue
+
         opts_html = []
         letters = ["A", "B", "C", "D"]
         for opt_i, opt_text in enumerate(opts):
@@ -1324,8 +1359,6 @@ def render_subject_page(meta: Dict[str, Any], questions: List[Dict[str, Any]]) -
 
         forensic_html = _render_forensic_breakdown_html(q)
         summary_key = "Dropped Question" if (c_idx == -1 or str(c_opt).lower() == "dropped") else f"Option {c_opt}"
-        searchable_raw = f"{q_id} {year} {raw_st} {q.get('question_text', '')} {' '.join(str(o) for o in opts)}".lower()
-        searchable_attr = html.escape(searchable_raw)
         cards_html.append(f'''
         <article data-subtopic="{sub_topic}" data-year="{html.escape(str(year))}" data-search="{searchable_attr}" class="pyq-article-card p-6 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 shadow-lg hover:border-slate-200 dark:border-slate-700 transition light-card" id="{q_id}">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-200 dark:border-slate-800/80">
@@ -1335,7 +1368,7 @@ def render_subject_page(meta: Dict[str, Any], questions: List[Dict[str, Any]]) -
               <span class="px-2.5 py-1 rounded-md text-xs font-semibold border {diff_color}">{difficulty}</span>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <a href="/prelims/question/{html.escape(build_question_slug(q))}" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition">
+              <a href="/prelims/question/{q_slug_val}" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition">
                 <span>Full Solution</span>
                 <span>→</span>
               </a>
@@ -1773,6 +1806,38 @@ def render_year_page(year: int, questions: List[Dict[str, Any]]) -> str:
         explanation = html.escape(q.get("explanation", "")).replace("\n", "<br>")
         ref = html.escape(q.get("standard_book_ref", "Standard Reference"))
 
+        q_slug_val = html.escape(build_question_slug(q))
+        raw_q_line = " ".join(str(q.get("question_text", "")).replace("\n", " ").split())
+        searchable_raw = f"{q_id} {display_subject} {q.get('sub_topic', '')} {raw_q_line[:160]}".lower()
+        searchable_attr = html.escape(searchable_raw)
+
+        if idx > 25:
+            preview_txt = html.escape(raw_q_line[:190] + ("..." if len(raw_q_line) > 190 else ""))
+            cards_html.append(f'''
+        <article data-subject="{subject}" data-search="{searchable_attr}" class="pyq-year-card p-4 sm:p-5 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 shadow-sm hover:border-amber-500/40 transition light-card" id="{q_id}">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded text-xs font-bold bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/30">{subject}</span>
+              <span class="text-xs text-slate-500 dark:text-slate-400">{sub_topic}</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <a href="/prelims/question/{q_slug_val}" class="text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-amber-700 dark:hover:text-amber-400">
+                Full Solution &amp; Key →
+              </a>
+              <a href="/prelims?year={year}&qid={q_id}" class="text-xs font-semibold text-amber-700 dark:text-amber-300 hover:text-amber-500">
+                Solve →
+              </a>
+            </div>
+          </div>
+          <p class="text-slate-900 dark:text-slate-100 font-medium text-sm leading-relaxed">
+            <a href="/prelims/question/{q_slug_val}" class="hover:text-amber-700 dark:hover:text-amber-400 transition">
+              <span class="font-bold text-amber-700 dark:text-amber-400 mr-1">Q{idx}.</span> {preview_txt}
+            </a>
+          </p>
+        </article>
+        ''')
+            continue
+
         opts_html = []
         for opt_i, opt_text in enumerate(opts):
             letter = letters[opt_i] if opt_i < len(letters) else str(opt_i + 1)
@@ -1787,8 +1852,6 @@ def render_year_page(year: int, questions: List[Dict[str, Any]]) -> str:
             </div>
             ''')
 
-        searchable_raw = f"{q_id} {display_subject} {q.get('sub_topic', '')} {q.get('question_text', '')} {' '.join(str(o) for o in opts)}".lower()
-        searchable_attr = html.escape(searchable_raw)
         cards_html.append(f'''
         <article data-subject="{subject}" data-search="{searchable_attr}" class="pyq-year-card p-6 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 shadow-lg light-card" id="{q_id}">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-200 dark:border-slate-800/80">
@@ -1797,7 +1860,7 @@ def render_year_page(year: int, questions: List[Dict[str, Any]]) -> str:
               <span class="text-xs text-slate-400">{sub_topic}</span>
             </div>
             <div class="flex flex-wrap items-center gap-2.5">
-              <a href="/prelims/question/{html.escape(build_question_slug(q))}" class="text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-amber-700 dark:hover:text-amber-400">
+              <a href="/prelims/question/{q_slug_val}" class="text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-amber-700 dark:hover:text-amber-400">
                 Full Solution →
               </a>
               <a href="/prelims?year={year}&qid={q_id}" class="text-xs font-semibold text-amber-700 dark:text-amber-300 hover:text-amber-500">
@@ -2241,13 +2304,13 @@ def render_question_page(q: Dict[str, Any], all_questions: Optional[List[Dict[st
     raw_text = q.get("question_text", "")
     escaped_text = html.escape(raw_text)
     
-    headline_clean = " ".join(raw_text.replace("\n", " ").split())[:75]
-    if len(raw_text) > 75:
+    headline_clean = " ".join(raw_text.replace("\n", " ").split())[:65]
+    if len(raw_text) > 65:
         headline_clean += "..."
     escaped_headline = html.escape(headline_clean)
     
-    title = f"UPSC Prelims {year} {subject}: {escaped_headline} | Official Answer Key & Solution"
-    description = f"Practice this authentic UPSC Prelims {year} {subject} question on {sub_topic}. Verified with official UPSC answer key, Topper elimination trap analysis, and standard references."
+    title = f"UPSC {year} {subject}: {escaped_headline} ({qid})"
+    description = f"UPSC Prelims {year} {subject} ({qid}) on {sub_topic}: {escaped_headline} Verified official UPSC answer key, elimination traps & standard references."
     q_slug = build_question_slug(q)
     canonical_url = f"https://cookedmains.com/prelims/question/{q_slug}"
     
@@ -2332,6 +2395,49 @@ def render_question_page(q: Dict[str, Any], all_questions: Optional[List[Dict[st
             )
             prev_next_html = f'<div class="flex items-center justify-between gap-3 flex-wrap pt-2">{prev_link}{next_link}</div>'
 
+    related_html = ""
+    if all_questions:
+        cur_id_low = str(q.get("id", "")).lower()
+        cur_sub_low = str(q.get("subject", "")).strip().lower()
+        cur_topic_low = str(q.get("sub_topic", "")).strip().lower()
+        same_topic = []
+        same_subject = []
+        for item in all_questions:
+            it_id = str(item.get("id", "")).lower()
+            if not it_id or it_id == cur_id_low:
+                continue
+            if str(item.get("subject", "")).strip().lower() != cur_sub_low:
+                continue
+            if cur_topic_low and str(item.get("sub_topic", "")).strip().lower() == cur_topic_low:
+                same_topic.append(item)
+            else:
+                same_subject.append(item)
+        related_items = (same_topic + same_subject)[:6]
+        if related_items:
+            rel_cards = []
+            for rq in related_items:
+                r_slug = html.escape(build_question_slug(rq))
+                r_year = html.escape(str(rq.get("year", "")))
+                r_topic = html.escape(str(rq.get("sub_topic", rq.get("subject", ""))))
+                r_stem = " ".join(str(rq.get("question_text", "")).replace("\n", " ").split())[:105]
+                if len(str(rq.get("question_text", ""))) > 105:
+                    r_stem += "..."
+                rel_cards.append(
+                    f'<a href="/prelims/question/{r_slug}" class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 hover:border-amber-500/50 transition flex flex-col gap-1">'
+                    f'<span class="text-[11px] font-bold text-amber-700 dark:text-amber-400">UPSC {r_year} · {r_topic}</span>'
+                    f'<span class="text-xs text-slate-700 dark:text-slate-300 leading-snug">{html.escape(r_stem)}</span>'
+                    f'</a>'
+                )
+            related_html = (
+                '<section class="pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-col gap-3" aria-label="Related UPSC PYQs">'
+                '<div class="flex items-center justify-between gap-2">'
+                f'<h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300">Related UPSC {subject} PYQs</h2>'
+                f'<a href="/prelims/{subject_slug}" class="text-xs font-bold text-amber-700 dark:text-amber-400 hover:underline">All {subject} PYQs →</a>'
+                '</div>'
+                f'<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">{"".join(rel_cards)}</div>'
+                '</section>'
+            )
+
     return f"""<!DOCTYPE html>
 <html lang="en" class="dark">
 <head>
@@ -2340,6 +2446,7 @@ def render_question_page(q: Dict[str, Any], all_questions: Optional[List[Dict[st
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
   <title>{title}</title>
   <meta name="description" content="{description}">
+  <meta name="robots" content="index, follow, max-image-preview:large">
   <link rel="canonical" href="{canonical_url}">
   <meta property="og:type" content="article">
   <meta property="og:url" content="{canonical_url}">
@@ -2426,6 +2533,8 @@ def render_question_page(q: Dict[str, Any], all_questions: Optional[List[Dict[st
       {mains_html}
 
       {prev_next_html}
+
+      {related_html}
 
       <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between flex-wrap gap-3">
         <span class="text-xs text-slate-400">Want to test under exam timer?</span>
