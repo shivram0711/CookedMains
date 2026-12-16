@@ -2485,6 +2485,7 @@ def render_question_page(q: Dict[str, Any], all_questions: Optional[List[Dict[st
         <span class="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-400 font-bold ml-1">PYQ Vault</span>
       </a>
       <div class="flex items-center gap-3">
+        <a href="/prelims/geo-atlas" class="text-xs font-semibold text-sky-600 dark:text-sky-400 hover:underline transition">🗺️ Geo Atlas</a>
         <a href="/prelims/pyqs" class="text-xs font-semibold text-slate-400 hover:text-slate-900 dark:text-white transition">All PYQs</a>
         <a href="/prelims?qid={qid}&mode=focus" class="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition shadow-md">
           Practice in Focus Mode →
