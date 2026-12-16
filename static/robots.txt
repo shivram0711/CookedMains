@@ -22,6 +22,10 @@ Disallow: /demo-workbench.html
 # Disallow private founder command center & sensitive internal system APIs
 Disallow: /admin
 Disallow: /admin.html
+Disallow: /instagram-growth
+Disallow: /instagram-growth.html
+Disallow: /social-ad-studio
+Disallow: /social-ad-studio.html
 Disallow: /api/admin/
 Disallow: /api/cron/
 Disallow: /api/supabase-keepalive
@@ -45,6 +49,10 @@ Disallow: /demo-workbench/
 Disallow: /demo-workbench.html
 Disallow: /admin
 Disallow: /admin.html
+Disallow: /instagram-growth
+Disallow: /instagram-growth.html
+Disallow: /social-ad-studio
+Disallow: /social-ad-studio.html
 Disallow: /api/
 
 User-agent: Bingbot
@@ -63,6 +71,10 @@ Disallow: /demo-workbench/
 Disallow: /demo-workbench.html
 Disallow: /admin
 Disallow: /admin.html
+Disallow: /instagram-growth
+Disallow: /instagram-growth.html
+Disallow: /social-ad-studio
+Disallow: /social-ad-studio.html
 Disallow: /api/
 
 User-agent: Applebot
@@ -81,6 +93,10 @@ Disallow: /demo-workbench/
 Disallow: /demo-workbench.html
 Disallow: /admin
 Disallow: /admin.html
+Disallow: /instagram-growth
+Disallow: /instagram-growth.html
+Disallow: /social-ad-studio
+Disallow: /social-ad-studio.html
 Disallow: /api/
 
 # Disallow aggressive AI & SEO scrapers to protect origin bandwidth

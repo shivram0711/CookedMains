@@ -40,4 +40,20 @@
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
+
+  <!-- 6. UPSC Mains Answer Writing Guide & 5-Dimension Rubric -->
+  <url>
+    <loc>https://cookedmains.com/mains-guide</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+
+  <!-- 7. UPSC Syllabus Roadmap & Daily Habit OS -->
+  <url>
+    <loc>https://cookedmains.com/planner</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
 </urlset>
