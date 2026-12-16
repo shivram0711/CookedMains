@@ -10757,6 +10757,12 @@ window.runEvaluation = async function(allowAutoAligned = false, forceUserSelecti
     }
   }
 
+  // Gate real AI evaluation on auth *after* guest has seen/filled the intake chamber
+  if (!state.user || !state.user.email) {
+    window.openAuthModal("Almost there! Sign in with Google in 1 click (or create a free account) to run & save your evaluation.", "register");
+    return;
+  }
+
   // Server master key is active on backend; if client has custom key, it gets priority
 
   // Lock evaluate button and subject/marks selectors during evaluation
@@ -19570,9 +19576,19 @@ window.generateUPSCAnswerSheet = function(daw) {
   window.open(url, "_blank");
 };
 
-window.openAuthModal = function(intentMessage) {
+window.openAuthModal = function(intentMessage, preferredMode) {
   const modal = document.getElementById("authModal");
   if (!modal) return;
+
+  const targetMode = preferredMode || (intentMessage && (!state.user || !state.user.email) ? "register" : "login");
+  if (typeof window.setAuthFormMode === "function") {
+    window.setAuthFormMode(targetMode);
+  }
+
+  const headingEl = document.getElementById("authModalHeading");
+  if (headingEl) {
+    headingEl.textContent = targetMode === "register" ? "Create Your Free Account" : "Welcome Back, Aspirant";
+  }
 
   const intentAlert = document.getElementById("authIntentAlert");
   const intentText = document.getElementById("authIntentAlertText");
@@ -19845,12 +19861,8 @@ window.viewSavedCopy = async function(evalId, openComparisonTab = false) {
   }
 };
 
-// Smooth scroll to intake chamber (gates for auth first if aspirant is not signed in)
+// Smooth scroll to intake chamber (let guests preview & prepare intake; gate at Run Evaluation)
 window.scrollToEvaluation = function() {
-  if (!state.user || !state.user.email) {
-    window.openAuthModal("Sign in or register to unlock your 15 Free Daily Evaluations and access the evaluation chamber.");
-    return;
-  }
   window.switchStudioState("intake");
 };
 
