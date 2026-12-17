@@ -665,9 +665,11 @@ async def prelims_subject_page(subject_slug: str):
   <meta name="keywords" content="UPSC Geography Mapping, Places in News 2026 UPSC, Indian Rivers and Tributaries Map UPSC, National Parks and Tiger Reserves Map India, Ramsar Sites India UPSC, Tropic of Cancer States India, World Chokepoints Map UPSC">
   <meta property="og:title" content="UPSC Geo &amp; Places-in-News Atlas (2011–2026 PYQs) | CookedMains">
   <meta property="og:description" content="{atlas_desc}">
+  <meta property="og:image" content="https://cookedmains.com/static/og_cookedmains_1200x630.png">
   <meta property="og:url" content="{canonical_url}">
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://cookedmains.com/static/og_cookedmains_1200x630.png">
   <script type="application/ld+json">
   {{
     "@context": "https://schema.org",
@@ -717,16 +719,10 @@ async def prelims_subject_page(subject_slug: str):
   </script>
 </head>"""
 
-        html_doc = html_doc.replace(
-            "<title>UPSC Prelims Dashboard &amp; 1,200+ PYQ Practice Engine (2011–2026) | CookedMains</title>",
-            f"<title>{atlas_title}</title>",
-            1,
-        )
-        html_doc = html_doc.replace(
-            '<meta name="description" content="Master 1,200+ authentic UPSC CSE Prelims PYQs with focus question player, sideway dashboard, Topper\'s Trap Detector, Statement Slicer, and Cutoff EV optimizer.">',
-            f'<meta name="description" content="{atlas_desc}">',
-            1,
-        )
+        html_doc = re.sub(r"<title>.*?</title>", f"<title>{atlas_title}</title>", html_doc, count=1, flags=re.S)
+        html_doc = re.sub(r'<meta\s+name="description"[^>]*>', f'<meta name="description" content="{atlas_desc}">', html_doc, count=1)
+        html_doc = re.sub(r'<meta\s+name="robots"[^>]*>\s*', "", html_doc, count=1)
+        html_doc = re.sub(r'<link\s+rel="canonical"[^>]*>\s*', "", html_doc, count=1)
         html_doc = html_doc.replace("</head>", atlas_head_inject, 1)
 
         return HTMLResponse(

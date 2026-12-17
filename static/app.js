@@ -20012,6 +20012,18 @@ document.addEventListener("keydown", (e) => {
 /* Sub-menus: Profile, Subscription, Weekly Locker, Tracker, Feedback*/
 /* ================================================================= */
 window.openAccountModal = function(tab = 'profile') {
+  if (!state.user || !state.user.email) {
+    let msg = "Sign in with Google or email to access your CookedMains workspace.";
+    if (tab === "locker") {
+      msg = "Sign in to view your saved copies & margin notes.";
+    } else if (tab === "tracker") {
+      msg = "Sign in to track your GS-1 to GS-4 & Essay score progression.";
+    }
+    if (typeof window.openAuthModal === "function") {
+      window.openAuthModal(msg, "login");
+    }
+    return;
+  }
   const modal = document.getElementById("accountModal");
   if (!modal) return;
   modal.classList.remove("hidden");
