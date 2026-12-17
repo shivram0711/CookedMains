@@ -557,7 +557,7 @@
         if (!existingScript) {
           var s = document.createElement('script');
           s.id = 'geoAtlasLazyScript';
-          s.src = '/static/geo-atlas.js?v=20261217_m5';
+          s.src = '/static/geo-atlas.js?v=20261217_ui';
           s.onload = function () {
             if (window.__GEO_ATLAS__ && typeof window.__GEO_ATLAS__.init === 'function') {
               window.__GEO_ATLAS__.init();

@@ -398,7 +398,7 @@
           '</div>' +
 
           // Docked Forensic Dossier Panel (Never overlaps map!)
-          '<div id="atlasDossierPanel" class="lg:col-span-5 min-w-0 w-full light-card rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col overflow-hidden lg:h-[min(640px,calc(100vh-15rem))] lg:min-h-[460px]"></div>' +
+          '<div id="atlasDossierPanel" class="lg:col-span-5 min-w-0 w-full light-card rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col overflow-hidden min-h-[440px] max-h-[75dvh] lg:h-[min(780px,calc(100vh-9.5rem))] lg:min-h-[580px] lg:max-h-[820px]"></div>' +
         '</div>' +
 
         // Crawlable Concise SEO Guide & Internal Linking Strip (Below Fold — Zero Impact on Viewport Workspace)
@@ -1159,9 +1159,9 @@
 
     var totalDrillCount = pyqObjs.length + caObjs.length;
 
-    // Header
+    // Header (compact sticky bar; metadata/actions live inside scrollable body)
     var headerHtml =
-      '<div class="p-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/60 shrink-0">' +
+      '<div class="p-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/60 shrink-0">' +
         '<div class="flex items-start justify-between gap-2">' +
           '<div class="min-w-0">' +
             '<div class="flex items-center gap-1.5 flex-wrap mb-1">' +
@@ -1171,21 +1171,25 @@
               ((caObjs.length || (place.news_months && place.news_months.length)) ? '<span class="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30">2026 News</span>' : '') +
             '</div>' +
             '<h3 class="text-base sm:text-lg font-black text-slate-900 dark:text-white leading-snug">' + esc(place.name) + '</h3>' +
-            '<div class="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-0.5">' + Math.abs(place.lat).toFixed(2) + '°' + (place.lat >= 0 ? 'N' : 'S') + ', ' + Math.abs(place.lon).toFixed(2) + '°' + (place.lon >= 0 ? 'E' : 'W') + ' • ' + esc(place.source) + '</div>' +
-            (place.ncert ? '<div class="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-500/10 border border-sky-500/25 text-[10px] font-bold text-sky-700 dark:text-sky-300">📘 ' + esc(place.ncert) + '</div>' : '') +
-            '<div class="flex items-center gap-1.5 flex-wrap mt-2">' +
-              '<button type="button" onclick="window.__GEO_ATLAS__.toggleMastered(\'' + place.id + '\')" class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold border transition cursor-pointer ' + (ATLAS_PROGRESS.mastered[place.id] ? 'bg-emerald-500 text-slate-950 border-emerald-500' : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-emerald-500/60') + '">' + (ATLAS_PROGRESS.mastered[place.id] ? '✓ Mastered' : '○ Mark Mastered') + '</button>' +
-              '<button type="button" onclick="window.__GEO_ATLAS__.toggleRevise(\'' + place.id + '\')" class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold border transition cursor-pointer ' + (ATLAS_PROGRESS.revise[place.id] ? 'bg-amber-500 text-slate-950 border-amber-500' : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-amber-500/60') + '">' + (ATLAS_PROGRESS.revise[place.id] ? '🔖 In Revision Queue' : '🔖 Revise Later') + '</button>' +
-            '</div>' +
           '</div>' +
-          '<button type="button" onclick="window.__GEO_ATLAS__.clearSelection()" class="w-8 h-8 rounded-lg bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-700 text-xs font-bold shrink-0 cursor-pointer" title="Back to Overview">✕</button>' +
+          '<button type="button" onclick="window.__GEO_ATLAS__.clearSelection()" class="w-7 h-7 rounded-lg bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-700 text-xs font-bold shrink-0 cursor-pointer" title="Back to Overview">✕</button>' +
         '</div>' +
 
         // 3 Forensic Tabs
-        '<div class="grid grid-cols-3 gap-1.5 mt-3">' +
-          '<button type="button" onclick="window.__GEO_ATLAS__.setTab(\'facts\')" class="py-2 px-2 rounded-xl text-xs font-extrabold border transition cursor-pointer ' + (ATLAS_STATE.activeTab === 'facts' ? 'bg-amber-500 text-slate-950 border-amber-500' : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700') + '">📍 Facts</button>' +
-          '<button type="button" onclick="window.__GEO_ATLAS__.setTab(\'news\')" class="py-2 px-2 rounded-xl text-xs font-extrabold border transition cursor-pointer ' + (ATLAS_STATE.activeTab === 'news' ? 'bg-amber-500 text-slate-950 border-amber-500' : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700') + '">📰 News (' + caObjs.length + ')</button>' +
-          '<button type="button" onclick="window.__GEO_ATLAS__.setTab(\'pyqs\')" class="py-2 px-2 rounded-xl text-xs font-extrabold border transition cursor-pointer ' + (ATLAS_STATE.activeTab === 'pyqs' ? 'bg-amber-500 text-slate-950 border-amber-500' : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700') + '">📚 PYQs (' + pyqObjs.length + ')</button>' +
+        '<div class="grid grid-cols-3 gap-1.5 mt-2">' +
+          '<button type="button" onclick="window.__GEO_ATLAS__.setTab(\'facts\')" class="py-1.5 px-2 rounded-xl text-xs font-extrabold border transition cursor-pointer ' + (ATLAS_STATE.activeTab === 'facts' ? 'bg-amber-500 text-slate-950 border-amber-500' : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700') + '">📍 Facts</button>' +
+          '<button type="button" onclick="window.__GEO_ATLAS__.setTab(\'news\')" class="py-1.5 px-2 rounded-xl text-xs font-extrabold border transition cursor-pointer ' + (ATLAS_STATE.activeTab === 'news' ? 'bg-amber-500 text-slate-950 border-amber-500' : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700') + '">📰 News (' + caObjs.length + ')</button>' +
+          '<button type="button" onclick="window.__GEO_ATLAS__.setTab(\'pyqs\')" class="py-1.5 px-2 rounded-xl text-xs font-extrabold border transition cursor-pointer ' + (ATLAS_STATE.activeTab === 'pyqs' ? 'bg-amber-500 text-slate-950 border-amber-500' : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700') + '">📚 PYQs (' + pyqObjs.length + ')</button>' +
+        '</div>' +
+      '</div>';
+
+    var metaActionStripHtml =
+      '<div class="pb-2.5 border-b border-slate-200/80 dark:border-slate-800/80 space-y-1.5">' +
+        '<div class="text-[11px] font-mono text-slate-500 dark:text-slate-400">' + Math.abs(place.lat).toFixed(2) + '°' + (place.lat >= 0 ? 'N' : 'S') + ', ' + Math.abs(place.lon).toFixed(2) + '°' + (place.lon >= 0 ? 'E' : 'W') + ' • ' + esc(place.source) + '</div>' +
+        (place.ncert ? '<div class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-500/10 border border-sky-500/25 text-[10px] font-bold text-sky-700 dark:text-sky-300">📘 ' + esc(place.ncert) + '</div>' : '') +
+        '<div class="flex items-center gap-1.5 flex-wrap">' +
+          '<button type="button" onclick="window.__GEO_ATLAS__.toggleMastered(\'' + place.id + '\')" class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold border transition cursor-pointer ' + (ATLAS_PROGRESS.mastered[place.id] ? 'bg-emerald-500 text-slate-950 border-emerald-500' : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-emerald-500/60') + '">' + (ATLAS_PROGRESS.mastered[place.id] ? '✓ Mastered' : '○ Mark Mastered') + '</button>' +
+          '<button type="button" onclick="window.__GEO_ATLAS__.toggleRevise(\'' + place.id + '\')" class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold border transition cursor-pointer ' + (ATLAS_PROGRESS.revise[place.id] ? 'bg-amber-500 text-slate-950 border-amber-500' : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-amber-500/60') + '">' + (ATLAS_PROGRESS.revise[place.id] ? '🔖 In Revision Queue' : '🔖 Revise Later') + '</button>' +
         '</div>' +
       '</div>';
 
@@ -1301,8 +1305,8 @@
     }
 
     var footerHtml = totalDrillCount > 0
-      ? '<div class="p-3.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/80 shrink-0">' +
-          '<button type="button" onclick="window.__GEO_ATLAS__.drillSelected()" class="w-full py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs sm:text-sm shadow-sm transition cursor-pointer flex items-center justify-center gap-2">' +
+      ? '<div class="p-2.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/80 shrink-0">' +
+          '<button type="button" onclick="window.__GEO_ATLAS__.drillSelected()" class="w-full py-2 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs sm:text-sm shadow-sm transition cursor-pointer flex items-center justify-center gap-2">' +
             '<span>🎯 Practice All ' + totalDrillCount + ' Linked Qs in Focus Mode</span><span>→</span>' +
           '</button>' +
         '</div>'
@@ -1310,7 +1314,7 @@
 
     panel.innerHTML =
       headerHtml +
-      '<div class="flex-1 overflow-y-auto p-4 space-y-3">' + bodyHtml + '</div>' +
+      '<div class="flex-1 overflow-y-auto p-3.5 space-y-3">' + metaActionStripHtml + bodyHtml + '</div>' +
       footerHtml;
   }
 
