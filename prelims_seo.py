@@ -2345,7 +2345,6 @@ def render_question_page(q: Dict[str, Any], all_questions: Optional[List[Dict[st
               <p class="text-xs text-slate-700 dark:text-slate-300 pt-1">{opt_text}</p>
             </div>""")
 
-    published_iso = "2026-12-05T00:00:00+05:30"
     schema_json = json.dumps({
         "@context": "https://schema.org",
         "@type": "QAPage",
@@ -2353,24 +2352,11 @@ def render_question_page(q: Dict[str, Any], all_questions: Optional[List[Dict[st
             "@type": "Question",
             "name": f"UPSC Prelims {year} {subject}: {headline_clean}",
             "text": raw_text,
-            "datePublished": published_iso,
-            "author": {
-                "@type": "Organization",
-                "name": "CookedMains",
-                "url": "https://cookedmains.com"
-            },
             "answerCount": 1,
             "acceptedAnswer": {
                 "@type": "Answer",
                 "text": accepted_answer_text or explanation,
-                "url": canonical_url,
-                "datePublished": published_iso,
-                "author": {
-                    "@type": "Organization",
-                    "name": "CookedMains",
-                    "url": "https://cookedmains.com"
-                },
-                "upvoteCount": 0
+                "url": canonical_url
             }
         }
     })
