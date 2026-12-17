@@ -1218,16 +1218,29 @@
         return '<span class="px-2 py-0.5 rounded-md bg-white/80 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700 text-[10px] font-mono font-bold text-slate-700 dark:text-slate-300">' + esc(dt) + '</span>';
       }).join('');
 
+      var bd = ep.breakdown || null;
+      var mbd = ep.max_breakdown || { pyq: 35, ca: 35, core: 20, cycle: 10 };
+      var breakdownHtml = bd
+        ? '<div class="grid grid-cols-4 gap-1 pt-1">' +
+            '<div class="px-1.5 py-1 rounded bg-white/80 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center"><div class="text-[9px] font-mono text-slate-500">PYQ</div><div class="text-[10px] font-mono font-black text-amber-700 dark:text-amber-300">' + bd.pyq + '/' + mbd.pyq + '</div></div>' +
+            '<div class="px-1.5 py-1 rounded bg-white/80 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center"><div class="text-[9px] font-mono text-slate-500">2026 CA</div><div class="text-[10px] font-mono font-black text-emerald-700 dark:text-emerald-300">' + bd.ca + '/' + mbd.ca + '</div></div>' +
+            '<div class="px-1.5 py-1 rounded bg-white/80 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center"><div class="text-[9px] font-mono text-slate-500">CORE</div><div class="text-[10px] font-mono font-black text-sky-700 dark:text-sky-300">' + bd.core + '/' + mbd.core + '</div></div>' +
+            '<div class="px-1.5 py-1 rounded bg-white/80 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center"><div class="text-[9px] font-mono text-slate-500">CYCLE</div><div class="text-[10px] font-mono font-black text-rose-700 dark:text-rose-300">' + bd.cycle + '/' + mbd.cycle + '</div></div>' +
+          '</div>'
+        : '';
+
       var probCardHtml =
         '<div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 space-y-2">' +
           '<div class="flex items-center justify-between gap-2 flex-wrap">' +
-            '<span class="text-[10px] font-mono font-black uppercase tracking-wider text-slate-600 dark:text-slate-400">🎯 Prelims 2027 Probability</span>' +
-            '<span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-black border ' + epBadgeCls + '">' + epScore + '% • ' + esc(ep.tier) + '</span>' +
+            '<span class="text-[10px] font-mono font-black uppercase tracking-wider text-slate-600 dark:text-slate-400">🎯 Prelims 2027 Yield Index</span>' +
+            '<span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-black border ' + epBadgeCls + '">' + epScore + '/100 • ' + esc(ep.tier) + '</span>' +
           '</div>' +
           '<div class="h-2 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">' +
             '<div class="h-full rounded-full transition-all duration-500 ' + epBarCls + '" style="width:' + epScore + '%"></div>' +
           '</div>' +
+          breakdownHtml +
           '<div class="text-[11px] text-slate-700 dark:text-slate-300 leading-snug">' + esc(ep.reason) + '</div>' +
+          '<div class="text-[9px] text-slate-500 dark:text-slate-400">Evidence-weighted from 2011–26 PYQs, 2026 CA dossiers & UPSC syllabus core — for prioritization, not a guarantee.</div>' +
           (dimTagsHtml ? '<div class="pt-1 flex items-center gap-1 flex-wrap"><span class="text-[10px] font-mono font-bold text-slate-500 mr-1">PYQ Angles:</span>' + dimTagsHtml + '</div>' : '') +
         '</div>';
 
@@ -1465,7 +1478,7 @@
     if (!pool.length) return;
 
     if (DRILL_STATE.type === 'blind') {
-      var hi = pool.filter(function (p) { return (p.exam_probability || 0) >= 82; });
+      var hi = pool.filter(function (p) { return ((p.exam_probability && p.exam_probability.score) || 0) >= 75; });
       var cand = hi.length ? hi : pool;
       var target = cand[Math.floor(Math.random() * cand.length)];
       DRILL_STATE.question = { type: 'blind', target: target };
