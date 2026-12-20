@@ -19275,8 +19275,18 @@ function setupUserAndModalListeners() {
     .catch(() => {});
 
   if (googleSignInBtn) {
+    const origGoogleBtnHtml = googleSignInBtn.innerHTML;
+    const setGoogleBtnLoading = (loading) => {
+      googleSignInBtn.disabled = !!loading;
+      if (loading) {
+        googleSignInBtn.innerHTML = `<span class="inline-block w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin shrink-0"></span><span>Connecting to Google...</span>`;
+      } else {
+        googleSignInBtn.innerHTML = origGoogleBtnHtml;
+      }
+    };
     googleSignInBtn.addEventListener("click", async () => {
       clearAuthFormError();
+      setGoogleBtnLoading(true);
 
       try {
         await ensureGoogleGsiLoaded();
@@ -19286,11 +19296,15 @@ function setupUserAndModalListeners() {
           scope: "openid email profile",
           prompt: "select_account",
           callback: (tokenResponse) => {
+            setGoogleBtnLoading(false);
             if (tokenResponse && tokenResponse.access_token) {
               completeVerifiedGoogleLogin({ access_token: tokenResponse.access_token });
             } else if (tokenResponse && tokenResponse.error) {
               showAuthFormError("Google login cancelled or failed: " + tokenResponse.error);
             }
+          },
+          error_callback: () => {
+            setGoogleBtnLoading(false);
           }
         });
         tokenClient.requestAccessToken({ prompt: "select_account" });
@@ -19299,6 +19313,7 @@ function setupUserAndModalListeners() {
           window.location.href = authOAuthConfig.supabase_oauth_url;
           return;
         }
+        setGoogleBtnLoading(false);
         showAuthFormError(err.message || "Unable to open Google Sign-In popup.");
       }
     });

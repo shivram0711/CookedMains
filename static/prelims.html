@@ -235,6 +235,21 @@
     html:not(.dark) #toastNotification #toastMessage {
       color: #0f172a !important;
     }
+    /* Tactile button micro-interactions & keyboard focus discipline */
+    button:not(:disabled):active,
+    [role="button"]:not([aria-disabled="true"]):active {
+      transform: scale(0.97);
+    }
+    button:focus-visible,
+    a:focus-visible {
+      outline: 2px solid #f59e0b;
+      outline-offset: 2px;
+    }
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none !important;
+    }
     html:not(.dark) #headerAuthContainer > div {
       background-color: #ffffff !important;
       border-color: #e2e8f0 !important;
@@ -2986,10 +3001,11 @@
   <div id="toastNotification" class="fixed top-5 left-1/2 -translate-x-1/2 z-[100] transform -translate-y-16 opacity-0 pointer-events-none transition-all duration-300 ease-out bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white px-4 py-2.5 rounded-2xl shadow-xl shadow-slate-900/10 dark:shadow-black/50 flex items-center gap-2.5 text-xs font-semibold">
     <span class="w-5 h-5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-xs font-black shrink-0">✓</span>
     <span id="toastMessage" class="tracking-wide text-slate-800 dark:text-slate-100">Done</span>
+    <button type="button" id="toastUndoBtn" class="hidden px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-[11px] font-extrabold transition active:scale-95 cursor-pointer shrink-0">Undo</button>
   </div>
 
   <!-- Scripts -->
-  <script src="/static/prelims.js?v=20261217_y27"></script>
+  <script src="/static/prelims.js?v=20261220_v1"></script>
 
   <!-- ====================================================
        DYNAMIC REVERSE-OSMOSIS CURRENT AFFAIRS GENERATOR MODAL (Phase 5)

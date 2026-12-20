@@ -342,19 +342,36 @@
     if (langLabel) langLabel.textContent = STATE.language === 'hi' ? 'हिंदी' : 'English';
   }
 
-  // Toast Helper (Top-Center floating badge, clean & non-intrusive)
-  function showToast(msg) {
+  // Toast Helper (Top-Center floating badge with optional 1-click Undo action)
+  function showToast(msg, actionLabel, onAction) {
     const toast = document.getElementById('toastNotification');
     const msgEl = document.getElementById('toastMessage');
+    const undoBtn = document.getElementById('toastUndoBtn');
     if (!toast || !msgEl) return;
     msgEl.textContent = msg;
+    if (undoBtn) {
+      if (actionLabel && typeof onAction === 'function') {
+        undoBtn.textContent = actionLabel;
+        undoBtn.classList.remove('hidden');
+        undoBtn.onclick = function () {
+          undoBtn.classList.add('hidden');
+          toast.classList.add('-translate-y-16', 'opacity-0', 'pointer-events-none');
+          toast.classList.remove('translate-y-0', 'opacity-100');
+          onAction();
+        };
+      } else {
+        undoBtn.classList.add('hidden');
+        undoBtn.onclick = null;
+      }
+    }
     toast.classList.remove('-translate-y-16', '-translate-y-14', '-translate-y-10', 'opacity-0', 'pointer-events-none');
     toast.classList.add('translate-y-0', 'opacity-100');
     if (window._cmToastTimeout) clearTimeout(window._cmToastTimeout);
     window._cmToastTimeout = setTimeout(() => {
       toast.classList.add('-translate-y-16', 'opacity-0', 'pointer-events-none');
       toast.classList.remove('translate-y-0', 'opacity-100');
-    }, 2200);
+      if (undoBtn) undoBtn.classList.add('hidden');
+    }, (actionLabel && typeof onAction === 'function') ? 4500 : 2200);
   }
 
   // View Switcher (Dashboard vs Question Player Focus Mode vs Forensic Scorecard)
@@ -743,15 +760,23 @@
   }
 
   window.clearAllPausedSessions = function () {
-    if (confirm('Clear all paused tests and drills? Completed scores in your history will stay safe.')) {
-      removeScopedStorage(STORAGE_PAUSED_LIST_KEY);
-      removeScopedStorage(STORAGE_IN_PROGRESS_KEY);
+    const backupList = readScopedStorage(STORAGE_PAUSED_LIST_KEY);
+    const backupSingle = readScopedStorage(STORAGE_IN_PROGRESS_KEY);
+    removeScopedStorage(STORAGE_PAUSED_LIST_KEY);
+    removeScopedStorage(STORAGE_IN_PROGRESS_KEY);
+    updateProgressTrackerBadge();
+    if (typeof window.renderProgressTracker === 'function') {
+      window.renderProgressTracker();
+    }
+    showToast('All paused sessions cleared.', 'Undo', function () {
+      if (backupList) writeScopedStorage(STORAGE_PAUSED_LIST_KEY, backupList);
+      if (backupSingle) writeScopedStorage(STORAGE_IN_PROGRESS_KEY, backupSingle);
       updateProgressTrackerBadge();
       if (typeof window.renderProgressTracker === 'function') {
         window.renderProgressTracker();
       }
-      showToast('🗑️ All paused sessions cleared.');
-    }
+      showToast('Paused sessions restored.');
+    });
   };
 
   function updateProgressTrackerBadge() {
@@ -827,13 +852,21 @@
   };
 
   window.discardInProgressSession = function (sessionId) {
-    if (confirm('Discard this paused session? Unsubmitted answers for this test will be removed.')) {
-      clearInProgressSession(sessionId);
+    const backupSession = getInProgressSession(sessionId);
+    clearInProgressSession(sessionId);
+    if (typeof window.renderProgressTracker === 'function') {
+      window.renderProgressTracker();
+    }
+    showToast('Paused session discarded.', backupSession ? 'Undo' : null, backupSession ? function () {
+      const list = getPausedSessions();
+      list.unshift(backupSession);
+      writeScopedStorage(STORAGE_PAUSED_LIST_KEY, JSON.stringify(list));
+      updateProgressTrackerBadge();
       if (typeof window.renderProgressTracker === 'function') {
         window.renderProgressTracker();
       }
-      showToast('🗑️ Paused session discarded.');
-    }
+      showToast('Session restored.');
+    } : null);
   };
 
   window.renderProgressTracker = function () {
