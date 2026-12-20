@@ -3360,6 +3360,18 @@
         yearBadge.className = 'px-2 py-1 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30 text-xs font-mono font-bold';
       }
     }
+    const paperSrcBadge = document.getElementById('playerPaperSourceBadge');
+    if (paperSrcBadge) {
+      if (q.exam === '2026 UPSC AI Mock') {
+        paperSrcBadge.textContent = '2026 UPSC Prelims AI Mock';
+      } else if (q.month) {
+        paperSrcBadge.textContent = '2026 Current Affairs Mock';
+      } else if (q.exam === 'UPSC CDS' || q.exam === 'UPSC CAPF') {
+        paperSrcBadge.textContent = q.exam + ' Official Paper';
+      } else {
+        paperSrcBadge.textContent = 'UPSC CSE Official GS Paper 1';
+      }
+    }
     if (diffBadge) diffBadge.textContent = q.difficulty || 'Moderate';
 
     const trustBadge = document.getElementById('playerSourceTrustBadge');
@@ -4298,11 +4310,13 @@
     const step2TopicEl = document.getElementById('missionStep2Topic');
     const step2HintEl = document.getElementById('missionStep2Hint');
 
-    // 1. Prelims 2027 Countdown
+    // 1. Prelims 2027 Countdown (keep hero badge & streak modal synced)
     const prelimsDate = new Date('2027-05-23T09:30:00');
     const now = new Date();
     const diffDays = Math.max(0, Math.ceil((prelimsDate - now) / (1000 * 60 * 60 * 24)));
     if (daysBadge) daysBadge.textContent = diffDays + ' Days Left';
+    const streakCountEl = document.getElementById('prelimsCountdownDays');
+    if (streakCountEl) streakCountEl.textContent = diffDays;
 
     // 2. P-Score
     let correct = 0;

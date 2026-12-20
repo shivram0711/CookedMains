@@ -5199,7 +5199,7 @@ function formatHighlightedText(text) {
       return `<span class="jargon-inline-badge highlight-text-chip ${colorClass} font-semibold px-1.5 py-0.5 rounded cursor-help" tabindex="0">${p1}<span class="glossary-star">*</span><span class="jargon-bubble"><strong>${escapeHtml(gMatch.term)}</strong>: ${escapeHtml(gMatch.meaning)}</span></span>`;
     }
     return `<span class="highlight-text-chip ${colorClass} font-semibold px-1.5 py-0.5 rounded">${p1}</span>`;
-  });
+  }).replace(/\*\*/g, "");
 
   // Highlight bracketed keywords [word] (not markdown links)
   s = s.replace(/\[([A-Za-z0-9][^\]\n]{1,45})\](?!\()/g, (match, p1) => {
@@ -5212,7 +5212,7 @@ function formatHighlightedText(text) {
       return `<span class="jargon-inline-badge highlight-text-chip ${colorClass} font-semibold px-1.5 py-0.5 rounded cursor-help" tabindex="0">${p1}<span class="glossary-star">*</span><span class="jargon-bubble"><strong>${escapeHtml(gMatch.term)}</strong>: ${escapeHtml(gMatch.meaning)}</span></span>`;
     }
     return `<span class="highlight-text-chip ${colorClass} font-semibold px-1.5 py-0.5 rounded">${p1}</span>`;
-  });
+  }).replace(/\*\*/g, "");
 
   // Highlight single-quoted technical terms like 'Focus' (Hypocentre) or 'Epicentre'
   s = s.replace(/'([A-Za-z0-9][^'\n]{1,35})'/g, (match, p1) => {
@@ -5225,7 +5225,7 @@ function formatHighlightedText(text) {
       return `<span class="jargon-inline-badge highlight-text-chip ${colorClass} font-semibold px-1.5 py-0.5 rounded cursor-help" tabindex="0">${p1}<span class="glossary-star">*</span><span class="jargon-bubble"><strong>${escapeHtml(gMatch.term)}</strong>: ${escapeHtml(gMatch.meaning)}</span></span>`;
     }
     return `<span class="highlight-text-chip ${colorClass} font-semibold px-1.5 py-0.5 rounded">${p1}</span>`;
-  });
+  }).replace(/\*\*/g, "");
 
   // Highlight criticized error terms in italics like *tertiary waves*
   s = s.replace(/\*([A-Za-z0-9][^*'\n]{1,35})\*/g, (match, p1) => {
@@ -6266,6 +6266,8 @@ function renderAnnotationsOverlay() {
   function conciseEvaluatorBullet(rawLine) {
     let s = String(rawLine || "").trim();
     if (!s) return "";
+    // Drop empty/stub bullets like "✎ **" or "✎ **5/10"
+    if (s.replace(/[✓✔✎✗×✘★⭐*\s]/g, "").length < 4 || /^[✓✔✎✗×✘★⭐\s]*\*{1,2}\s*(?:\d+\/\d+)?\s*$/.test(s)) return "";
     // Auto-heal any leading title missing its opening ** before **: (e.g. "✓ Good Table Structure**: ..." -> "✓ **Good Table Structure**: ...")
     s = s.replace(/^([✓✔✎✗×✘★⭐]\s*)?([A-Za-z0-9][^:*\n]{1,42})\*\*:/, "$1**$2**:");
     // Remove verbose parenthetical textbook explanations > 42 chars unless they contain point numbers or examples
@@ -6675,7 +6677,10 @@ function renderAnnotationsOverlay() {
         const missArr = Array.isArray(introAudit.missing_elements) ? introAudit.missing_elements.filter(Boolean) : [];
         const kwAnchor = (kwCards[0] && kwCards[0].term) ? `**${kwCards[0].term}**` : "";
         if (discipline === "PHYSICAL_GEOGRAPHY") {
-          p2 = "✎ **Insolation / Process Hook**: Anchor the opening definition directly with the primary driving mechanism (e.g. differential solar insolation and Earth's axial tilt) to establish analytical depth upfront.";
+          const isThermalQ = /\b(?:insolation|heat\s*budget|albedo|temperature|inversion|climate|monsoon|el\s*ni[nñ]o)\b/i.test(fullTextLow);
+          p2 = isThermalQ
+            ? "✎ **Insolation / Process Hook**: Anchor the opening definition directly with the primary driving mechanism (e.g. differential solar insolation and Earth's axial tilt) to establish analytical depth upfront."
+            : "✎ **Process & Spatial Hook**: Anchor the opening definition in the primary geomorphic or physical mechanism and spatial distribution demanded by the question.";
         } else if (discipline === "HISTORY_CULTURE") {
           p2 = "✎ **Historical Context**: Ground the first sentence in the primary historical movement and timeline directly answering the question's premise.";
         } else if (discipline === "PHILOSOPHY_ETHICS") {
@@ -12399,12 +12404,12 @@ function sanitizeAndSimplifyEvaluationFeedback(evalData) {
     evalData.rubric_scores.intro_max = iMax;
     evalData.rubric_scores.conclusion_score = cScore;
     evalData.rubric_scores.conclusion_max = cMax;
-    evalData.rubric_scores.core_demand_score = bScore * 0.65;
-    evalData.rubric_scores.core_demand_max = bMax * 0.65;
-    evalData.rubric_scores.value_add_score = bScore * 0.20;
-    evalData.rubric_scores.value_add_max = bMax * 0.20;
-    evalData.rubric_scores.presentation_score = bScore * 0.15;
-    evalData.rubric_scores.presentation_max = bMax * 0.15;
+    evalData.rubric_scores.core_demand_score = is15M ? (bScore * 0.65) : Math.round((bScore * (4.5 / 7.0)) * 10) / 10;
+    evalData.rubric_scores.core_demand_max = is15M ? 7.0 : 4.5;
+    evalData.rubric_scores.value_add_score = is15M ? (bScore * 0.20) : Math.round((bScore * (1.5 / 7.0)) * 10) / 10;
+    evalData.rubric_scores.value_add_max = is15M ? 2.5 : 1.5;
+    evalData.rubric_scores.presentation_score = is15M ? (bScore * 0.15) : Math.round((bScore * (1.0 / 7.0)) * 10) / 10;
+    evalData.rubric_scores.presentation_max = is15M ? 1.5 : 1.0;
     evalData.rubric_scores.total_score = iScore + bScore + cScore;
     evalData.rubric_scores.total_max = iMax + bMax + cMax;
     evalData.total_score = evalData.rubric_scores.total_score;
