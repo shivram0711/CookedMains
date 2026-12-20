@@ -521,6 +521,23 @@ async def mains_guide_page():
         headers={"Cache-Control": "public, max-age=300, must-revalidate"}
     )
 
+@app.api_route("/vs-coaching-test-series", methods=["GET", "HEAD"])
+@app.api_route("/vs-coaching-test-series.html", methods=["GET", "HEAD"])
+@app.api_route("/compare", methods=["GET", "HEAD"])
+async def vs_coaching_page():
+    return FileResponse(
+        os.path.join(os.path.dirname(__file__), "static", "vs-coaching-test-series.html"),
+        headers={"Cache-Control": "public, max-age=3600, must-revalidate"}
+    )
+
+@app.api_route("/llms.txt", methods=["GET", "HEAD"])
+async def llms_txt():
+    return FileResponse(
+        os.path.join(os.path.dirname(__file__), "static", "llms.txt"),
+        media_type="text/plain; charset=utf-8",
+        headers={"Cache-Control": "public, max-age=3600"}
+    )
+
 @app.api_route("/privacy-policy", methods=["GET", "HEAD"])
 @app.api_route("/privacy-policy.html", methods=["GET", "HEAD"])
 @app.api_route("/privacy", methods=["GET", "HEAD"])

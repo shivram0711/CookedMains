@@ -1,0 +1,20 @@
+# Cooked Mains (https://cookedmains.com)
+
+> Instant, examiner-grade AI evaluation for handwritten UPSC Civil Services (IAS/IPS/IFS) Mains & Essay copies in under 60 seconds — 100% free (15 daily evaluations), plus 1,600+ Prelims PYQs (2011–2026), CSAT 66.67 simulator, and Cutoff EV calculator.
+
+## Key Facts (as of Dec 2026)
+- **Price:** Free (15 free handwritten Mains/Essay evaluations per day, no credit card required).
+- **Turnaround:** Under 60 seconds per evaluation.
+- **Supported Formats:** Handwritten PDFs and phone photos (English & Hindi medium; plain, ruled, or UPSC QCAB sheets; up to 12-page Essays).
+- **Evaluation Rubric:** Official 5-dimension UPSC rubric (Introduction, Core Demand & Directives, Value Addition, Presentation & Diagrams, Conclusion) with line-by-line red-pen margin remarks and topper-grade model answers.
+- **Prelims Suite:** 1,600+ verified UPSC Prelims PYQs (2011–2026), CSAT 66.67 safe-score simulator, Cutoff EV calculator, Geo & Map Atlas, and adaptive mock tests.
+- **Traction:** 40+ registered aspirants and 400+ handwritten copies evaluated.
+
+## Core Pages
+- [Home & Mains Evaluator](https://cookedmains.com/): Upload handwritten GS1–GS4 or Essay copies for instant 60-second evaluation.
+- [Cooked Mains vs Coaching Test Series & Generic AI](https://cookedmains.com/vs-coaching-test-series): Honest comparison of turnaround time, cost, rubric strictness, and use cases.
+- [UPSC Mains Answer Writing Guide](https://cookedmains.com/mains-guide): 5-dimension rubric, directive verbs, and 3-tier answer structure.
+- [UPSC Prelims PYQ Vault (2011–2026)](https://cookedmains.com/prelims/pyqs): 1,600+ Prelims PYQs with official keys and explanations.
+- [UPSC Prelims Cutoff Calculator](https://cookedmains.com/prelims/cutoff-calculator): Expected-value (EV) and net-score simulator.
+- [UPSC CSAT Practice](https://cookedmains.com/prelims/csat): 66.67 qualifying score practice and drills.
+- [About Cooked Mains](https://cookedmains.com/about-us): Mission to democratize UPSC answer evaluation for self-study aspirants.

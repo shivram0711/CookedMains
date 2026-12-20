@@ -99,6 +99,49 @@ Disallow: /social-ad-studio
 Disallow: /social-ad-studio.html
 Disallow: /api/
 
+# Allow AI Search Discovery & User-Triggered Retrieval (while keeping training/scraper bots blocked below)
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /locker
+Disallow: /demo
+Disallow: /admin
+Disallow: /api/
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /locker
+Disallow: /demo
+Disallow: /admin
+Disallow: /api/
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /locker
+Disallow: /demo
+Disallow: /admin
+Disallow: /api/
+
+User-agent: Perplexity-User
+Allow: /
+Disallow: /locker
+Disallow: /demo
+Disallow: /admin
+Disallow: /api/
+
+User-agent: Claude-SearchBot
+Allow: /
+Disallow: /locker
+Disallow: /demo
+Disallow: /admin
+Disallow: /api/
+
+User-agent: Claude-User
+Allow: /
+Disallow: /locker
+Disallow: /demo
+Disallow: /admin
+Disallow: /api/
+
 # Disallow aggressive AI & SEO scrapers to protect origin bandwidth
 User-agent: GPTBot
 Disallow: /

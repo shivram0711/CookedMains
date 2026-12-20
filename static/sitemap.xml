@@ -56,4 +56,12 @@
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
   </url>
+
+  <!-- 8. Cooked Mains vs Coaching Test Series & Generic AI -->
+  <url>
+    <loc>https://cookedmains.com/vs-coaching-test-series</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
 </urlset>
