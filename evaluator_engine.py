@@ -2719,45 +2719,49 @@ def build_evaluation_prompt(
     if max_marks >= 15:
         eng_prompt_visual_annotations_example = f'''    {{{{
       "page": 1,
-      "marker_type": "tick",
+      "marker_type": "brace",
+      "box_2d": [210, 140, 360, 860],
       "target_snippet": "[Extract 2-7 words from candidate's opening line]",
-      "approx_x_percent": 32,
+      "approx_x_percent": 50,
       "approx_y_percent": 28,
-      "start_y_percent": 24,
-      "end_y_percent": 40,
+      "start_y_percent": 21,
+      "end_y_percent": 36,
       "tag": "Intro: Conceptual Definition",
       "type": "tick",
       "marks_awarded": "+{d1_aw:.1f} / {d1_m:.1f}",
-      "margin_remark": "✓ Direct conceptual framing establishing core thesis.\\n✎ [1 discipline-specific elevation].",
+      "margin_remark": "Good opening baseline. Add 1 committee or official index to sharpen the premise.",
       "remark": "✓ **Direct Premise**: Opened directly with *\"[Verbatim opening quote]\"*, framing core thesis.\\n✎ **Opening Upgrade**: [Discipline-specific elevation]."
     }}}},
     {{{{
       "page": 1,
-      "marker_type": "circle",
-      "target_snippet": "[Extract 2-5 words of candidate's flawed/vague claim on Page 1]",
-      "approx_x_percent": 36,
-      "approx_y_percent": 68,
-      "start_y_percent": 50,
-      "end_y_percent": 86,
-      "tag": "✗ Factual Inaccuracy / Critical Gap",
+      "marker_type": "oval",
+      "box_2d": [540, 320, 585, 510],
+      "target_snippet": "[Exact 1-4 wrong/vague words circled on Page 1]",
+      "approx_x_percent": 41,
+      "approx_y_percent": 56,
+      "start_y_percent": 54,
+      "end_y_percent": 59,
+      "tag": "Factual Error",
       "type": "cross",
       "marks_awarded": "+{d2_aw:.1f} / {d2_m:.1f}",
-      "margin_remark": "✗ Factual Inaccuracy: [State exact mistake and provide correct data/fact/thinker].",
+      "margin_remark": "Incorrect. [State exact mistake and supply the accurate fact/citation/mechanism].",
       "remark": "✗ **Factual Inaccuracy**: Candidate claimed *\"[Flawed snippet]\"* — [Explain why inaccurate and give standard benchmark]."
     }}}},
     {{{{
       "page": 2,
       "marker_type": "tick",
-      "target_snippet": "[Extract 2-6 words of strong argument on Page 2]",
-      "approx_x_percent": 34,
-      "approx_y_percent": 45,
-      "start_y_percent": 10,
-      "end_y_percent": 86,
-      "tag": "Body: [Candidate's Actual Heading on Page 2]",
+      "standalone_tick": true,
+      "box_2d": [280, 680, 325, 750],
+      "target_snippet": "[2-5 words of a valid point on Page 2]",
+      "approx_x_percent": 71,
+      "approx_y_percent": 30,
+      "start_y_percent": 28,
+      "end_y_percent": 33,
+      "tag": "Valid Point",
       "type": "tick",
       "marks_awarded": "+{d3_aw:.1f} / {d3_m:.1f}",
-      "margin_remark": "✓ Substantive dimension with relevant examples.\\n✎ Support with official data.",
-      "remark": "✓ **Analytical Dimension**: Examined *\"[Page 2 argument quote]\"*.\\n✎ **Elevation**: [Concrete upgrade]."
+      "margin_remark": "",
+      "remark": "✓ **Valid Point**: [Brief praise of point]."
     }}}},
     {{{{
       "page": 3,
@@ -3626,33 +3630,24 @@ CRITICAL MANDATES (NON-NEGOTIABLE):
         - If the question did not demand a Way Forward and the candidate did not write it, DO NOT expect it, DO NOT flag it as missing, and DO NOT award marks to a phantom section.
         - Only if the question explicitly demanded mitigation/solutions and the candidate omitted it: flag it in `body_audit.critical_gaps` and deductions, but do NOT fabricate a margin card or award unearned marks!
 
-21. REAL UPSC EXAMINER PER-PAGE MARGIN EVALUATION & STRICT SUBJECT ISOLATION (NON-NEGOTIABLE):
-    - Think and grade like a senior UPSC Mains Evaluator reading each physical page of the candidate's answer booklet:
-      * A. COMPLETE 2-CARD PER-PAGE COVERAGE FOR MULTI-PAGE COPIES:
-        - For a multi-page answer copy (2 or 3 pages), you MUST output **2 `visual_annotations` for EVERY page** (or 3 on the final page if multiple sub-headings exist) so neither the upper half nor the lower half of any page is left un-annotated:
-          - **Page 1**: Annotation 1 = `"Intro"` (lines 1-4 below printed header, `start_y_percent: 24..30, end_y_percent: 38..44`); Annotation 2 = `"Body: [Exact First Sub-Part / Diagram Heading]"` (lower half of Page 1, `start_y_percent: 42..46, end_y_percent: 88..90`).
-          - **Page 2 (Intermediate Page)**: Intermediate pages almost always contain TWO distinct sub-headings or sections (e.g. Top: `[Market Failure]` flowchart or `[Challenges faced]`; Bottom: `[Correcting Contract Failures]` or `[Steps needed to be taken]`).
-            You MUST output 2 distinct annotations matching those 2 physical regions:
-            * Annotation 1 = `"Body: [Upper Heading / Flowchart]"` (`start_y_percent: 10..14, end_y_percent: ~48..66`). Evaluate ONLY the handwritten points inside that top region (e.g. price crash from surplus production, quality disputes, buyer termination, perishable transport wastage). NEVER evaluate lower-half points (like storage remedies, irrigation, or AGMARK) in this card!
-            * Annotation 2 = `"Body: [Lower Heading]"` (`start_y_percent: ~50..68, end_y_percent: ~88..90`). Evaluate ONLY the handwritten points inside that lower region (e.g. storage, irrigation, market monitoring [MSP], AGMARK standards).
-            * NEVER combine them into one compound tag like `"Challenges Faced & Steps Needed"` or `"Market Failures & Corrections"`.
-            * ZERO DUPLICATE TITLES: Annotation 1 and Annotation 2 on the same page MUST NEVER share the same tag or bullet title (e.g., NEVER repeat `"Comprehensive Corrective Measures"` across both cards!).
-            * ZERO TOPIC INVERSION OR MISATTRIBUTION ACROSS SECTIONS:
-              - If the candidate begins an intermediate page continuing an earlier sub-heading (e.g. Upper half continues Currency Exchange Rate vs PPP comparison, while Lower half introduces Trade Deficit & Oil Shocks):
-                * Annotation 1 MUST be tagged with the UPPER theme (e.g. "Body: Exchange Rate Dynamics & PPP") and its quoted points MUST strictly cite lines from that upper half!
-                * Annotation 2 MUST be tagged with the LOWER theme (e.g. "Body: Trade Deficit & Oil Import Shocks") and its quoted points MUST strictly cite lines from that lower half!
-                * NEVER SWAP THEM: NEVER assign an upper-half point (e.g. Currency ER of Rs 70/USD vs 45 USD basket) to the lower tag ("Oil Dynamics"), and NEVER assign a lower-half point (e.g. OPEC oil price shocks or US quantitative easing) to the upper tag!
-                * The quote and remark in every card MUST 100% semantically and spatially match that card's tag!
-          - **Final Page (Page 2 of 2 or Page 3 of 3)**:
-            * CRITICAL LAW: STATUTORY ACTS, POLICIES, SCHEMES, AND WAY FORWARD ARE ALWAYS BODY SECTIONS, NEVER CONCLUSION!
-              Any legislative act (e.g. `Model Contract Farming Act 2018`, `Disaster Management Act 2005`), policy, scheme, or sub-heading with bullet points is ALWAYS part of the `Body` section (`Body: Model Contract Farming Act 2018` or `Body: Way Forward`), NEVER `Conclusion`!
-              `Conclusion` is STRICTLY AND EXCLUSIVELY the final 3-to-5-line closing prose paragraph starting with phrases like *"It can be seen that..."*, *"Thus..."*, *"Hence..."*, *"To conclude..."*.
-              `Conclusion` start_y_percent MUST be >= 68%–72%! NEVER wrap a statutory act, bullet points, or sub-heading inside the Conclusion card or curly brace!
-            * If the candidate wrote a top section (`~6%–26%`) AND a statutory/reforms section like `[Model Contract Farming Act 2018]` (`~26%–68%`) followed by a closing paragraph (`~70%–84%`), output **3 `visual_annotations`**:
-              1. `"Body: [Top Sub-Part]"` (`start_y_percent: 10, end_y_percent: 25`).
-              2. `"Body: Model Contract Farming Act 2018"` (`start_y_percent: 26, end_y_percent: 68`) — evaluate ONLY the statutory points (FDI, land protection, insurance, supply chain integration).
-              3. `"Conclusion"` (`start_y_percent: 70, end_y_percent: 84`) — evaluate ONLY the final closing prose paragraph.
-            * If the candidate wrote 1 Body section (e.g. `Pros`, `Fear Management`, `Plastic Impacts`, `Strategies`, or `Model Act`) + `Conclusion`, output Annotation 1 = `"Body: [Exact Final Section Heading Written by Student]"` (`start_y_percent: 7, end_y_percent: 68`) and Annotation 2 = `"Conclusion"` (`start_y_percent: 70, end_y_percent: 86`). Never label Annotation 1 "Way Forward" unless the student explicitly wrote that heading!
+21. REAL UPSC EXAMINER PER-PAGE MARGIN EVALUATION & PRECISE BOUNDING-BOX ANCHORING (NON-NEGOTIABLE):
+    - Think and grade like a senior UPSC Mains Evaluator checking each physical page with a real red pen:
+      * A. VARIABLE, CONTENT-DRIVEN ANNOTATIONS WITH EXACT `box_2d` BOUNDING BOXES (NEVER FIXED TO 2 PER PAGE):
+        - Output **2 to 6 `visual_annotations` per page** based on what is actually written on that page (do NOT force exactly 2 cards if the page has 3–5 distinct points, diagrams, or factual errors):
+          * Always include `"box_2d": [ymin, xmin, ymax, xmax]` using 0–1000 normalized image coordinates tightly wrapping the **exact handwritten word, phrase, diagram, or paragraph** you are commenting on!
+          * **NEVER** place `box_2d` on the printed `"U.P.S.C."` header (`ymin < 140` on Page 1 or `ymin < 70` on Page 2+) or outside the written answer area.
+          * Choose `marker_type` intentionally:
+            - `"oval"` (with `"type": "cross"`): Wrap **only the exact 1–4 wrong/flawed words** (e.g., wrong river/state, wrong leader, wrong mechanism, non-existent study) and explain the exact correction in `margin_remark`.
+            - `"brace"` (with `"type": "tick"` or `"suggestion"`): Wrap a 2–5 line paragraph, intro, or conclusion block with a curly brace.
+            - `"underline"` (with `"type": "cross"` or `"suggestion"`): Highlight a vague/broad claim or missing link across 1 line.
+            - `"tick"` (with `"standalone_tick": true` and `margin_remark: ""`): Place a clean red checkmark on solid, accurate points without cluttering the right margin!
+          * Write `margin_remark` in **crisp, natural examiner ink** (15–35 words, zero markdown `*` or `**`, zero robotic phrases like *"Evaluated analysis on..."*).
+      * B. MANDATORY FACTUAL & CONCEPTUAL VERIFICATION ON EVERY PAGE:
+        - Explicitly verify every **factual claim, geographic/river-state pair (e.g. Cauvery = Karnataka & Tamil Nadu, not Kerala), historical leader/movement, committee/article, and scientific mechanism** written by the candidate.
+        - If a fact or mechanism is wrong, you MUST emit a `"marker_type": "oval"`, `"type": "cross"` annotation with `box_2d` tightly around the wrong word(s) and state the exact correction.
+      * C. COMPLETE MULTI-SECTION COVERAGE WITHOUT CROSS-PAGE OR CROSS-SUBJECT BLEED:
+        - Keep every `visual_annotations` item strictly on the physical page where those words were written.
+        - `Conclusion` is STRICTLY the final closing prose paragraph at the bottom of the last page (`ymin >= 680`). Never wrap statutory acts or `Way Forward` bullets inside `Conclusion`.
       * B. QUOTE THE CANDIDATE'S EXACT HANDWRITTEN KEYWORDS, DATA & FLOWCHARTS ON EACH PAGE:
         - Every margin card's `✓` bullet MUST cite ONLY the exact facts, schemes, statistics, or diagrams written by the student inside that specific bracketed margin region! Never mix a `Way Forward` point into a `Challenges` card, and never wrap `Way Forward` inside the `Conclusion` bracket!
         - Every margin card's `✗` / `✎` bullet MUST state the exact domain-specific keyword, policy, or dimension needed for that specific sub-part.
@@ -4478,38 +4473,26 @@ Generate strictly valid JSON matching this schema:
       "Subject-matched institutional reports, committee benchmarks, or statutory reports tailored specifically to this question topic (e.g., Law Commission 255th Report / Dinesh Goswami Committee for ECI; FRBM Review Committee for Fiscal Policy; NITI Aayog State Health Index for Healthcare)."
     ],
     "diagram_recommendation": {{
-      "is_recommended": true, // Set to true ONLY if a visual genuinely clarifies the question's core demands or student's answer gaps; set to false if topic is purely abstract/doctrinal and a diagram would be forced.
-      "not_recommended_reason": "Brief 1-sentence explanation of why no diagram is recommended here. Empty string '' if is_recommended is true.",
-      "diagram_type": "hub_spoke", // STRICTLY pick the best-fit type (DO NOT default everything to 'process'): "hub_spoke" (factors, dimensions, impacts, stakeholders around a central theme) | "map_schematic" (India/World geography, regions, rivers, disasters, corridors, IR) | "comparison" (dual trajectories, contrast, pros vs cons, before vs after) | "venn" (conflict/balance/intersection of 2-3 concepts e.g. Growth vs Ecology, Law vs Ethics) | "cycle" (self-reinforcing loop, trap, spiral, natural cycle) | "timeline" (chronological phases, historical/policy evolution) | "hierarchy" (multi-tier institutions, federal/judicial setup) | "matrix_2x2" (trade-offs, urgency vs impact, case-study options) | "process" (ONLY for true step-by-step causal mechanisms) | "flow"
-      "title": "Exact Question-Specific Visual Title (e.g. 'Omega Block Atmospheric Trap Mechanism' or 'Strategic Disinvestment vs. Asset Monetisation')",
-      "why_it_helps": "One short, question-specific sentence tied to the core demand explaining why this visual clarifies the analysis.",
-      "exam_sketch_tip": "One practical instruction naming what to draw and what to label by hand in 45 seconds (e.g. 'Draw 3 horizontal boxes linked by right arrows; label Box 1 High-Pressure Ridge, Box 2 Subsidence, Box 3 Ground Baking').",
-      "placement": "Page 1 • Beside your '[Specific Handwritten Sub-Heading]' bullet",
-      "demand_or_evidence": "Specific question demand or candidate gap this visual clarifies",
+      "is_recommended": false, // STRICT RELEVANCE GATE: Set false for Essays, Ethics/GS4 case studies, philosophical quotes, doctrinal/constitutional arguments, or if the candidate already drew a visual. Set true ONLY when a 20-30s pen-on-paper sketch genuinely clarifies spatial/causal/comparative structure.
+      "not_recommended_reason": "1-sentence explanation of why no diagram is needed (empty '' if is_recommended is true).",
+      "diagram_type": "hub_spoke", // Pick the exact best-fit UPSC topper sketch type: "hub_spoke" (central theme + 4-6 short spokes) | "cycle" (3-4 node feedback loop/trap) | "matrix_2x2" (2x2 trade-off/priority quadrant) | "venn" (2-3 overlapping spheres) | "comparison" (2-column contrast table) | "map_schematic" (India/World zones) | "hierarchy" (tiered setup) | "timeline" (dated phases) | "flow" (ONLY for true 3-step sequential mechanisms).
+      "title": "Concise Exam-Hall Sketch Title (max 6 words)",
+      "source_basis": "Authentic UPSC source grounding this schematic (e.g. 'FATF 3-Stage Model', 'NITI Aayog CWMI', '2nd ARC', 'NCERT XI', 'Economic Survey')",
+      "why_it_helps": "1 short sentence (<=18 words) on how this sketch earns visual value-add.",
+      "exam_sketch_tip": "20-30s pen instruction naming the exact shape and labels.",
+      "placement": "Page 1 • Beside '[Handwritten Sub-Heading]'",
+      "demand_or_evidence": "Specific demand or source this visual anchors",
       "nodes": [
+        // Keep every label ULTRA-SHORT (2-4 words max, pen-ready!) and subtext <= 6 words (optional).
         {{
           "step": 1,
-          "label": "Anticyclonic High Pressure",
-          "subtext": "Stationary mid-tropospheric ridge",
-          "badge": "Trigger"
-        }},
-        {{
-          "step": 2,
-          "label": "Adiabatic Compression",
-          "subtext": "Descending dry air warms dynamically",
-          "badge": "Transmission"
-        }},
-        {{
-          "step": 3,
-          "label": "Soil Moisture Baking",
-          "subtext": "Heat persists with zero cloud formation",
-          "badge": "Impact"
+          "label": "Short Node (2-4w)",
+          "subtext": "Brief cue",
+          "badge": "Tag"
         }}
       ],
       "comparison_columns": [
-        // Populate ONLY if diagram_type == 'comparison':
-        // {{ "header": "Strategic Disinvestment", "points": ["Transfer of ownership & management", "State equity drops below 50%"] }},
-        // {{ "header": "Asset Monetisation (NMP)", "points": ["State retains core ownership", "Leasing operational concession rights"] }}
+        // Populate ONLY if diagram_type == 'comparison' (2 headers, 2-3 crisp bullets each)
       ]
     }}
   }},
@@ -6921,12 +6904,30 @@ def normalize_evaluation_data(data: Dict[str, Any], max_marks: int = 10, questio
                         clean_t = re.sub(r'^(?:Body|मुख्य भाग|Intro|प्रस्तावना|निष्कर्ष|Conclusion):\s*', '', str(ann_item.get("tag", ""))).strip()
                         ann_item["target_snippet"] = clean_t[:35] if clean_t else "Core analytical premise"
 
-                # Coordinates: safe margins (X: 30-40% for text area, Y: vertical span center)
-                if not ann_item.get("approx_x_percent"):
-                    ann_item["approx_x_percent"] = 32
-                s_y = float(ann_item.get("start_y_percent", 20.0) or 20.0)
-                e_y = float(ann_item.get("end_y_percent", s_y + 15.0) or (s_y + 15.0))
-                ann_item["approx_y_percent"] = int(round((s_y + e_y) / 2))
+                # Coordinates: normalize native box_2d [ymin, xmin, ymax, xmax] (0-1000) when provided
+                raw_box = ann_item.get("box_2d")
+                if isinstance(raw_box, (list, tuple)) and len(raw_box) == 4:
+                    try:
+                        ymin, xmin, ymax, xmax = [int(round(float(v))) for v in raw_box]
+                        ymin = max(60, min(950, ymin))
+                        ymax = max(ymin + 12, min(970, ymax))
+                        xmin = max(40, min(940, xmin))
+                        xmax = max(xmin + 20, min(960, xmax))
+                        ann_item["box_2d"] = [ymin, xmin, ymax, xmax]
+                        ann_item["start_y_percent"] = round(ymin / 10.0, 1)
+                        ann_item["end_y_percent"] = round(ymax / 10.0, 1)
+                        ann_item["approx_x_percent"] = round(((xmin + xmax) / 2.0) / 10.0, 1)
+                        ann_item["approx_y_percent"] = round(((ymin + ymax) / 2.0) / 10.0, 1)
+                    except Exception:
+                        ann_item.pop("box_2d", None)
+
+                if not ann_item.get("box_2d"):
+                    if not ann_item.get("approx_x_percent"):
+                        ann_item["approx_x_percent"] = 32
+                    if not ann_item.get("approx_y_percent"):
+                        s_y = float(ann_item.get("start_y_percent", 20.0) or 20.0)
+                        e_y = float(ann_item.get("end_y_percent", s_y + 15.0) or (s_y + 15.0))
+                        ann_item["approx_y_percent"] = int(round((s_y + e_y) / 2))
 
                 # Step-marking stamp badge (Point 2: section step-marks badge stamped on page)
                 raw_m = str(ann_item.get("marks_awarded", "")).strip()
@@ -8455,12 +8456,30 @@ def _prevent_duplicate_credit(data: Dict[str, Any]) -> None:
                         clean_t = re.sub(r'^(?:Body|मुख्य भाग|Intro|प्रस्तावना|निष्कर्ष|Conclusion):\s*', '', str(ann_item.get("tag", ""))).strip()
                         ann_item["target_snippet"] = clean_t[:35] if clean_t else "Core analytical premise"
 
-                # Coordinates: safe margins (X: 30-40% for text area, Y: vertical span center)
-                if not ann_item.get("approx_x_percent"):
-                    ann_item["approx_x_percent"] = 32
-                s_y = float(ann_item.get("start_y_percent", 20.0) or 20.0)
-                e_y = float(ann_item.get("end_y_percent", s_y + 15.0) or (s_y + 15.0))
-                ann_item["approx_y_percent"] = int(round((s_y + e_y) / 2))
+                # Coordinates: normalize native box_2d [ymin, xmin, ymax, xmax] (0-1000) when provided
+                raw_box = ann_item.get("box_2d")
+                if isinstance(raw_box, (list, tuple)) and len(raw_box) == 4:
+                    try:
+                        ymin, xmin, ymax, xmax = [int(round(float(v))) for v in raw_box]
+                        ymin = max(60, min(950, ymin))
+                        ymax = max(ymin + 12, min(970, ymax))
+                        xmin = max(40, min(940, xmin))
+                        xmax = max(xmin + 20, min(960, xmax))
+                        ann_item["box_2d"] = [ymin, xmin, ymax, xmax]
+                        ann_item["start_y_percent"] = round(ymin / 10.0, 1)
+                        ann_item["end_y_percent"] = round(ymax / 10.0, 1)
+                        ann_item["approx_x_percent"] = round(((xmin + xmax) / 2.0) / 10.0, 1)
+                        ann_item["approx_y_percent"] = round(((ymin + ymax) / 2.0) / 10.0, 1)
+                    except Exception:
+                        ann_item.pop("box_2d", None)
+
+                if not ann_item.get("box_2d"):
+                    if not ann_item.get("approx_x_percent"):
+                        ann_item["approx_x_percent"] = 32
+                    if not ann_item.get("approx_y_percent"):
+                        s_y = float(ann_item.get("start_y_percent", 20.0) or 20.0)
+                        e_y = float(ann_item.get("end_y_percent", s_y + 15.0) or (s_y + 15.0))
+                        ann_item["approx_y_percent"] = int(round((s_y + e_y) / 2))
 
                 # Step-marking stamp badge (Point 2: section step-marks badge stamped on page)
                 raw_m = str(ann_item.get("marks_awarded", "")).strip()
@@ -12910,13 +12929,16 @@ def _normalize_diagram_recommendation(data: Dict[str, Any], final_question: str,
     # Check if candidate already drew a visual on their sheet
     already_drawn = bool(re.search(r'\[(?:flowchart|diagram|map|sketch)|flowchart\s+drawn|diagram\s+drawn|schematic\s+drawn', trans_corpus))
 
-    # Detect abstract / philosophical topics where a diagram is an unhelpful forced gimmick
+    # Detect abstract / philosophical / case-study / pure doctrinal topics where a diagram is an unhelpful forced gimmick
     is_abstract = (
         p_upper == "ESSAY" or "ESSAY" in p_upper or
+        "GS4" in p_upper or "ETHICS" in p_upper or
         any(k in q_lower for k in [
             "contemplation of our passions", "wisdom finds its source", "categorical imperative",
             "basic structure", "constitutional morality", "doctrine of severability",
-            "satya and ahimsa", "virtue ethics", "moral attitude", "philosophical quote"
+            "satya and ahimsa", "virtue ethics", "moral attitude", "philosophical quote",
+            "emotional intelligence", "ethical dilemma", "case study", "conscience",
+            "probity in governance", "code of ethics", "civil servant", "quote", "what does this mean to you"
         ])
     )
 
@@ -12929,7 +12951,7 @@ def _normalize_diagram_recommendation(data: Dict[str, Any], final_question: str,
         "compare", "distinguish", "difference between", "versus", "vs", "ndma", "disaster management"
     ])
 
-    # Determine is_recommended
+    # Determine is_recommended (Strict Gate: never force diagrams on doctrinal/ethics/abstract prompts)
     is_rec = diag_rec.get("is_recommended")
     if is_rec is None:
         if already_drawn:
@@ -12940,6 +12962,8 @@ def _normalize_diagram_recommendation(data: Dict[str, Any], final_question: str,
             is_rec = False
         else:
             is_rec = True
+    elif is_abstract and not is_visual_demand:
+        is_rec = False
 
     # If already drawn, explain that diagram is already present
     if already_drawn:
@@ -13219,11 +13243,13 @@ def _normalize_diagram_recommendation(data: Dict[str, Any], final_question: str,
         placement = placement.replace("Page 3", "Page 2").replace("पृष्ठ 3", "पृष्ठ 2")
         tip = tip.replace("Page 3", "Page 2").replace("पृष्ठ 3", "पृष्ठ 2")
 
+    source_basis = str(diag_rec.get("source_basis") or "").strip()
     normalized_diag = {
         "is_recommended": is_rec,
         "not_recommended_reason": not_rec_reason,
         "diagram_type": diag_type if is_rec else "none",
         "title": raw_title if is_rec else "",
+        "source_basis": source_basis if is_rec else "",
         "why_it_helps": why if is_rec else "",
         "exam_sketch_tip": tip if is_rec else "",
         "placement": placement if is_rec else "",

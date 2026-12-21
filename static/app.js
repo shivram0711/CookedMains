@@ -7483,8 +7483,9 @@ function renderAnnotationsOverlay() {
           return yA - yB;
         });
 
-        // Check for cross-attributed / swapped remarks across distinct thematic domains
-        if (nonConcAnns.length >= 2) {
+        // Check for cross-attributed / swapped remarks across distinct thematic domains (skip when native box_2d is present)
+        const hasNativeBoxes = nonConcAnns.some(a => Array.isArray(a.box_2d) && a.box_2d.length === 4);
+        if (!hasNativeBoxes && nonConcAnns.length >= 2) {
           const t0 = String(nonConcAnns[0].tag || "").toLowerCase();
           const t1 = String(nonConcAnns[1].tag || "").toLowerCase();
           const r0 = String(nonConcAnns[0].remark || "").toLowerCase();
@@ -14883,10 +14884,41 @@ function renderEvaluation(evalData) {
         window.renderDiagramPreview(diagPreviewContainer, diagRec, isHindi);
       }
       if (diagWhyText) {
-        diagWhyText.textContent = diagRec.why_it_helps || (isHindi ? "यह प्रश्न की मुख्य मांग को दृश्य रूप से स्पष्ट करता है।" : "Directly clarifies the core causal stages demanded by the question.");
+        const srcTag = diagRec.source_basis ? `[${diagRec.source_basis}] ` : "";
+        diagWhyText.textContent = srcTag + (diagRec.why_it_helps || (isHindi ? "यह प्रश्न की मुख्य मांग को दृश्य रूप से स्पष्ट करता है।" : "Clarifies the core structure demanded by the question."));
       }
       if (diagDrawTipText) {
-        diagDrawTipText.textContent = diagRec.exam_sketch_tip || (isHindi ? "45 सेकंड में 3 बॉक्स बनाकर तीरों से जोड़ें।" : "Draw 3 simple boxes linked by arrows in ~45 seconds.");
+        const nodeNames = (Array.isArray(diagRec.nodes) ? diagRec.nodes : [])
+          .map(n => String(n && n.label || "").trim())
+          .filter(Boolean)
+          .slice(0, 4);
+        const dt = String(diagRec.diagram_type || "flow").toLowerCase();
+        if (nodeNames.length >= 2) {
+          const joined = nodeNames.join(" / ");
+          if (dt === "hub_spoke") {
+            diagDrawTipText.textContent = isHindi
+              ? `25 सेकंड में केंद्र में मुख्य विषय लिखकर ${nodeNames.length} किरणें निकालें: ${joined}।`
+              : `Draw a central circle in ~25s with ${nodeNames.length} spokes: ${joined}.`;
+          } else if (dt === "cycle") {
+            diagDrawTipText.textContent = isHindi
+              ? `25 सेकंड में घड़ी की दिशा में ${nodeNames.length} चरण जोड़ें: ${nodeNames.join(" → ")}।`
+              : `Draw a ${nodeNames.length}-step clockwise loop in ~25s: ${nodeNames.join(" → ")}.`;
+          } else if (dt === "matrix_2x2") {
+            diagDrawTipText.textContent = isHindi
+              ? `30 सेकंड में '+' अक्ष खींचकर 4 खाने भरें: ${joined}।`
+              : `Draw '+' axes in ~30s and label quadrants: ${joined}.`;
+          } else if (dt === "venn") {
+            diagDrawTipText.textContent = isHindi
+              ? `20 सेकंड में ${nodeNames.length} प्रतिच्छेदी वृत्त बनाएं: ${joined}।`
+              : `Sketch ${nodeNames.length} overlapping circles in ~20s: ${joined}.`;
+          } else {
+            diagDrawTipText.textContent = isHindi
+              ? `25 सेकंड में तीरों से जोड़ें: ${nodeNames.join(" → ")}।`
+              : `Sketch in ~25s with arrows: ${nodeNames.join(" → ")}.`;
+          }
+        } else {
+          diagDrawTipText.textContent = diagRec.exam_sketch_tip || (isHindi ? "25 सेकंड में संक्षिप्त पेन आरेख बनाएं।" : "Sketch a concise pen-on-paper diagram in ~25s.");
+        }
       }
       if (diagPlacementText) {
         let pTxt = diagRec.placement || (isHindi ? "पृष्ठ 1 • मुख्य कारण-प्रभाव पैराग्राफ के साथ" : "Page 1 • Beside your core causal mechanism paragraph");
@@ -16784,36 +16816,66 @@ window.renderDiagramPreview = function(container, diagData, isHindi) {
   const diagType = String(diagData.diagram_type || "process").toLowerCase();
   const nodes = Array.isArray(diagData.nodes) ? diagData.nodes : [];
   const compCols = Array.isArray(diagData.comparison_columns) ? diagData.comparison_columns : [];
+  const sourceBasis = String(diagData.source_basis || "").trim();
+
+  // Word-boundary SVG text wrapper (prevents mid-word breaks like Deployme/nt)
+  const wrapWords = (text, maxCh = 18, maxLines = 2) => {
+    const words = String(text || "").trim().split(/\s+/).filter(Boolean);
+    if (!words.length) return [""];
+    const lines = [];
+    let cur = "";
+    for (const w of words) {
+      if (!cur) {
+        cur = w;
+      } else if ((cur + " " + w).length <= maxCh) {
+        cur += " " + w;
+      } else {
+        lines.push(cur);
+        cur = w;
+        if (lines.length >= maxLines - 1) break;
+      }
+    }
+    if (cur && lines.length < maxLines) lines.push(cur);
+    if (lines.length === maxLines && words.join(" ").length > lines.join(" ").length) {
+      lines[maxLines - 1] = lines[maxLines - 1].slice(0, Math.max(3, maxCh - 1)) + "…";
+    }
+    return lines;
+  };
+
+  const svgTspans = (lines, x, yStart, dy = 14) =>
+    lines.map((ln, i) => `<tspan x="${x}" y="${yStart + i * dy}">${escapeHtml(ln)}</tspan>`).join("");
+
+  const headerBar = (labelText, timeText, colorCls = "text-amber-700 dark:text-amber-400") => `
+    <div class="flex items-center justify-between gap-2 flex-wrap px-0.5 mb-2">
+      <span class="text-[10px] font-extrabold uppercase tracking-wider ${colorCls}">${escapeHtml(labelText)}</span>
+      <div class="flex items-center gap-1.5">
+        ${sourceBasis ? `<span class="text-[9.5px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25">${escapeHtml(sourceBasis)}</span>` : ""}
+        <span class="text-[9.5px] font-mono font-semibold text-slate-500 dark:text-slate-400">${escapeHtml(timeText)}</span>
+      </div>
+    </div>
+  `;
+
+  const paperWrap = (svgMarkup) => `
+    <div class="rounded-2xl bg-[#FFFDF7] dark:bg-slate-950/90 border border-amber-200/80 dark:border-slate-800 p-2.5 sm:p-3 shadow-2xs overflow-hidden">
+      ${svgMarkup}
+    </div>
+  `;
 
   let html = "";
 
-  // 1. COMPARISON LAYOUT (Two side-by-side comparative column cards)
+  // 1. COMPARISON T-CHART
   if (diagType === "comparison" && compCols.length >= 2) {
     html = `
-      <div class="space-y-2.5">
-        <div class="flex items-center justify-between px-0.5">
-          <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-700 dark:text-amber-400 flex items-center gap-1">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5"/></svg>
-            ${isHindi ? "तुलनात्मक विश्लेषण प्रारूप (2-स्तंभ तालिका)" : "Comparative Dimension Matrix (2-Column Exam Blueprint)"}
-          </span>
-          <span class="text-[9.5px] font-semibold text-slate-400 dark:text-slate-500">${isHindi ? "35 सेकंड में बनाएं" : "Draw in ~35s"}</span>
-        </div>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div>
+        ${headerBar(isHindi ? "तुलनात्मक T-चार्ट" : "Pen-Sketch Comparison T-Chart", isHindi ? "~25 सेकंड" : "~25s Sketch")}
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 rounded-2xl bg-[#FFFDF7] dark:bg-slate-950/90 border border-amber-200/80 dark:border-slate-800 p-3">
           ${compCols.slice(0, 2).map((col, cIdx) => `
-            <div class="p-3.5 rounded-xl ${cIdx === 0 ? 'bg-amber-50/60 dark:bg-amber-950/25 border-amber-200/90 dark:border-amber-500/30' : 'bg-sky-50/60 dark:bg-sky-950/25 border-sky-200/90 dark:border-sky-500/30'} border flex flex-col justify-between space-y-2.5 shadow-2xs">
-              <div class="flex items-center justify-between pb-2 border-b ${cIdx === 0 ? 'border-amber-200 dark:border-amber-500/30' : 'border-sky-200 dark:border-sky-500/30'}">
-                <span class="text-xs font-bold ${cIdx === 0 ? 'text-amber-950 dark:text-amber-200' : 'text-sky-950 dark:text-sky-200'}">${escapeHtml(col.header || (isHindi ? "आयाम " + (cIdx+1) : "Dimension " + (cIdx+1)))}</span>
-                <span class="text-[9px] font-extrabold uppercase px-2 py-0.5 rounded-full ${cIdx === 0 ? 'bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-500/30' : 'bg-sky-500/20 text-sky-800 dark:text-sky-300 border border-sky-500/30'}">
-                  ${cIdx === 0 ? (isHindi ? "स्तंभ क" : "Column A") : (isHindi ? "स्तंभ ख" : "Column B")}
-                </span>
+            <div class="p-3 rounded-xl ${cIdx === 0 ? 'bg-amber-50/70 dark:bg-amber-950/20 border-amber-300/70 dark:border-amber-500/30' : 'bg-sky-50/70 dark:bg-sky-950/20 border-sky-300/70 dark:border-sky-500/30'} border space-y-2">
+              <div class="pb-1.5 border-b ${cIdx === 0 ? 'border-amber-300/60 dark:border-amber-500/30' : 'border-sky-300/60 dark:border-sky-500/30'} font-bold text-xs text-slate-900 dark:text-slate-100">
+                ${escapeHtml(col.header || ("Column " + (cIdx + 1)))}
               </div>
-              <ul class="space-y-2 text-[11px] leading-relaxed text-slate-700 dark:text-slate-300">
-                ${(col.points || []).map(pt => `
-                  <li class="flex items-start gap-2">
-                    <span class="${cIdx === 0 ? 'text-amber-600 dark:text-amber-400' : 'text-sky-600 dark:text-sky-400'} font-bold shrink-0 mt-0.5">▪</span>
-                    <span class="font-medium">${escapeHtml(pt)}</span>
-                  </li>
-                `).join('')}
+              <ul class="space-y-1.5 text-[11px] leading-snug text-slate-700 dark:text-slate-300">
+                ${(col.points || []).slice(0, 4).map(pt => `<li class="flex items-start gap-1.5"><span class="font-bold shrink-0">•</span><span>${escapeHtml(pt)}</span></li>`).join('')}
               </ul>
             </div>
           `).join('')}
@@ -16821,252 +16883,168 @@ window.renderDiagramPreview = function(container, diagData, isHindi) {
       </div>
     `;
   }
-  // 2. CYCLE LAYOUT (Connected loop with feedback indicators)
+  // 2. CLOSED-LOOP CYCLE (True SVG Circle + Clockwise Arcs)
   else if (diagType === "cycle" && nodes.length >= 3) {
-    html = `
-      <div class="space-y-2.5">
-        <div class="flex items-center justify-between px-0.5">
-          <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 flex items-center gap-1">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
-            ${isHindi ? "चक्रीय प्रतिपुष्टि प्रवाह" : "Closed-Loop Feedback Cycle"}
-          </span>
-          <span class="text-[9.5px] font-semibold text-slate-400 dark:text-slate-500">${nodes.length} Stages • ${isHindi ? "चक्रीय आरेख" : "Circular Flow"}</span>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-${Math.min(nodes.length, 4)} gap-2.5">
-          ${nodes.map((n, idx) => `
-            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 shadow-2xs flex flex-col justify-between relative overflow-hidden">
-              <div class="absolute -right-2 -bottom-2 text-slate-200/40 dark:text-slate-700/20 font-black text-4xl select-none pointer-events-none">${idx + 1}</div>
-              <div>
-                <div class="flex items-center justify-between gap-1 mb-1.5">
-                  <span class="text-[9px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">${escapeHtml(n.badge || ('Stage ' + (idx + 1)))}</span>
-                  <span class="text-[9px] font-bold text-slate-400 dark:text-slate-500">➔ ${(idx + 1) % nodes.length + 1}</span>
-                </div>
-                <h5 class="text-xs font-bold text-slate-900 dark:text-slate-100 leading-snug">${escapeHtml(n.label || '')}</h5>
-              </div>
-              ${n.subtext ? `<p class="text-[10.5px] text-slate-600 dark:text-slate-300 leading-snug mt-1.5 relative z-10">${escapeHtml(n.subtext)}</p>` : ''}
-            </div>
-          `).join('')}
-        </div>
-      </div>
+    const items = nodes.slice(0, 4);
+    const coords = items.length === 3
+      ? [{ x: 310, y: 42 }, { x: 485, y: 180 }, { x: 135, y: 180 }]
+      : [{ x: 310, y: 38 }, { x: 500, y: 120 }, { x: 310, y: 202 }, { x: 120, y: 120 }];
+    const svg = `
+      <svg viewBox="0 0 620 245" class="w-full h-auto text-slate-800 dark:text-slate-100" role="img" aria-label="Cycle diagram">
+        <defs>
+          <marker id="cmCycleArrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+            <path d="M0,1 L7,4 L0,7 z" fill="#10b981"/>
+          </marker>
+        </defs>
+        <ellipse cx="310" cy="120" rx="175" ry="78" fill="none" stroke="#10b981" stroke-width="2" stroke-dasharray="5 4" opacity="0.55"/>
+        <text x="310" y="124" text-anchor="middle" class="fill-emerald-700 dark:fill-emerald-400" font-size="11" font-weight="800">${escapeHtml(isHindi ? "सतत चक्र" : "FEEDBACK LOOP")}</text>
+        ${items.map((n, i) => {
+          const c = coords[i];
+          const next = coords[(i + 1) % items.length];
+          const mx = (c.x + next.x) / 2;
+          const my = (c.y + next.y) / 2;
+          const lines = wrapWords(n.label, 18, 2);
+          return `
+            <line x1="${c.x}" y1="${c.y}" x2="${mx + (next.x - c.x) * 0.12}" y2="${my + (next.y - c.y) * 0.12}" stroke="#10b981" stroke-width="2" marker-end="url(#cmCycleArrow)" opacity="0.8"/>
+            <rect x="${c.x - 86}" y="${c.y - 24}" width="172" height="48" rx="10" class="fill-white dark:fill-slate-900 stroke-emerald-600/70 dark:stroke-emerald-400/60" stroke-width="1.75"/>
+            <text text-anchor="middle" font-size="11.5" font-weight="700" fill="currentColor">${svgTspans(lines, c.x, lines.length > 1 ? c.y - 3 : c.y + 4, 14)}</text>
+          `;
+        }).join("")}
+      </svg>
     `;
+    html = `<div>${headerBar(isHindi ? "चक्रीय आरेख" : "Exam-Hall Cycle Sketch", isHindi ? "~25 सेकंड" : "~25s Sketch", "text-emerald-700 dark:text-emerald-400")}${paperWrap(svg)}</div>`;
   }
-  // 3. TIMELINE LAYOUT (Chronological milestone progression)
-  else if (diagType === "timeline" && nodes.length >= 2) {
-    html = `
-      <div class="space-y-2.5">
-        <div class="flex items-center justify-between px-0.5">
-          <span class="text-[10px] font-extrabold uppercase tracking-wider text-sky-700 dark:text-sky-400 flex items-center gap-1">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-            ${isHindi ? "कालानुक्रमिक विकास क्रम" : "Chronological Evolution Timeline"}
-          </span>
-          <span class="text-[9.5px] font-semibold text-slate-400 dark:text-slate-500">${nodes.length} Milestones</span>
-        </div>
-        <div class="relative pl-6 sm:pl-0 sm:grid sm:grid-cols-${Math.min(nodes.length, 4)} sm:gap-2.5 space-y-3 sm:space-y-0">
-          <div class="sm:hidden absolute left-2.5 top-2 bottom-2 w-0.5 bg-sky-200 dark:bg-sky-800"></div>
-          ${nodes.map((n, idx) => `
-            <div class="relative p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 shadow-2xs flex flex-col justify-between">
-              <div class="sm:hidden absolute -left-5 top-3.5 w-3 h-3 rounded-full bg-sky-500 border-2 border-white dark:border-slate-900"></div>
-              <div>
-                <div class="flex items-center justify-between gap-1 mb-1.5">
-                  <span class="text-[9px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30">${escapeHtml(n.badge || ('Phase ' + (idx + 1)))}</span>
-                  <span class="text-[9px] font-bold text-slate-400 dark:text-slate-500">M${idx + 1}</span>
-                </div>
-                <h5 class="text-xs font-bold text-slate-900 dark:text-slate-100 leading-snug">${escapeHtml(n.label || '')}</h5>
-              </div>
-              ${n.subtext ? `<p class="text-[10.5px] text-slate-600 dark:text-slate-300 leading-snug mt-1.5">${escapeHtml(n.subtext)}</p>` : ''}
-            </div>
-          `).join('')}
-        </div>
-      </div>
-    `;
-  }
-  // 4. HIERARCHY / SYSTEM TIER LAYOUT
-  else if (diagType === "hierarchy" && nodes.length >= 2) {
-    html = `
-      <div class="space-y-2.5">
-        <div class="flex items-center justify-between px-0.5">
-          <span class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-700 dark:text-indigo-400 flex items-center gap-1">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z"/></svg>
-            ${isHindi ? "स्तरीकृत संस्थागत / संरचनात्मक ढाँचा" : "Tiered Governance / Institutional Hierarchy"}
-          </span>
-          <span class="text-[9.5px] font-semibold text-slate-400 dark:text-slate-500">${nodes.length} Tiers</span>
-        </div>
-        <div class="space-y-2">
-          ${nodes.map((n, idx) => `
-            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 shadow-2xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5">
-              <div class="flex items-center gap-2">
-                <span class="text-[9px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30 shrink-0">Tier ${idx + 1}</span>
-                <h5 class="text-xs font-bold text-slate-900 dark:text-slate-100">${escapeHtml(n.label || '')}</h5>
-              </div>
-              ${n.subtext ? `<p class="text-[10.5px] text-slate-600 dark:text-slate-300 sm:text-right font-medium">${escapeHtml(n.subtext)}</p>` : ''}
-            </div>
-            ${idx < nodes.length - 1 ? `
-              <div class="flex justify-center text-indigo-400 dark:text-indigo-500 my-0.5">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 13.5L12 21m0 0l-7.5-7.5M12 21V3"/></svg>
-              </div>
-            ` : ''}
-          `).join('')}
-        </div>
-      </div>
-    `;
-  }
-  // 4b. HUB-AND-SPOKE / RADIAL DIAGRAM (Multi-dimensional factors around a central theme)
+  // 3. HUB-AND-SPOKE (True Central Circle + Radiating Spokes)
   else if (diagType === "hub_spoke" && nodes.length >= 2) {
+    const items = nodes.slice(0, 6);
     const centerTitle = String(diagData.title || (isHindi ? "मुख्य विषय" : "Core Theme")).replace(/^[^:]+:\s*/, "");
-    html = `
-      <div class="space-y-2.5">
-        <div class="flex items-center justify-between px-0.5">
-          <span class="text-[10px] font-extrabold uppercase tracking-wider text-purple-700 dark:text-purple-400 flex items-center gap-1">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path stroke-linecap="round" d="M12 3v6m0 6v6M3 12h6m6 0h6"/></svg>
-            ${isHindi ? "केंद्र-किरण बहु-आयामी आरेख (Hub & Spoke)" : "Hub-and-Spoke Multi-Dimensional Web"}
-          </span>
-          <span class="text-[9.5px] font-semibold text-slate-400 dark:text-slate-500">${nodes.length} Spokes • ${isHindi ? "35 सेकंड" : "35s Sketch"}</span>
-        </div>
-        <div class="p-3 rounded-xl bg-purple-50/50 dark:bg-purple-950/20 border border-purple-200/80 dark:border-purple-500/30 space-y-2.5">
-          <div class="mx-auto w-fit max-w-full px-4 py-1.5 rounded-full bg-purple-600 text-white text-xs font-bold shadow-xs text-center">
-            ${escapeHtml(centerTitle)}
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            ${nodes.map((n, idx) => `
-              <div class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-purple-200/70 dark:border-purple-500/25 flex items-start gap-2 shadow-2xs">
-                <span class="w-5 h-5 rounded-full bg-purple-500/15 text-purple-700 dark:text-purple-300 text-[10px] font-extrabold flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
-                <div class="min-w-0">
-                  <div class="text-xs font-bold text-slate-900 dark:text-slate-100 leading-snug">${escapeHtml(n.label || '')}</div>
-                  ${n.subtext ? `<p class="text-[10.5px] text-slate-600 dark:text-slate-400 leading-snug mt-0.5">${escapeHtml(n.subtext)}</p>` : ''}
-                </div>
-              </div>
-            `).join('')}
-          </div>
-        </div>
-      </div>
-    `;
-  }
-  // 4c. MAP SCHEMATIC (Spatial / Geographic / IR Zones)
-  else if (diagType === "map_schematic" && nodes.length >= 2) {
-    html = `
-      <div class="space-y-2.5">
-        <div class="flex items-center justify-between px-0.5">
-          <span class="text-[10px] font-extrabold uppercase tracking-wider text-teal-700 dark:text-teal-400 flex items-center gap-1">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z"/></svg>
-            ${isHindi ? "भौगोलिक / स्थानिक मानचित्र आरेख" : "Spatial / Geographic Map Blueprint"}
-          </span>
-          <span class="text-[9.5px] font-semibold text-slate-400 dark:text-slate-500">${nodes.length} ${isHindi ? "चिह्नित क्षेत्र" : "Marked Zones"} • ~30s</span>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          ${nodes.map((n, idx) => `
-            <div class="p-3 rounded-xl bg-teal-50/50 dark:bg-teal-950/20 border border-teal-200/80 dark:border-teal-500/30 flex items-start gap-2.5">
-              <span class="px-2 py-0.5 rounded-md bg-teal-600 text-white text-[10px] font-mono font-bold shrink-0">Z${idx + 1}</span>
-              <div class="min-w-0">
-                <div class="text-xs font-bold text-slate-900 dark:text-slate-100 leading-snug">${escapeHtml(n.label || '')}</div>
-                ${n.subtext ? `<p class="text-[10.5px] text-slate-600 dark:text-slate-400 leading-snug mt-0.5">${escapeHtml(n.subtext)}</p>` : ''}
-              </div>
-            </div>
-          `).join('')}
-        </div>
-      </div>
-    `;
-  }
-  // 4d. VENN / INTERSECTION DIAGRAM (Conflict, balance, or synthesis of concepts)
-  else if (diagType === "venn" && nodes.length >= 2) {
-    const circles = nodes.slice(0, 3);
-    html = `
-      <div class="space-y-2.5">
-        <div class="flex items-center justify-between px-0.5">
-          <span class="text-[10px] font-extrabold uppercase tracking-wider text-rose-700 dark:text-rose-400 flex items-center gap-1">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="9.5" cy="12" r="5.5"/><circle cx="14.5" cy="12" r="5.5"/></svg>
-            ${isHindi ? "वेन / अंतर्संबंध एवं संतुलन आरेख" : "Venn Intersection & Balance Diagram"}
-          </span>
-          <span class="text-[9.5px] font-semibold text-slate-400 dark:text-slate-500">${circles.length} ${isHindi ? "वृत्त" : "Overlapping Spheres"}</span>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-${circles.length} gap-2.5">
-          ${circles.map((n, idx) => `
-            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border-2 border-dashed ${idx === 0 ? 'border-amber-400/70' : idx === 1 ? 'border-emerald-400/70' : 'border-sky-400/70'} text-center space-y-1">
-              <span class="inline-block text-[9px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200">${escapeHtml(n.badge || ('Sphere ' + (idx + 1)))}</span>
-              <h5 class="text-xs font-bold text-slate-900 dark:text-slate-100">${escapeHtml(n.label || '')}</h5>
-              ${n.subtext ? `<p class="text-[10.5px] text-slate-600 dark:text-slate-300 leading-snug">${escapeHtml(n.subtext)}</p>` : ''}
-            </div>
-          `).join('')}
-        </div>
-      </div>
-    `;
-  }
-  // 4e. 2x2 QUADRANT MATRIX (Trade-offs, priority, case studies)
-  else if (diagType === "matrix_2x2" && nodes.length >= 2) {
-    const quads = nodes.slice(0, 4);
-    html = `
-      <div class="space-y-2.5">
-        <div class="flex items-center justify-between px-0.5">
-          <span class="text-[10px] font-extrabold uppercase tracking-wider text-blue-700 dark:text-blue-400 flex items-center gap-1">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg>
-            ${isHindi ? "2x2 प्राथमिकता एवं विश्लेषण मैट्रिक्स" : "2×2 Decision & Trade-Off Matrix"}
-          </span>
-          <span class="text-[9.5px] font-semibold text-slate-400 dark:text-slate-500">40s Grid</span>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          ${quads.map((n, idx) => `
-            <div class="p-3 rounded-xl bg-blue-50/40 dark:bg-blue-950/20 border border-blue-200/80 dark:border-blue-500/30 space-y-1">
-              <div class="flex items-center justify-between gap-1">
-                <span class="text-[9px] font-mono font-bold uppercase text-blue-700 dark:text-blue-300">${escapeHtml(n.badge || ('Q' + (idx + 1)))}</span>
-              </div>
-              <h5 class="text-xs font-bold text-slate-900 dark:text-slate-100 leading-snug">${escapeHtml(n.label || '')}</h5>
-              ${n.subtext ? `<p class="text-[10.5px] text-slate-600 dark:text-slate-300 leading-snug">${escapeHtml(n.subtext)}</p>` : ''}
-            </div>
-          `).join('')}
-        </div>
-      </div>
-    `;
-  }
-  // 5. PROCESS / FLOW LAYOUT (Default: Horizontal sequential flow cards with SVG chevrons)
-  else {
-    const displayNodes = nodes.length > 0 ? nodes : [
-      { step: 1, label: "Foundational Driver", subtext: "Initial causal trigger or mandate", badge: "Trigger" },
-      { step: 2, label: "Core Mechanism", subtext: "Structural transmission channel", badge: "Mechanism" },
-      { step: 3, label: "Measurable Impact", subtext: "Tangible outcome on target outcome", badge: "Outcome" }
+    const cLines = wrapWords(centerTitle, 16, 2);
+    const slotCoords = [
+      { x: 115, y: 46 }, { x: 505, y: 46 },
+      { x: 95, y: 132 }, { x: 525, y: 132 },
+      { x: 115, y: 218 }, { x: 505, y: 218 }
     ];
-
-    html = `
-      <div class="space-y-2.5">
-        <div class="flex items-center justify-between px-0.5">
-          <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-700 dark:text-amber-400 flex items-center gap-1">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"/></svg>
-            ${isHindi ? "कारण-प्रभाव एवं क्रियाविधि प्रवाह" : "Causal Mechanism & Process Sequence"}
-          </span>
-          <span class="text-[9.5px] font-semibold text-slate-400 dark:text-slate-500">${displayNodes.length} Stages • ${isHindi ? "45 सेकंड आरेख" : "45s Flow"}</span>
-        </div>
-        <div class="w-full overflow-x-auto pb-1 -mx-0.5 px-0.5">
-          <div class="flex flex-col sm:flex-row items-stretch justify-between gap-2 min-w-0 w-full">
-            ${displayNodes.map((n, idx) => `
-              <div class="flex-1 min-w-0 p-2.5 sm:p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 shadow-2xs flex flex-col justify-between space-y-1.5 break-words overflow-hidden">
-                <div class="min-w-0">
-                  <div class="flex items-center justify-between gap-1 mb-1">
-                    <span class="text-[9px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 whitespace-normal break-words leading-tight">${escapeHtml(n.badge || ('Stage ' + (idx + 1)))}</span>
-                    <span class="text-[9px] font-bold text-slate-400 dark:text-slate-500 shrink-0">#${idx + 1}</span>
-                  </div>
-                  <h5 class="text-xs font-bold text-slate-900 dark:text-slate-100 leading-snug break-words">${escapeHtml(n.label || '')}</h5>
-                </div>
-                ${n.subtext ? `<p class="text-[10.5px] text-slate-600 dark:text-slate-300 leading-snug pt-0.5 break-words">${escapeHtml(n.subtext)}</p>` : ''}
-              </div>
-              ${idx < displayNodes.length - 1 ? `
-                <!-- Desktop/Tablet Right Arrow -->
-                <div class="hidden sm:flex items-center justify-center shrink-0 text-amber-500 dark:text-amber-400 px-0.5">
-                  <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"/></svg>
-                </div>
-                <!-- Mobile Down Arrow -->
-                <div class="flex sm:hidden items-center justify-center py-0.5 text-amber-500 dark:text-amber-400">
-                  <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 13.5L12 21m0 0l-7.5-7.5M12 21V3"/></svg>
-                </div>
-              ` : ''}
-            `).join('')}
-          </div>
-        </div>
-      </div>
+    const svg = `
+      <svg viewBox="0 0 620 264" class="w-full h-auto text-slate-800 dark:text-slate-100" role="img" aria-label="Hub and spoke diagram">
+        ${items.map((n, i) => {
+          const p = slotCoords[i];
+          const lines = wrapWords(n.label, 18, 2);
+          return `
+            <line x1="310" y1="132" x2="${p.x}" y2="${p.y}" stroke="#8b5cf6" stroke-width="1.8" opacity="0.75"/>
+            <rect x="${p.x - 86}" y="${p.y - 24}" width="172" height="48" rx="10" class="fill-white dark:fill-slate-900 stroke-purple-500/70 dark:stroke-purple-400/60" stroke-width="1.6"/>
+            <text text-anchor="middle" font-size="11.5" font-weight="700" fill="currentColor">${svgTspans(lines, p.x, lines.length > 1 ? p.y - 3 : p.y + 4, 14)}</text>
+          `;
+        }).join("")}
+        <circle cx="310" cy="132" r="54" class="fill-purple-600 stroke-purple-300 dark:stroke-purple-400" stroke-width="2.5"/>
+        <text text-anchor="middle" font-size="11.5" font-weight="800" fill="#ffffff">${svgTspans(cLines, 310, cLines.length > 1 ? 128 : 136, 14)}</text>
+      </svg>
     `;
+    html = `<div>${headerBar(isHindi ? "केंद्र-किरण (Hub & Spoke) आरेख" : "Hub-and-Spoke Pen Sketch", isHindi ? "~25 सेकंड" : "~25s Sketch", "text-purple-700 dark:text-purple-400")}${paperWrap(svg)}</div>`;
+  }
+  // 4. VENN INTERSECTION (True Overlapping SVG Circles)
+  else if (diagType === "venn" && nodes.length >= 2) {
+    const items = nodes.slice(0, 3);
+    const pos = items.length === 2
+      ? [{ x: 245, y: 120, r: 84, s: "#f59e0b" }, { x: 375, y: 120, r: 84, s: "#10b981" }]
+      : [{ x: 310, y: 86, r: 74, s: "#f59e0b" }, { x: 245, y: 164, r: 74, s: "#10b981" }, { x: 375, y: 164, r: 74, s: "#0ea5e9" }];
+    const svg = `
+      <svg viewBox="0 0 620 250" class="w-full h-auto text-slate-800 dark:text-slate-100" role="img" aria-label="Venn diagram">
+        ${items.map((n, i) => {
+          const c = pos[i];
+          const lines = wrapWords(n.label, 15, 2);
+          const ty = items.length === 3 && i === 0 ? c.y - 14 : (items.length === 3 ? c.y + 12 : c.y);
+          return `
+            <circle cx="${c.x}" cy="${c.y}" r="${c.r}" fill="${c.s}" fill-opacity="0.12" stroke="${c.s}" stroke-width="2.2"/>
+            <text text-anchor="middle" font-size="11.5" font-weight="800" fill="currentColor">${svgTspans(lines, c.x, lines.length > 1 ? ty - 5 : ty + 4, 14)}</text>
+          `;
+        }).join("")}
+      </svg>
+    `;
+    html = `<div>${headerBar(isHindi ? "वेन प्रतिच्छेदन आरेख" : "Venn Balance Sketch", isHindi ? "~20 सेकंड" : "~20s Sketch", "text-rose-700 dark:text-rose-400")}${paperWrap(svg)}</div>`;
+  }
+  // 5. 2x2 QUADRANT MATRIX (True Cross-Axes Quadrant)
+  else if (diagType === "matrix_2x2" && nodes.length >= 2) {
+    const items = nodes.slice(0, 4);
+    const quads = [
+      { x: 165, y: 66 }, { x: 455, y: 66 },
+      { x: 165, y: 174 }, { x: 455, y: 174 }
+    ];
+    const svg = `
+      <svg viewBox="0 0 620 240" class="w-full h-auto text-slate-800 dark:text-slate-100" role="img" aria-label="2x2 matrix">
+        <line x1="310" y1="14" x2="310" y2="226" stroke="#3b82f6" stroke-width="2"/>
+        <line x1="28" y1="120" x2="592" y2="120" stroke="#3b82f6" stroke-width="2"/>
+        ${items.map((n, i) => {
+          const q = quads[i];
+          const lines = wrapWords(n.label, 22, 2);
+          return `
+            <rect x="${q.x - 115}" y="${q.y - 34}" width="230" height="68" rx="10" class="fill-blue-50/70 dark:fill-blue-950/30 stroke-blue-400/50" stroke-width="1.4"/>
+            <text text-anchor="middle" font-size="11.5" font-weight="700" fill="currentColor">${svgTspans(lines, q.x, lines.length > 1 ? q.y - 4 : q.y + 4, 15)}</text>
+          `;
+        }).join("")}
+      </svg>
+    `;
+    html = `<div>${headerBar(isHindi ? "2×2 चतुर्थांश मैट्रिक्स" : "2×2 Quadrant Sketch", isHindi ? "~25 सेकंड" : "~25s Sketch", "text-blue-700 dark:text-blue-400")}${paperWrap(svg)}</div>`;
+  }
+  // 6. TIMELINE (True Horizontal Milestone Line)
+  else if (diagType === "timeline" && nodes.length >= 2) {
+    const items = nodes.slice(0, 4);
+    const stepX = 520 / Math.max(1, items.length - 1);
+    const svg = `
+      <svg viewBox="0 0 620 170" class="w-full h-auto text-slate-800 dark:text-slate-100" role="img" aria-label="Timeline">
+        <line x1="50" y1="85" x2="570" y2="85" stroke="#0ea5e9" stroke-width="2.5"/>
+        ${items.map((n, i) => {
+          const cx = items.length === 1 ? 310 : 50 + i * stepX;
+          const top = i % 2 === 0;
+          const lines = wrapWords(n.label, 16, 2);
+          return `
+            <circle cx="${cx}" cy="85" r="7" fill="#0ea5e9" stroke="#ffffff" stroke-width="2"/>
+            <text x="${cx}" y="${top ? 42 : 122}" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor">${svgTspans(lines, cx, top ? 36 : 118, 13)}</text>
+          `;
+        }).join("")}
+      </svg>
+    `;
+    html = `<div>${headerBar(isHindi ? "कालानुक्रम रेखा" : "Timeline Sketch", isHindi ? "~20 सेकंड" : "~20s Sketch", "text-sky-700 dark:text-sky-400")}${paperWrap(svg)}</div>`;
+  }
+  // 7. HIERARCHY / MAP / SEQUENTIAL FLOW (Clean SVG Boxes — zero mid-word break)
+  else {
+    const items = (nodes.length > 0 ? nodes : [
+      { label: "Core Driver" }, { label: "Mechanism" }, { label: "Outcome" }
+    ]).slice(0, 4);
+    const nCount = items.length;
+    const boxW = nCount <= 3 ? 168 : 132;
+    const gap = nCount <= 3 ? 34 : 18;
+    const totalW = nCount * boxW + (nCount - 1) * gap;
+    const startX = (620 - totalW) / 2;
+    const svg = `
+      <svg viewBox="0 0 620 120" class="w-full h-auto text-slate-800 dark:text-slate-100" role="img" aria-label="Flow diagram">
+        <defs>
+          <marker id="cmFlowArrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+            <path d="M0,1 L7,4 L0,7 z" fill="#f59e0b"/>
+          </marker>
+        </defs>
+        ${items.map((n, i) => {
+          const x = startX + i * (boxW + gap);
+          const cx = x + boxW / 2;
+          const lines = wrapWords(n.label, nCount <= 3 ? 18 : 14, 2);
+          const arrow = i < nCount - 1
+            ? `<line x1="${x + boxW + 4}" y1="60" x2="${x + boxW + gap - 6}" y2="60" stroke="#f59e0b" stroke-width="2.2" marker-end="url(#cmFlowArrow)"/>`
+            : "";
+          return `
+            <rect x="${x}" y="24" width="${boxW}" height="72" rx="12" class="fill-white dark:fill-slate-900 stroke-amber-500/75 dark:stroke-amber-400/60" stroke-width="1.8"/>
+            <text text-anchor="middle" font-size="11.5" font-weight="700" fill="currentColor">${svgTspans(lines, cx, lines.length > 1 ? 54 : 64, 15)}</text>
+            ${arrow}
+          `;
+        }).join("")}
+      </svg>
+    `;
+    const labelMap = {
+      hierarchy: isHindi ? "स्तरीकृत ढाँचा आरेख" : "Tiered Hierarchy Sketch",
+      map_schematic: isHindi ? "स्थानिक / मानचित्र आरेख" : "Spatial Zone Sketch"
+    };
+    html = `<div>${headerBar(labelMap[diagType] || (isHindi ? "संक्षिप्त प्रवाह आरेख" : "Exam-Hall Pen Flow Sketch"), isHindi ? "~20 सेकंड" : "~20s Sketch")}${paperWrap(svg)}</div>`;
   }
 
   container.innerHTML = html;
-  if (window.lucide) {
-    try { window.lucide.createIcons({ root: container }); } catch (e) {}
-  }
 };
 
 window.computeDiagramRelevanceProfile = function(evalData) {
@@ -22791,16 +22769,19 @@ window.renderOnPageRedPenEvaluation = function(evalObj, currentPg, totalPages, s
   const dedupedBodyAnns = [];
   const seenNormTags = new Set();
   bodyAnns.forEach(ann => {
-    const norm = String(ann.tag || "").toLowerCase()
+    const hasBox = Array.isArray(ann.box_2d) && ann.box_2d.length === 4;
+    const normTag = String(ann.tag || "").toLowerCase()
       .replace(/^body:\s*/i, "")
       .replace(/^intro:\s*/i, "")
       .replace(/^[✓✔✎✗×✘★⭐•\-\s]+/, "")
       .replace(/\s*(analyzed|evaluated|assessment|point|section|audit|examined)\s*$/i, "")
       .replace(/[^a-z0-9]/g, "");
-    
+    const normSnip = String(ann.target_snippet || "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 24);
+    const norm = hasBox && normSnip ? `${normTag}::${normSnip}` : normTag;
+
     let isDup = false;
     for (const prev of seenNormTags) {
-      if (norm && prev && (prev === norm || (prev.length > 8 && norm.length > 8 && (prev.includes(norm) || norm.includes(prev))))) {
+      if (norm && prev && (prev === norm || (!hasBox && prev.length > 8 && norm.length > 8 && (prev.includes(norm) || norm.includes(prev))))) {
         isDup = true;
         break;
       }
@@ -22887,9 +22868,41 @@ window.renderOnPageRedPenEvaluation = function(evalObj, currentPg, totalPages, s
 
   // 3. Precision Multi-Pass Anti-Overlap & Bounds-Fitting Layout Algorithm
   // Dedicated Examiner Right Margin spans from 70% to 100% (canvas X: 700..1000)
-  const sortedAnns = [...bodyAnns].sort((a, b) => {
-    const ya = floatVal(a.approx_y_percent, a.start_y_percent, 20);
-    const yb = floatVal(b.approx_y_percent, b.start_y_percent, 20);
+  function parseBox2d(ann) {
+    if (!Array.isArray(ann.box_2d) || ann.box_2d.length !== 4) return null;
+    const vals = ann.box_2d.map(Number);
+    if (vals.some(v => isNaN(v))) return null;
+    const ymin = Math.max(50, Math.min(950, vals[0]));
+    const xmin = Math.max(30, Math.min(940, vals[1]));
+    const ymax = Math.max(ymin + 12, Math.min(975, vals[2]));
+    const xmax = Math.max(xmin + 20, Math.min(970, vals[3]));
+    return {
+      x1: (xmin / 1000) * 700,
+      x2: (xmax / 1000) * 700,
+      y1: (ymin / 1000) * 1414,
+      y2: (ymax / 1000) * 1414,
+      cx: ((xmin + xmax) / 2000) * 700,
+      cy: ((ymin + ymax) / 2000) * 1414,
+      yPctMid: (ymin + ymax) / 20
+    };
+  }
+
+  const standaloneTicks = [];
+  const marginAnns = [];
+  bodyAnns.forEach(ann => {
+    const hasMarginText = String(ann.margin_remark || ann.remark || "").replace(/\*/g, "").trim().length > 0;
+    if (ann.standalone_tick === true || (ann.marker_type === "tick" && !hasMarginText)) {
+      standaloneTicks.push(ann);
+    } else {
+      marginAnns.push(ann);
+    }
+  });
+
+  const sortedAnns = [...marginAnns].sort((a, b) => {
+    const boxA = parseBox2d(a);
+    const boxB = parseBox2d(b);
+    const ya = boxA ? boxA.yPctMid : floatVal(a.approx_y_percent, a.start_y_percent, 20);
+    const yb = boxB ? boxB.yPctMid : floatVal(b.approx_y_percent, b.start_y_percent, 20);
     return ya - yb;
   });
 
@@ -22898,16 +22911,20 @@ window.renderOnPageRedPenEvaluation = function(evalObj, currentPg, totalPages, s
 
   // Pass 1: Render DOM note cards with bounded width and responsive compact mode
   sortedAnns.forEach((ann, idx) => {
-    const isError = ann.type === "cross" || ann.type === "warning" || String(ann.tag).includes("✗") || /inaccuracy|flaw|error|mistake|contradict|gap|missing/i.test(String(ann.margin_remark || ann.remark || ""));
+    const isError = ann.type === "cross" || ann.type === "warning" || String(ann.tag).includes("✗") || /inaccuracy|flaw|error|mistake|contradict|gap|missing|incorrect/i.test(String(ann.margin_remark || ann.remark || ""));
     const isSuggestion = ann.type === "suggestion" || String(ann.tag).includes("✎");
-    const markerType = ann.marker_type || (isError ? "circle" : (isSuggestion ? "bracket" : "tick"));
+    const markerType = ann.marker_type || (isError ? "oval" : (isSuggestion ? "brace" : "tick"));
 
-    const rawTag = ann.tag ? String(ann.tag).replace(/^Body:\s*/i, "").replace(/^Intro:\s*/i, "").trim() : (isError ? "Factual Inaccuracy" : "Core Analysis");
-    const cleanTag = rawTag.replace(/^[✓✔✎✗×]\s*/, "");
+    const rawTag = ann.tag ? String(ann.tag).replace(/^Body:\s*/i, "").replace(/^Intro:\s*/i, "").trim() : (isError ? "Factual Error" : "Core Analysis");
+    const cleanTag = rawTag.replace(/^[✓✔✎✗×]\s*/, "").replace(/\*/g, "").trim();
     const remStr = String(ann.margin_remark || ann.remark || "");
-    let cleanRem = remStr.replace(/^[✓✔✎✗×]\s*(?:\*\*[^*]+\*\*:?\s*)?/, "").replace(/\*\*/g, "").trim();
+    let cleanRem = remStr
+      .replace(/^[✓✔✎✗×]\s*(?:\*\*[^*]+\*\*:?\s*)?/, "")
+      .replace(/\*{1,2}([^*]+)\*{1,2}/g, "$1")
+      .replace(/\*/g, "")
+      .trim();
 
-    // In compact mode (3+ notes), prevent giant multi-sentence essays from forcing cards to collide
+    // In compact mode (3+ notes), keep margin notes crisp so cards never collide
     if (isCompact && cleanRem.length > 180) {
       cleanRem = cleanRem.slice(0, 175).replace(/\s+\S*$/, "").replace(/[,;:\s]+$/, "") + ".";
     }
@@ -22923,6 +22940,7 @@ window.renderOnPageRedPenEvaluation = function(evalObj, currentPg, totalPages, s
 
     const noteEl = document.createElement("div");
     noteEl.className = `onpage-redpen-note absolute ${isCompact ? 'compact-mode' : ''}`;
+    noteEl.dataset.annIdx = String(idx);
     // Positioned strictly inside the 30% margin track (70% - 100%) with 6px right gutter
     noteEl.style.left = "71.5%";
     noteEl.style.width = "27.2%";
@@ -22937,16 +22955,18 @@ window.renderOnPageRedPenEvaluation = function(evalObj, currentPg, totalPages, s
     `;
     overlay.appendChild(noteEl);
 
-    const targetY = floatVal(ann.approx_y_percent, ann.start_y_percent, 12 + idx * 24);
+    const box = parseBox2d(ann);
+    const targetY = box ? box.yPctMid : floatVal(ann.approx_y_percent, ann.start_y_percent, 12 + idx * 24);
     const targetX = floatVal(ann.approx_x_percent, null, 30);
 
     layoutItems.push({
       ann,
+      box,
       noteEl,
       markerType,
       targetY,
-      targetCanvasX: Math.max(10, Math.min(65, targetX)) * 7.0, // Maps candidate text target to 0..700 canvas
-      targetCanvasY: Math.max(6, Math.min(92, targetY)) * 14.14,
+      targetCanvasX: box ? box.cx : Math.max(10, Math.min(65, targetX)) * 7.0,
+      targetCanvasY: box ? box.cy : Math.max(10, Math.min(92, targetY)) * 14.14,
       heightPercent: 12.0, // Measured in Pass 2
       placedY: targetY
     });
@@ -23018,43 +23038,87 @@ window.renderOnPageRedPenEvaluation = function(evalObj, currentPg, totalPages, s
   `;
   svg.appendChild(defs);
 
+  // Render standalone checkmarks directly on the sheet without cluttering the margin
+  standaloneTicks.forEach(ann => {
+    const box = parseBox2d(ann);
+    const tx = box ? box.cx : Math.max(10, Math.min(65, floatVal(ann.approx_x_percent, null, 60))) * 7.0;
+    const ty = box ? box.cy : Math.max(10, Math.min(92, floatVal(ann.approx_y_percent, ann.start_y_percent, 30))) * 14.14;
+    const tick = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    tick.setAttribute("d", `M ${tx-12} ${ty+2} L ${tx-3} ${ty+11} L ${tx+15} ${ty-11}`);
+    tick.setAttribute("fill", "none");
+    tick.setAttribute("stroke", "#dc2626");
+    tick.setAttribute("stroke-width", "3.0");
+    tick.setAttribute("stroke-linecap", "round");
+    tick.setAttribute("stroke-linejoin", "round");
+    svg.appendChild(tick);
+  });
+
   layoutItems.forEach((item, idx) => {
     // Reveal and pin note card
     item.noteEl.style.top = `${item.placedY}%`;
     item.noteEl.style.visibility = "visible";
 
+    const box = item.box;
     const tx = item.targetCanvasX;
     const ty = item.targetCanvasY;
     // Arrow starts at origin in dedicated right margin (canvas X: 712, 71.2%)
     const mx = 712;
-    const my = item.placedY * 14.14 + 11;
+    const my = item.placedY * 14.14 + 14;
     const markerType = item.markerType;
 
-    // Visual Marker on Candidate Script
-    if (markerType === "circle") {
-      const rx = 50;
-      const ry = 18;
-      const rot = (idx % 2 === 0 ? -2.2 : 2.0);
+    const grp = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    grp.setAttribute("class", "redpen-svg-group");
+    grp.setAttribute("data-ann-idx", String(idx));
+
+    let endX = tx + 18;
+    let endY = ty;
+
+    // Visual Marker on Candidate Script (tightly fitted to box_2d when available)
+    if (markerType === "oval" || markerType === "circle") {
+      const rx = box ? Math.max(24, Math.min(260, (box.x2 - box.x1) / 2 + 8)) : 48;
+      const ry = box ? Math.max(14, Math.min(90, (box.y2 - box.y1) / 2 + 5)) : 18;
+      const rot = (idx % 2 === 0 ? -1.4 : 1.3);
       const circleEl = document.createElementNS("http://www.w3.org/2000/svg", "ellipse");
       circleEl.setAttribute("cx", tx);
       circleEl.setAttribute("cy", ty);
       circleEl.setAttribute("rx", rx);
       circleEl.setAttribute("ry", ry);
-      circleEl.setAttribute("fill", "none");
+      circleEl.setAttribute("fill", "rgba(220, 38, 38, 0.04)");
       circleEl.setAttribute("stroke", "#dc2626");
-      circleEl.setAttribute("stroke-width", "2.8");
+      circleEl.setAttribute("stroke-width", "2.6");
       circleEl.setAttribute("stroke-linecap", "round");
       circleEl.setAttribute("transform", `rotate(${rot} ${tx} ${ty})`);
-      svg.appendChild(circleEl);
-    } else if (markerType === "bracket") {
-      const bh = 40;
+      grp.appendChild(circleEl);
+      endX = Math.min(692, tx + rx + 2);
+      endY = ty;
+    } else if (markerType === "brace" || markerType === "bracket") {
+      const bx = box ? Math.min(685, box.x2 + 6) : Math.min(685, tx + 40);
+      const topY = box ? box.y1 : ty - 38;
+      const botY = box ? box.y2 : ty + 38;
+      const midY = (topY + botY) / 2;
       const bPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
-      bPath.setAttribute("d", `M ${tx-25} ${ty-bh} Q ${tx-35} ${ty-bh/2} ${tx-40} ${ty} Q ${tx-35} ${ty+bh/2} ${tx-25} ${ty+bh}`);
+      // Right-facing curly brace '}' hugging the paragraph
+      bPath.setAttribute("d", `M ${bx-12} ${topY} Q ${bx} ${topY} ${bx} ${(topY+midY)/2} T ${bx+10} ${midY} Q ${bx} ${(midY+botY)/2} ${bx} ${botY} Q ${bx} ${botY} ${bx-12} ${botY}`);
       bPath.setAttribute("fill", "none");
       bPath.setAttribute("stroke", "#dc2626");
       bPath.setAttribute("stroke-width", "2.6");
       bPath.setAttribute("stroke-linecap", "round");
-      svg.appendChild(bPath);
+      grp.appendChild(bPath);
+      endX = Math.min(694, bx + 12);
+      endY = midY;
+    } else if (markerType === "underline") {
+      const ux1 = box ? box.x1 : Math.max(30, tx - 60);
+      const ux2 = box ? box.x2 : Math.min(670, tx + 60);
+      const uy = box ? Math.min(1380, box.y2 + 3) : ty + 14;
+      const uPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      uPath.setAttribute("d", `M ${ux1} ${uy} Q ${(ux1+ux2)/2} ${uy+4} ${ux2} ${uy-1}`);
+      uPath.setAttribute("fill", "none");
+      uPath.setAttribute("stroke", "#dc2626");
+      uPath.setAttribute("stroke-width", "2.6");
+      uPath.setAttribute("stroke-linecap", "round");
+      grp.appendChild(uPath);
+      endX = Math.min(692, ux2 + 3);
+      endY = uy;
     } else {
       const tick = document.createElementNS("http://www.w3.org/2000/svg", "path");
       tick.setAttribute("d", `M ${tx-14} ${ty+2} L ${tx-4} ${ty+12} L ${tx+16} ${ty-12}`);
@@ -23063,44 +23127,49 @@ window.renderOnPageRedPenEvaluation = function(evalObj, currentPg, totalPages, s
       tick.setAttribute("stroke-width", "3.2");
       tick.setAttribute("stroke-linecap", "round");
       tick.setAttribute("stroke-linejoin", "round");
-      svg.appendChild(tick);
+      grp.appendChild(tick);
+      endX = Math.min(692, tx + 18);
+      endY = ty;
     }
 
-    // Connecting Bezier Arrow: origin in dedicated right margin (712), sweeps to candidate text
+    // Smooth Bezier Arrow from margin note (712, my) to exact shape edge (endX, endY)
     const arrowPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    const ctrlX = (mx + tx) / 2;
-    const ctrlY = my + (ty - my) * 0.28;
-    const endX = tx + (markerType === "circle" ? 48 : 18);
-    arrowPath.setAttribute("d", `M ${mx} ${my} Q ${ctrlX} ${ctrlY} ${endX} ${ty}`);
+    const c1x = mx - (mx - endX) * 0.35;
+    const c1y = my;
+    const c2x = endX + (mx - endX) * 0.25;
+    const c2y = endY;
+    arrowPath.setAttribute("d", `M ${mx} ${my} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${endX} ${endY}`);
     arrowPath.setAttribute("fill", "none");
     arrowPath.setAttribute("stroke", "#dc2626");
     arrowPath.setAttribute("stroke-width", "2.0");
     arrowPath.setAttribute("stroke-linecap", "round");
     arrowPath.setAttribute("marker-end", "url(#redArrowhead)");
-    svg.appendChild(arrowPath);
+    grp.appendChild(arrowPath);
+
+    svg.appendChild(grp);
+
+    // Interactive hover-link between margin note and SVG highlight
+    item.noteEl.addEventListener("mouseenter", () => {
+      grp.classList.add("is-hovered");
+    });
+    item.noteEl.addEventListener("mouseleave", () => {
+      grp.classList.remove("is-hovered");
+    });
   });
 
-  // 5. Connect Conclusion arrow if present
+  // 5. Mark Conclusion section cleanly with a subtle brace/tick (no off-page dotted arrow)
   if (conclusionAnn) {
-    const c_tx = 350;
-    const c_ty = Math.min(1300, (floatVal(conclusionAnn.approx_y_percent, null, 80)) * 14.14);
+    const cBox = parseBox2d(conclusionAnn);
+    const c_tx = cBox ? Math.min(685, cBox.x2 + 6) : 640;
+    const c_ty = cBox ? cBox.cy : Math.min(1300, Math.max(850, (floatVal(conclusionAnn.approx_y_percent, null, 80)) * 14.14));
     const c_tick = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    c_tick.setAttribute("d", `M ${c_tx-16} ${c_ty+2} L ${c_tx-4} ${c_ty+14} L ${c_tx+18} ${c_ty-14}`);
+    c_tick.setAttribute("d", `M ${c_tx-14} ${c_ty+2} L ${c_tx-4} ${c_ty+12} L ${c_tx+16} ${c_ty-12}`);
     c_tick.setAttribute("fill", "none");
     c_tick.setAttribute("stroke", "#dc2626");
-    c_tick.setAttribute("stroke-width", "3.2");
+    c_tick.setAttribute("stroke-width", "3.0");
     c_tick.setAttribute("stroke-linecap", "round");
     c_tick.setAttribute("stroke-linejoin", "round");
     svg.appendChild(c_tick);
-
-    const c_arrow = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    c_arrow.setAttribute("d", `M 500 1390 Q 420 1340 ${c_tx+20} ${c_ty}`);
-    c_arrow.setAttribute("fill", "none");
-    c_arrow.setAttribute("stroke", "#dc2626");
-    c_arrow.setAttribute("stroke-width", "1.9");
-    c_arrow.setAttribute("stroke-dasharray", "4 3");
-    c_arrow.setAttribute("marker-end", "url(#redArrowhead)");
-    svg.appendChild(c_arrow);
   }
 
   overlay.appendChild(svg);
