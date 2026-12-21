@@ -22911,13 +22911,29 @@ window.renderOnPageRedPenEvaluation = function(evalObj, currentPg, totalPages, s
 
   // Pass 1: Render DOM note cards with bounded width and responsive compact mode
   sortedAnns.forEach((ann, idx) => {
-    const isError = ann.type === "cross" || ann.type === "warning" || String(ann.tag).includes("✗") || /inaccuracy|flaw|error|mistake|contradict|gap|missing|incorrect/i.test(String(ann.margin_remark || ann.remark || ""));
-    const isSuggestion = ann.type === "suggestion" || String(ann.tag).includes("✎");
-    const markerType = ann.marker_type || (isError ? "oval" : (isSuggestion ? "brace" : "tick"));
+    const box = parseBox2d(ann);
+    const remStr = String(ann.margin_remark || ann.remark || "");
+    const hasUpgradeCue = /✎|upgrade:|improve:|add\s+\d|detail\s+how|strengthen|missing|gap/i.test(remStr);
+    const isError = ann.type === "cross" || ann.type === "warning" || String(ann.tag).includes("✗") || /inaccuracy|flaw|error|mistake|contradict|incorrect|misattributed/i.test(remStr);
+    const isSuggestion = !isError && (ann.type === "suggestion" || String(ann.tag).includes("✎") || hasUpgradeCue);
+
+    let markerType = String(ann.marker_type || "").toLowerCase();
+    if (markerType === "circle") markerType = "oval";
+    if (markerType === "bracket") markerType = "brace";
+    if (!markerType || (markerType === "tick" && (isError || (box && (box.y2 - box.y1) > 85) || isSuggestion))) {
+      markerType = isError ? "oval" : (box && (box.y2 - box.y1) > 85 ? "brace" : (isSuggestion ? "underline" : "tick"));
+    }
 
     const rawTag = ann.tag ? String(ann.tag).replace(/^Body:\s*/i, "").replace(/^Intro:\s*/i, "").trim() : (isError ? "Factual Error" : "Core Analysis");
-    const cleanTag = rawTag.replace(/^[✓✔✎✗×]\s*/, "").replace(/\*/g, "").trim();
-    const remStr = String(ann.margin_remark || ann.remark || "");
+    let cleanTag = rawTag
+      .replace(/^[✓✔✎✗×]\s*/, "")
+      .replace(/\*/g, "")
+      .replace(/\s*\(page\s*\d+\)\s*$/i, "")
+      .trim();
+    if (!cleanTag || /^u\.?p\.?s\.?c\.?$/i.test(cleanTag)) {
+      cleanTag = isError ? "Factual / Conceptual Gap" : (isSuggestion ? "Answer Upgrade" : "Core Analysis");
+    }
+
     let cleanRem = remStr
       .replace(/^[✓✔✎✗×]\s*(?:\*\*[^*]+\*\*:?\s*)?/, "")
       .replace(/\*{1,2}([^*]+)\*{1,2}/g, "$1")
@@ -22955,7 +22971,6 @@ window.renderOnPageRedPenEvaluation = function(evalObj, currentPg, totalPages, s
     `;
     overlay.appendChild(noteEl);
 
-    const box = parseBox2d(ann);
     const targetY = box ? box.yPctMid : floatVal(ann.approx_y_percent, ann.start_y_percent, 12 + idx * 24);
     const targetX = floatVal(ann.approx_x_percent, null, 30);
 
