@@ -426,8 +426,44 @@ async function loadAdminStats(forceSync = false) {
     setTxt("diagTransactions", `${stats.approved_orders_count ?? 0} Approved (₹${stats.total_revenue ?? 0})`);
 
     renderOnlineUsers(stats.online_users || []);
+    loadAiHealthSummary();
   } catch (e) {
     console.error("Stats load error:", e);
+  }
+}
+
+async function loadAiHealthSummary() {
+  try {
+    const res = await adminFetch("/api/admin/ai-health-summary", { cache: "no-store" });
+    if (!res.ok) return;
+    const h = await res.json();
+    const setTxt = (id, val) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = val;
+    };
+    const total = Number(h.total_attempts ?? 0);
+    setTxt("aiHealthSuccessRate", total > 0 ? `${h.success_rate_pct}%` : "No runs yet");
+    setTxt("aiHealthAttemptsSub", `${h.success_count ?? 0} ok / ${total} attempts`);
+    setTxt("aiHealthAvgLatency", h.avg_latency_sec ? `${h.avg_latency_sec}s` : "—");
+    setTxt("aiHealthTopModel", h.top_model || "—");
+    const fails = Number(h.failure_count ?? 0);
+    setTxt("aiHealthFailuresCount", String(fails));
+    const errBox = document.getElementById("aiHealthErrorsBox");
+    const errs = Array.isArray(h.recent_errors) ? h.recent_errors : [];
+    if (errs.length > 0) {
+      setTxt("aiHealthLastErrorSub", `${errs[0].model || "model"}: ${errs[0].status || "error"}`);
+      if (errBox) {
+        errBox.classList.remove("hidden");
+        errBox.innerHTML = errs.map(e =>
+          `<div>[${escapeHtml(e.timestamp || "")}] <strong>${escapeHtml(e.model || "")}</strong> (${escapeHtml(e.status || "")}): ${escapeHtml(e.error || "")}</div>`
+        ).join("");
+      }
+    } else {
+      setTxt("aiHealthLastErrorSub", "No recent errors");
+      if (errBox) errBox.classList.add("hidden");
+    }
+  } catch (e) {
+    console.error("AI health load error:", e);
   }
 }
 

@@ -240,6 +240,42 @@
       </div>
     </div>
 
+    <!-- AI Evaluator Health & Observability Card -->
+    <div class="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-sm space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center space-x-2">
+          <i data-lucide="cpu" class="w-4 h-4 text-sky-400"></i>
+          <h3 class="text-xs font-extrabold text-white uppercase tracking-wider">AI Evaluator Health &amp; Latency (Recent Server Runs)</h3>
+        </div>
+        <button onclick="loadAiHealthSummary()" class="text-[11px] font-bold text-sky-400 hover:text-sky-300 px-2.5 py-1 rounded-lg bg-sky-500/10 border border-sky-500/25 transition cursor-pointer">
+          Refresh AI Health
+        </button>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+        <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800/80">
+          <div class="text-[10px] text-slate-400 uppercase font-bold">Success Rate</div>
+          <div class="text-lg font-extrabold text-emerald-400 font-mono" id="aiHealthSuccessRate">—</div>
+          <div class="text-[10px] text-slate-500" id="aiHealthAttemptsSub">0 runs logged</div>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800/80">
+          <div class="text-[10px] text-slate-400 uppercase font-bold">Avg Eval Time</div>
+          <div class="text-lg font-extrabold text-sky-400 font-mono" id="aiHealthAvgLatency">—</div>
+          <div class="text-[10px] text-slate-500">Per successful copy</div>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800/80">
+          <div class="text-[10px] text-slate-400 uppercase font-bold">Top Performing Model</div>
+          <div class="text-xs font-extrabold text-amber-300 font-mono truncate pt-1" id="aiHealthTopModel">—</div>
+          <div class="text-[10px] text-slate-500">Most completed evals</div>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800/80">
+          <div class="text-[10px] text-slate-400 uppercase font-bold">Recent Failures</div>
+          <div class="text-lg font-extrabold text-rose-400 font-mono" id="aiHealthFailuresCount">0</div>
+          <div class="text-[10px] text-slate-500" id="aiHealthLastErrorSub">No recent errors</div>
+        </div>
+      </div>
+      <div id="aiHealthErrorsBox" class="hidden text-[11px] bg-rose-950/30 border border-rose-500/25 rounded-xl p-3 space-y-1 text-rose-200 font-mono"></div>
+    </div>
+
     <!-- ================================================================= -->
     <!-- TAB 1: LIVE RADAR (WHO IS ONLINE NOW) & CHRONOLOGICAL ACTIVITY    -->
     <!-- ================================================================= -->

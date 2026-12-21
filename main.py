@@ -346,6 +346,45 @@ async def get_eval_trace(auth: bool = Depends(verify_admin_token)):
     """Returns the forensic execution trace of recent evaluation attempts (safe key labels, models, exact errors, latencies)."""
     return {"count": len(_LAST_EVAL_TRACE), "recent_attempts": _LAST_EVAL_TRACE[-50:]}
 
+@app.get("/api/admin/ai-health-summary")
+async def get_ai_health_summary(auth: bool = Depends(verify_admin_token)):
+    """Zero-cost in-memory AI Evaluator health & latency summary for the Admin dashboard."""
+    recent = list(_LAST_EVAL_TRACE[-100:])
+    successes = [r for r in recent if r.get("status") == "success"]
+    failures = [r for r in recent if r.get("status") != "success"]
+    total = len(recent)
+    success_rate = round((len(successes) / total) * 100, 1) if total > 0 else 100.0
+    latencies = [float(r["elapsed"]) for r in successes if r.get("elapsed") is not None]
+    avg_latency = round(sum(latencies) / len(latencies), 1) if latencies else 0.0
+
+    model_counts: Dict[str, int] = {}
+    for r in successes:
+        m = str(r.get("model") or "unknown")
+        model_counts[m] = model_counts.get(m, 0) + 1
+    top_model = max(model_counts.items(), key=lambda x: x[1])[0] if model_counts else "—"
+
+    recent_errors = [
+        {
+            "timestamp": r.get("timestamp", ""),
+            "model": r.get("model", ""),
+            "status": r.get("status", "error"),
+            "error": str(r.get("error") or "")[:140],
+        }
+        for r in failures[-5:]
+    ][::-1]
+
+    from evaluator_engine import get_active_gemini_models
+    return {
+        "total_attempts": total,
+        "success_count": len(successes),
+        "failure_count": len(failures),
+        "success_rate_pct": success_rate,
+        "avg_latency_sec": avg_latency,
+        "top_model": top_model,
+        "active_models": get_active_gemini_models()[:4],
+        "recent_errors": recent_errors,
+    }
+
 @app.get("/api/admin/model-health")
 async def get_model_health(all_keys: int = 0, auth: bool = Depends(verify_admin_token)):
     """Live diagnostic endpoint for administrator to verify Gemini API keys, active models, and real response latency."""
