@@ -5509,10 +5509,17 @@ def get_all_aspirants_admin(search: Optional[str] = None) -> List[Dict[str, Any]
                         pct = round((float(raw_score) / max_m) * 100, 1)
                     else:
                         pct = None
+                    real_created_at = (
+                        ev_json.get("_meta_created_at")
+                        or ev_json.get("created_at")
+                        or ev.get("created_at")
+                    )
+                    is_rw = bool(ev.get("is_rewrite") or ev_json.get("_meta_is_rewrite"))
                     evals_by_email.setdefault(em, {})[ev_id] = {
                         "id": ev_id,
                         "percentage": pct,
-                        "created_at": ev.get("created_at")
+                        "created_at": real_created_at,
+                        "is_rewrite": is_rw,
                     }
 
             all_sess_rows = list((r_sess.data or []) if r_sess else []) + sqlite_sessions
@@ -5534,7 +5541,7 @@ def get_all_aspirants_admin(search: Optional[str] = None) -> List[Dict[str, Any]
                         continue
                     u_evals = list((evals_by_email.get(em) or {}).values())
                     pcts = [float(x["percentage"]) for x in u_evals if x.get("percentage") is not None]
-                    today_cnt = sum(1 for x in u_evals if is_created_today_ist(x.get("created_at")))
+                    today_cnt = sum(1 for x in u_evals if (not x.get("is_rewrite")) and is_created_today_ist(x.get("created_at")))
                     last_ev = max([str(x.get("created_at") or "") for x in u_evals], default=None)
 
                     pres = pres_map.get(em)
