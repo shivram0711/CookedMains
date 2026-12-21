@@ -427,8 +427,52 @@ async function loadAdminStats(forceSync = false) {
 
     renderOnlineUsers(stats.online_users || []);
     loadAiHealthSummary();
+    loadProductAndPyqInsights();
   } catch (e) {
     console.error("Stats load error:", e);
+  }
+}
+
+async function loadProductAndPyqInsights() {
+  try {
+    const res = await adminFetch("/api/admin/product-and-pyq-insights", { cache: "no-store" });
+    if (!res.ok) return;
+    const d = await res.json();
+    const pyq = d.pyq_patterns || {};
+    const spanEl = document.getElementById("pyqSpanBadge");
+    if (spanEl) spanEl.textContent = `${pyq.total_pyqs || 0} Qs (${pyq.year_span || "2011–2026"})`;
+
+    const pyqList = document.getElementById("pyqPatternsList");
+    const topSubjs = Array.isArray(pyq.top_subjects) ? pyq.top_subjects : [];
+    if (pyqList) {
+      pyqList.innerHTML = topSubjs.length ? topSubjs.map(s => `
+        <div class="space-y-1">
+          <div class="flex justify-between text-[11px]">
+            <span class="font-semibold text-slate-200">${escapeHtml(s.subject)}</span>
+            <span class="font-mono text-amber-300">${s.count} Qs (${s.share_pct}%) • ${s.recent_2024_plus} in 2024+</span>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-slate-950 overflow-hidden">
+            <div class="h-full bg-amber-500/80 rounded-full" style="width:${Math.min(100, s.share_pct * 3)}%"></div>
+          </div>
+        </div>
+      `).join("") : '<div class="text-slate-500 text-[11px]">No PYQ data found.</div>';
+    }
+
+    const totalBadge = document.getElementById("mainsMixTotalBadge");
+    if (totalBadge) totalBadge.textContent = `${d.total_logged_evals || 0} evals`;
+    const mixBox = document.getElementById("mainsPaperMixList");
+    const mix = d.mains_paper_mix || {};
+    const entries = Object.entries(mix).sort((a, b) => Number(b[1]) - Number(a[1]));
+    if (mixBox) {
+      mixBox.innerHTML = entries.length ? entries.map(([paper, cnt]) => `
+        <div class="p-2.5 rounded-xl bg-slate-950/70 border border-slate-800/80 flex items-center justify-between">
+          <span class="font-bold text-slate-200">${escapeHtml(paper)}</span>
+          <span class="font-mono font-extrabold text-emerald-400">${Number(cnt)}</span>
+        </div>
+      `).join("") : '<div class="text-slate-500 text-[11px] col-span-full">No paper breakdown logged yet.</div>';
+    }
+  } catch (e) {
+    console.error("Product/PYQ insights load error:", e);
   }
 }
 

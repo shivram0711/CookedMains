@@ -385,6 +385,70 @@ async def get_ai_health_summary(auth: bool = Depends(verify_admin_token)):
         "recent_errors": recent_errors,
     }
 
+_CACHED_PYQ_INSIGHTS: Optional[Dict[str, Any]] = None
+
+def _compute_pyq_insights_cached() -> Dict[str, Any]:
+    global _CACHED_PYQ_INSIGHTS
+    if _CACHED_PYQ_INSIGHTS is not None:
+        return _CACHED_PYQ_INSIGHTS
+    pyq_path = Path(__file__).resolve().parent / "static" / "data" / "prelims_pyqs.json"
+    subject_counts: Dict[str, int] = {}
+    recent_counts: Dict[str, int] = {}
+    total_q = 0
+    recent_total = 0
+    years_seen = set()
+    try:
+        if pyq_path.exists():
+            raw = json.loads(pyq_path.read_text(encoding="utf-8"))
+            items = raw if isinstance(raw, list) else (raw.get("questions") or [])
+            for q in items:
+                if not isinstance(q, dict):
+                    continue
+                total_q += 1
+                subj = str(q.get("subject") or q.get("category") or "Other").strip() or "Other"
+                subject_counts[subj] = subject_counts.get(subj, 0) + 1
+                try:
+                    yr = int(q.get("year") or 0)
+                    if yr:
+                        years_seen.add(yr)
+                    if yr >= 2024:
+                        recent_total += 1
+                        recent_counts[subj] = recent_counts.get(subj, 0) + 1
+                except Exception:
+                    pass
+    except Exception:
+        pass
+    top_subjects = sorted(subject_counts.items(), key=lambda x: x[1], reverse=True)[:5]
+    _CACHED_PYQ_INSIGHTS = {
+        "total_pyqs": total_q,
+        "year_span": f"{min(years_seen)}–{max(years_seen)}" if years_seen else "2011–2026",
+        "top_subjects": [
+            {
+                "subject": s,
+                "count": c,
+                "share_pct": round((c / total_q) * 100, 1) if total_q else 0.0,
+                "recent_2024_plus": recent_counts.get(s, 0),
+            }
+            for s, c in top_subjects
+        ],
+        "recent_total": recent_total,
+    }
+    return _CACHED_PYQ_INSIGHTS
+
+@app.get("/api/admin/product-and-pyq-insights")
+async def get_product_and_pyq_insights(auth: bool = Depends(verify_admin_token)):
+    """Zero-egress Data Analysis (Prelims PYQ weightage) & Product Analytics (Mains paper mix) for /admin."""
+    pyq_data = _compute_pyq_insights_cached()
+    eval_stats = await asyncio.to_thread(get_admin_evaluations_stats)
+    by_paper = {}
+    if isinstance(eval_stats, dict):
+        by_paper = eval_stats.get("by_paper") or eval_stats.get("paper_counts") or {}
+    return {
+        "pyq_patterns": pyq_data,
+        "mains_paper_mix": by_paper,
+        "total_logged_evals": eval_stats.get("total", 0) if isinstance(eval_stats, dict) else 0,
+    }
+
 @app.get("/api/admin/model-health")
 async def get_model_health(all_keys: int = 0, auth: bool = Depends(verify_admin_token)):
     """Live diagnostic endpoint for administrator to verify Gemini API keys, active models, and real response latency."""
