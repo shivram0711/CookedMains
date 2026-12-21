@@ -3070,15 +3070,19 @@ async def evaluate_answer(
                             medium=medium
                         )
 
-                        gen_config = types.GenerateContentConfig(
+                        base_gen_config_kwargs = dict(
                             temperature=0.0,
                             top_p=1.0,
                             top_k=1,
                             seed=20260925,
                             response_mime_type="application/json",
                             max_output_tokens=8192,
+                        )
+                        gen_config_with_thinking = types.GenerateContentConfig(
+                            **base_gen_config_kwargs,
                             thinking_config=types.ThinkingConfig(thinking_budget=1024),
                         )
+                        gen_config_no_thinking = types.GenerateContentConfig(**base_gen_config_kwargs)
 
                         from evaluator_engine import (
                             create_fast_gemini_client,
@@ -3132,12 +3136,14 @@ async def evaluate_answer(
                                     break
                                 try:
                                     print(f"[EVALUATOR] Evaluating copy with model '{model_name}' (Key {key_idx+1}/{len(keys_to_try)})...")
+                                    use_thinking = ("2.5-flash" in model_name and "lite" not in model_name) or ("2.5-pro" in model_name) or ("3-flash" in model_name)
+                                    model_gen_config = gen_config_with_thinking if use_thinking else gen_config_no_thinking
                                     response = await asyncio.to_thread(
                                         execute_gemini_with_resilience,
                                         client=client,
                                         model=model_name,
                                         contents=contents_payload,
-                                        config=gen_config,
+                                        config=model_gen_config,
                                         max_retries=eff_retries,
                                         fast_fail_on_quota=fast_quota_exit
                                     )

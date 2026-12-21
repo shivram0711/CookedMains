@@ -12565,11 +12565,14 @@ def get_active_gemini_models(client: Any = None, force_refresh: bool = False) ->
 
 
 def create_fast_gemini_client(api_key: str, timeout_ms: Any = None) -> Any:
-    """Creates a genai.Client with bounded per-call HTTP timeout (seconds) so stalled models fail over fast."""
+    """Creates a genai.Client with bounded per-call HTTP timeout in milliseconds (google-genai HttpOptions.timeout expects ms)."""
     if timeout_ms is not None:
         try:
-            timeout_sec = max(15.0, min(90.0, float(timeout_ms) / 1000.0))
-            return genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=timeout_sec))
+            raw_val = float(timeout_ms)
+            # Normalize accidental seconds (< 1000) to ms, then clamp to 15s-90s
+            ms_val = raw_val * 1000.0 if raw_val < 1000.0 else raw_val
+            bounded_ms = int(max(15000, min(90000, ms_val)))
+            return genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=bounded_ms))
         except Exception:
             pass
     return genai.Client(api_key=api_key)
