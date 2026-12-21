@@ -1,0 +1,375 @@
+{
+  "manifest_version": "1.0.0",
+  "description": "CookedMains Golden Evaluation Dataset — offline regression cases for UPSC Mains Evaluator (GS1-GS4, Essay, Hindi, Diagram Gate, and Zero-Leak checks).",
+  "cases": [
+    {
+      "id": "gs1_post_indep_linguistic",
+      "paper": "GS1",
+      "max_marks": 15,
+      "medium": "english",
+      "question": "Linguistic Reorganisation of Indian states was driven by popular pressure from below. Comment.",
+      "raw_eval": {
+        "detected_paper": "GS1",
+        "detected_question": "Linguistic Reorganisation of Indian states was driven by popular pressure from below. Comment.",
+        "overall_score": 7.5,
+        "rubric_scores": {
+          "intro_score": 1.0,
+          "core_demand_score": 3.5,
+          "value_add_score": 1.0,
+          "presentation_score": 1.0,
+          "conclusion_score": 1.0
+        },
+        "transcribed_text": "[Page 1] Linguistic Reorganisation of Indian states. Fazl Ali Commission & States Reorganisation Act 1956. Andhra Movement - Potti Sriramulu fast and death in 1952.",
+        "point_by_point_audit": [
+          {"page": "1", "title": "Pre-Independence Mobilisation", "what_you_wrote": "Congress provincial committees on linguistic lines."},
+          {"page": "1", "title": "Andhra Movement", "what_you_wrote": "Potti Sriramulu fast and creation of Andhra state 1953."}
+        ],
+        "current_affairs_value_add": {
+          "current_example_insertion": {
+            "paragraph_target": "Page 1 • Under 'Andhra Movement'",
+            "recommended_insertion": "Link the **Dar Commission (1948)** and **JVP Committee (1949)** shift to **Article 3** constitutional federalism and **2000/2014 statehood reorganisations**."
+          },
+          "current_examples": [
+            {
+              "example_title": "Dar & JVP Shift to Article 3 Federalism",
+              "paragraph_target": "Page 1 • Under 'Andhra Movement'",
+              "recommended_insertion": "Contrast initial **Dar Commission (1948)** hesitation with **Article 3** flexibility seen in the **2000 (Uttarakhand/Jharkhand/Chhattisgarh)** and **2014 (Telangana)** reorganisations."
+            }
+          ],
+          "diagram_recommendation": {
+            "is_recommended": true,
+            "diagram_type": "timeline",
+            "title": "Linguistic Federalism Evolution",
+            "nodes": [
+              {"step": 1, "label": "1948 Dar/JVP", "subtext": "Initial caution"},
+              {"step": 2, "label": "1953 Andhra", "subtext": "Mass pressure"},
+              {"step": 3, "label": "1956 Act", "subtext": "14 States, 6 UTs"}
+            ]
+          }
+        }
+      },
+      "expectations": {
+        "forbidden_terms": ["sendai", "desertification", "bonn challenge", "pm-surya", "surya ghar", "keeladi", "rakhigarhi"],
+        "expected_diagram_allowed": true
+      }
+    },
+    {
+      "id": "gs2_rpa_already_drawn_pie",
+      "paper": "GS2",
+      "max_marks": 15,
+      "medium": "english",
+      "question": "Examine the tension between the right to contest elections and the need to uphold electoral ethics under the Representation of the People Act. Should there be a lifetime ban on convicted criminals?",
+      "raw_eval": {
+        "detected_paper": "GS2",
+        "detected_question": "Examine the tension between the right to contest elections and the need to uphold electoral ethics under the Representation of the People Act. Should there be a lifetime ban on convicted criminals?",
+        "overall_score": 8.0,
+        "rubric_scores": {
+          "intro_score": 1.0,
+          "core_demand_score": 4.0,
+          "value_add_score": 1.0,
+          "presentation_score": 1.0,
+          "conclusion_score": 1.0
+        },
+        "transcribed_text": "[Page 1] RPA 1950 and 1951. Section 8 RPA, Lily Thomas case. [Page 2] [diagram drawn: pie chart 46% MPs have FIRs - ADR]. Right to contest not absolute.",
+        "current_affairs_value_add": {
+          "current_example_insertion": {
+            "paragraph_target": "Page 2 • Under 'Electoral Ethics'",
+            "recommended_insertion": "Cite **Ashwini Kumar Upadhyay v. Union of India** on fast-track MP/MLA courts and **Law Commission 244th Report**."
+          },
+          "current_examples": [
+            {
+              "example_title": "Ashwini Kumar Upadhyay & 244th Law Commission",
+              "paragraph_target": "Page 2 • Under 'Electoral Ethics'",
+              "recommended_insertion": "Cite **Ashwini Kumar Upadhyay v. Union of India** on fast-track MP/MLA courts and **Law Commission 244th Report**."
+            }
+          ],
+          "diagram_recommendation": {
+            "is_recommended": true,
+            "diagram_type": "comparison",
+            "title": "Right vs Ethics",
+            "nodes": [{"step": 1, "label": "Right to Contest", "subtext": "Article 326"}]
+          }
+        }
+      },
+      "expectations": {
+        "forbidden_terms": ["sendai", "pm-surya", "surya ghar"],
+        "expected_diagram_recommended": false
+      }
+    },
+    {
+      "id": "gs4_sec_a_structural_5t",
+      "paper": "GS4",
+      "max_marks": 10,
+      "medium": "english",
+      "question": "Discuss the role of ethics and values in turning India into a 5 trillion-dollar economy.",
+      "raw_eval": {
+        "detected_paper": "GS4",
+        "detected_question": "Discuss the role of ethics and values in turning India into a 5 trillion-dollar economy.",
+        "overall_score": 5.5,
+        "rubric_scores": {
+          "intro_score": 0.5,
+          "core_demand_score": 2.5,
+          "value_add_score": 1.0,
+          "presentation_score": 1.0,
+          "conclusion_score": 0.5
+        },
+        "transcribed_text": "[Page 1] A 5 trillion dollar economy needs cooperation, probity, Vasudhaiva Kutumbakam. [Page 2] Environmental ethics, Gandhiji Antyodaya, Swami Vivekananda Nari Shakti.",
+        "current_affairs_value_add": {
+          "current_example_insertion": {
+            "paragraph_target": "Page 1 • Under 'Probity and Integrity'",
+            "recommended_insertion": "Anchor corporate governance in **SEBI BRSR (Business Responsibility and Sustainability Reporting)** and **Insolvency & Bankruptcy Code**."
+          },
+          "current_examples": [
+            {
+              "example_title": "SEBI BRSR & Ethical Capitalism",
+              "paragraph_target": "Page 1 • Under 'Probity and Integrity'",
+              "recommended_insertion": "Anchor corporate governance in **SEBI BRSR** and **2nd ARC Ethics in Governance** trust-capital linkage."
+            }
+          ],
+          "diagram_recommendation": {
+            "is_recommended": true,
+            "diagram_type": "hub_spoke",
+            "title": "Ethical $5T Economy",
+            "nodes": [
+              {"step": 1, "label": "Probity", "subtext": "Low NPAs"},
+              {"step": 2, "label": "ESG Ethics", "subtext": "Green growth"},
+              {"step": 3, "label": "Antyodaya", "subtext": "Inclusive demand"},
+              {"step": 4, "label": "Trust", "subtext": "FDI inflow"}
+            ]
+          }
+        }
+      },
+      "expectations": {
+        "forbidden_terms": ["sendai", "pm-surya", "keeladi"],
+        "expected_diagram_recommended": true
+      }
+    },
+    {
+      "id": "gs4_sec_b_case_study",
+      "paper": "GS4",
+      "max_marks": 20,
+      "medium": "english",
+      "question": "Case Study: You are posted as a District Magistrate facing an ethical dilemma between rapid industrial clearance and tribal displacement.",
+      "raw_eval": {
+        "detected_paper": "GS4",
+        "detected_question": "Case Study: You are posted as a District Magistrate facing an ethical dilemma between rapid industrial clearance and tribal displacement.",
+        "overall_score": 11.0,
+        "rubric_scores": {
+          "intro_score": 1.5,
+          "core_demand_score": 5.0,
+          "value_add_score": 1.5,
+          "presentation_score": 1.5,
+          "conclusion_score": 1.5
+        },
+        "transcribed_text": "[Page 1] Stakeholders: District Magistrate, tribal community, industry. Options evaluated under PESA Act and LARR 2013.",
+        "current_affairs_value_add": {
+          "current_example_insertion": {
+            "paragraph_target": "Page 1 • Under 'Options Evaluated'",
+            "recommended_insertion": "Invoke **Gram Sabha prior informed consent** under **PESA 1996** and **Samatha Judgment** principles."
+          },
+          "current_examples": [
+            {
+              "example_title": "PESA 1996 & Samatha Principle",
+              "paragraph_target": "Page 1 • Under 'Options Evaluated'",
+              "recommended_insertion": "Invoke **Gram Sabha prior informed consent** under **PESA 1996** and **Samatha Judgment** principles."
+            }
+          ],
+          "diagram_recommendation": {
+            "is_recommended": true,
+            "diagram_type": "hub_spoke",
+            "title": "Stakeholders",
+            "nodes": [{"step": 1, "label": "DM", "subtext": "Neutrality"}]
+          }
+        }
+      },
+      "expectations": {
+        "forbidden_terms": ["sendai", "pm-surya"],
+        "expected_diagram_recommended": false
+      }
+    },
+    {
+      "id": "essay_philosophical",
+      "paper": "Essay",
+      "max_marks": 125,
+      "medium": "english",
+      "question": "Wisdom finds its source in the contemplation of our passions.",
+      "raw_eval": {
+        "detected_paper": "Essay",
+        "detected_question": "Wisdom finds its source in the contemplation of our passions.",
+        "overall_score": 68.0,
+        "rubric_scores": {
+          "intro_score": 10.0,
+          "core_demand_score": 28.0,
+          "value_add_score": 12.0,
+          "presentation_score": 10.0,
+          "conclusion_score": 8.0
+        },
+        "transcribed_text": "[Page 1] Aristotle, Buddha's Middle Path, Gandhi's self-restraint, Ashoka post-Kalinga reflection.",
+        "current_affairs_value_add": {
+          "current_example_insertion": {
+            "paragraph_target": "Page 3 • Under 'Modern Technological Passions'",
+            "recommended_insertion": "Contrast algorithmic outrage on social media with **Aristotle's Phronesis** (practical wisdom)."
+          },
+          "current_examples": [
+            {
+              "example_title": "Aristotle's Phronesis & Digital Age",
+              "paragraph_target": "Page 3 • Under 'Modern Technological Passions'",
+              "recommended_insertion": "Contrast algorithmic outrage on social media with **Aristotle's Phronesis** (practical wisdom)."
+            }
+          ],
+          "diagram_recommendation": {
+            "is_recommended": true,
+            "diagram_type": "cycle",
+            "title": "Passion to Wisdom",
+            "nodes": [{"step": 1, "label": "Passion", "subtext": "Impulse"}]
+          }
+        }
+      },
+      "expectations": {
+        "forbidden_terms": ["sendai", "pm-surya"],
+        "expected_diagram_recommended": false
+      }
+    },
+    {
+      "id": "gs3_climate_smart_agri",
+      "paper": "GS3",
+      "max_marks": 10,
+      "medium": "english",
+      "question": "Examine the role of satellite-based technologies in achieving climate-smart agriculture.",
+      "raw_eval": {
+        "detected_paper": "GS3",
+        "detected_question": "Examine the role of satellite-based technologies in achieving climate-smart agriculture.",
+        "overall_score": 5.0,
+        "rubric_scores": {
+          "intro_score": 0.5,
+          "core_demand_score": 2.5,
+          "value_add_score": 0.5,
+          "presentation_score": 1.0,
+          "conclusion_score": 0.5
+        },
+        "transcribed_text": "[Page 1] Satellite remote sensing helps crop monitoring, soil moisture mapping, and yield estimation.",
+        "current_affairs_value_add": {
+          "current_example_insertion": {
+            "paragraph_target": "Page 1 • Under 'Crop Monitoring'",
+            "recommended_insertion": "Cite **ISRO's FASAL project** and **Krishi Decision Support System (Krishi-DSS)** for parcel-level drought advisories."
+          },
+          "current_examples": [
+            {
+              "example_title": "ISRO FASAL & Krishi-DSS",
+              "paragraph_target": "Page 1 • Under 'Crop Monitoring'",
+              "recommended_insertion": "Cite **ISRO's FASAL project** and **Krishi Decision Support System (Krishi-DSS)** for parcel-level drought advisories."
+            }
+          ],
+          "diagram_recommendation": {
+            "is_recommended": true,
+            "diagram_type": "flow",
+            "title": "Satellite to Farm Advisory",
+            "nodes": [
+              {"step": 1, "label": "EOS Satellites", "subtext": "NDVI & moisture"},
+              {"step": 2, "label": "Krishi-DSS", "subtext": "AI stress alerts"},
+              {"step": 3, "label": "Farmer Action", "subtext": "Precision input"}
+            ]
+          }
+        }
+      },
+      "expectations": {
+        "forbidden_terms": ["pm-surya", "surya ghar", "keeladi"],
+        "expected_diagram_recommended": true
+      }
+    },
+    {
+      "id": "gs1_hindi_medium",
+      "paper": "GS1",
+      "max_marks": 15,
+      "medium": "hindi",
+      "question": "मध्यकालीन भारतीय समाज पर सल्तनतकालीन तकनीकी नवाचारों के प्रभाव की चर्चा कीजिए।",
+      "raw_eval": {
+        "detected_paper": "GS1",
+        "detected_question": "मध्यकालीन भारतीय समाज पर सल्तनतकालीन तकनीकी नवाचारों के प्रभाव की चर्चा कीजिए।",
+        "overall_score": 7.0,
+        "rubric_scores": {
+          "intro_score": 1.0,
+          "core_demand_score": 3.5,
+          "value_add_score": 1.0,
+          "presentation_score": 0.5,
+          "conclusion_score": 1.0
+        },
+        "transcribed_text": "[Page 1] सल्तनत काल में रहट, चरखा और कागज निर्माण से कृषि एवं शिल्प उत्पादन बढ़ा।",
+        "current_affairs_value_add": {
+          "current_example_insertion": {
+            "paragraph_target": "पृष्ठ 1 • 'शिल्प एवं नगरीकरण' के अंतर्गत",
+            "recommended_insertion": "**इमामी की फुतूह-उस-सलातीन (1350 ई.)** तथा **इरफान हबीब** के 'मध्यकालीन नगरीय क्रांति' सिद्धांत का उल्लेख करें।"
+          },
+          "current_examples": [
+            {
+              "example_title": "ऐतिहासिक ग्रंथ एवं आर्थिकी संदर्भ",
+              "paragraph_target": "पृष्ठ 1 • 'शिल्प एवं नगरीकरण' के अंतर्गत",
+              "recommended_insertion": "**इमामी की फुतूह-उस-सलातीन (1350 ई.)** तथा **इरफान हबीब** के 'मध्यकालीन नगरीय क्रांति' सिद्धांत का उल्लेख करें।"
+            }
+          ],
+          "diagram_recommendation": {
+            "is_recommended": true,
+            "diagram_type": "flow",
+            "title": "सल्तनत तकनीकी प्रभाव",
+            "nodes": [
+              {"step": 1, "label": "रहट व चरखा", "subtext": "उत्पादन वृद्धि"},
+              {"step": 2, "label": "अधिशेष व्यापार", "subtext": "शिल्प श्रेणी"},
+              {"step": 3, "label": "नगरीय क्रांति", "subtext": "नए कस्बे"}
+            ]
+          }
+        }
+      },
+      "expectations": {
+        "forbidden_terms": ["sendai", "pm-surya"],
+        "expected_diagram_recommended": true
+      }
+    },
+    {
+      "id": "gs3_terror_financing_lifecycle",
+      "paper": "GS3",
+      "max_marks": 15,
+      "medium": "english",
+      "question": "Analyse the terror financing lifecycle and India's institutional response.",
+      "raw_eval": {
+        "detected_paper": "GS3",
+        "detected_question": "Analyse the terror financing lifecycle and India's institutional response.",
+        "overall_score": 8.0,
+        "rubric_scores": {
+          "intro_score": 1.0,
+          "core_demand_score": 4.0,
+          "value_add_score": 1.0,
+          "presentation_score": 1.0,
+          "conclusion_score": 1.0
+        },
+        "transcribed_text": "[Page 1] Terror financing involves extortion, hawala, shell firms, and recruitment. FIU-IND and NIA act under PMLA and UAPA.",
+        "current_affairs_value_add": {
+          "current_example_insertion": {
+            "paragraph_target": "Page 1 • Under 'Institutional Response'",
+            "recommended_insertion": "Cite **FATF Mutual Evaluation of India (2024)** placing India in 'Regular Follow-up' and **FIU-IND VDA/crypto reporting rules**."
+          },
+          "current_examples": [
+            {
+              "example_title": "FATF Mutual Evaluation 2024 & FIU-IND",
+              "paragraph_target": "Page 1 • Under 'Institutional Response'",
+              "recommended_insertion": "Cite **FATF Mutual Evaluation of India (2024)** placing India in 'Regular Follow-up' and **FIU-IND VDA/crypto reporting rules**."
+            }
+          ],
+          "diagram_recommendation": {
+            "is_recommended": true,
+            "diagram_type": "flow",
+            "title": "Terror Financing Lifecycle",
+            "nodes": [
+              {"step": 1, "label": "Generation", "subtext": "Drugs, extortion"},
+              {"step": 2, "label": "Layering", "subtext": "Hawala, crypto"},
+              {"step": 3, "label": "Deployment", "subtext": "Arms, cells"}
+            ]
+          }
+        }
+      },
+      "expectations": {
+        "forbidden_terms": ["sendai", "pm-surya", "keeladi"],
+        "expected_diagram_recommended": true
+      }
+    }
+  ]
+}
