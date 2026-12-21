@@ -3107,7 +3107,7 @@ async def evaluate_answer(
                                 print(f"[EVALUATOR] Overall evaluation timeout reached (150s). Halting loop.")
                                 break
                             try:
-                                client = create_fast_gemini_client(current_key, timeout_ms=45000)
+                                client = create_fast_gemini_client(current_key, timeout_ms=90000)
                             except Exception as ce:
                                 print(f"[EVALUATOR] Client creation failed for key {key_idx+1}: {ce}")
                                 _LAST_EVAL_TRACE.append({
