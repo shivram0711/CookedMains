@@ -4812,6 +4812,15 @@ html.dark .redpen-lead.success {
   pointer-events: none;
   z-index: 25;
 }
+.redpen-svg-group path,
+.redpen-svg-group ellipse {
+  transition: stroke-width 0.15s ease, filter 0.15s ease;
+}
+.redpen-svg-group.is-hovered path,
+.redpen-svg-group.is-hovered ellipse {
+  stroke-width: 3.6;
+  filter: drop-shadow(0 0 4px rgba(220, 38, 38, 0.45));
+}
 .onpage-target-hotspot {
   position: absolute;
   cursor: pointer;
