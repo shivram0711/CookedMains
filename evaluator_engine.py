@@ -7672,8 +7672,18 @@ def normalize_evaluation_data(data: Dict[str, Any], max_marks: int = 10, questio
             ex_ins["current_weakness"] = "Generic statement without citing the 2023 statutory mechanics or recent constitutional challenge."
             ex_ins["recommended_insertion"] = "Cite the **Chief Election Commissioner and Other ECs Act, 2023** section 7(1) replacing the CJI with a Union Minister, challenged in **Dr. Jaya Thakur v. Union of India (2024)** regarding institutional independence under **Article 324**."
             ex_ins["marks_gain"] = "+0.5 to +1.0 Mark"
-        elif subj_meta["discipline"] in ["HISTORY_CULTURE", "Medieval Indian History, Culture & Technology", "Indian Heritage, Art & Culture", "Modern Indian History & Freedom Struggle"] or any(k in q_low for k in ["sultanate", "ancient", "medieval", "modern", "history", "culture", "heritage", "monument", "civiliz"]):
-            if any(k in q_low for k in ["sultanate", "persian wheel", "rahat", "charkha", "spinning wheel", "iqta"]) or (any(k in q_low for k in ["medieval", "मध्यकालीन"]) and any(k in q_low for k in ["technol", "तकनीक"])):
+        elif subj_meta["discipline"] in ["HISTORY_CULTURE", "Medieval Indian History, Culture & Technology", "Indian Heritage, Art & Culture", "Modern Indian History & Freedom Struggle"] or any(k in q_low for k in ["sultanate", "ancient", "medieval", "modern", "history", "culture", "heritage", "monument", "civiliz", "linguistic", "reorganis", "reorganiz", "fazl ali", "post-independence", "freedom struggle", "andhra movement"]):
+            if any(k in q_low for k in ["linguistic", "reorganis", "reorganiz", "fazl ali", "sriramulu", "post-independence", "princely state", "states reorganisation"]):
+                ex_ins["example_title"] = "Constitutional & Historiographical Continuity" if not is_hindi else "संवैधानिक एवं ऐतिहासिक निरंतरता"
+                ex_ins["paragraph_target"] = "Page 2 • Under Constitutional Institutionalisation & Legacy" if not is_hindi else "पृष्ठ 2 • संवैधानिक संस्थागतकरण एवं विरासत के अंतर्गत"
+                ex_ins["current_weakness"] = "Descriptive narrative without linking 1956 linguistic federalism to Article 3 or contemporary sub-regional aspirations." if not is_hindi else "अनुच्छेद 3 अथवा भाषाई संघवाद की समकालीन प्रासंगिकता के बिना विवरणात्मक उत्तर।"
+                ex_ins["recommended_insertion"] = (
+                    "Link the **Fazl Ali Commission (1953)** and **7th Constitutional Amendment (1956)** to **Article 3** and **Eighth Schedule** protections—showing how linguistic federalism strengthened national integration (Ramachandra Guha) while accommodating later demands (2000 & 2014 reorganisations)."
+                    if not is_hindi else
+                    "**फजल अली आयोग (1953)** और **7वें संविधान संशोधन (1956)** को **अनुच्छेद 3** तथा **आठवीं अनुसूची** से जोड़ें—यह दर्शाते हुए कि भाषाई संघवाद ने राष्ट्रीय एकता को सुदृढ़ किया।"
+                )
+                ex_ins["marks_gain"] = "+0.5 to +1.0 Mark"
+            elif any(k in q_low for k in ["sultanate", "persian wheel", "rahat", "charkha", "spinning wheel", "iqta"]) or (any(k in q_low for k in ["medieval", "मध्यकालीन"]) and any(k in q_low for k in ["technol", "तकनीक"])):
                 ex_ins["example_title"] = "Primary Chronicle & Economic Historiography Anchor" if not is_hindi else "समकालीन ऐतिहासिक ग्रंथ एवं आर्थिकी संदर्भ"
                 ex_ins["paragraph_target"] = "Page 2 • Under Societal Transformation & Urbanisation" if not is_hindi else "पृष्ठ 2 • सामाजिक परिवर्तन एवं नगरीकरण के अंतर्गत"
                 ex_ins["current_weakness"] = "Descriptive points without citing contemporary medieval chronicles or economic historians." if not is_hindi else "समकालीन मध्यकालीन ग्रंथों अथवा आर्थिक इतिहासकारों के प्रत्यक्ष संदर्भ का अभाव।"
@@ -7683,7 +7693,7 @@ def normalize_evaluation_data(data: Dict[str, Any], max_marks: int = 10, questio
                     "समकालीन ऐतिहासिक स्रोतों का उल्लेख करें: चरखे के प्रथम प्रामाणिक संदर्भ हेतु **इमामी की फुतूह-उस-सलातीन (1350 ई.)**, नहर निर्माण हेतु **अफीफ की तारीख-ए-फिरोजशाही** तथा आर्थिक इतिहासकार **इरफान हबीब** की 'मध्यकालीन नगरीय क्रांति' की अवधारणा।"
                 )
                 ex_ins["marks_gain"] = "+0.5 to +1.0 Mark"
-            else:
+            elif any(k in q_low for k in ["ancient", "harappa", "indus", "vedic", "maurya", "gupta", "sangam", "archaeolog", "प्राचीन", "हड़प्पा", "सिंधु"]):
                 ex_ins["example_title"] = "Archaeological & Epigraphic Corroboration" if not is_hindi else "पुरातात्विक एवं पुरालेखीय साक्ष्य"
                 ex_ins["paragraph_target"] = "Page 2 • Under Trade, Economy or Cultural Exchange" if not is_hindi else "पृष्ठ 2 • व्यापार, अर्थव्यवस्था अथवा सांस्कृतिक विनिमय के अंतर्गत"
                 ex_ins["current_weakness"] = "Descriptive historical points without citing contemporary archaeological excavations or epigraphical evidence." if not is_hindi else "समकालीन पुरातात्विक उत्खननों अथवा अभिलेखीय साक्ष्यों के संदर्भ का अभाव।"
@@ -7691,6 +7701,16 @@ def normalize_evaluation_data(data: Dict[str, Any], max_marks: int = 10, questio
                     "Corroborate with recent archaeological discoveries (e.g. **Keeladi / Rakhigarhi excavations** for trade networks) or primary epigraphical evidence (e.g. **Junagadh Inscription of Rudradaman** on the Sudarshana Lake embankment)."
                     if not is_hindi else
                     "प्राथमिक पुरातात्विक साक्ष्यों (जैसे व्यापारिक संपर्कों हेतु **कीलाडी / राखीगढ़ी उत्खनन**) अथवा अभिलेखीय साक्ष्यों (जैसे सुदर्शन झील बांध पर **रुद्रदामन का जूनागढ़ अभिलेख**) से पुष्ट करें।"
+                )
+                ex_ins["marks_gain"] = "+0.5 to +1.0 Mark"
+            else:
+                ex_ins["example_title"] = "Historiographical & Constitutional Anchor" if not is_hindi else "इतिहासलेखन एवं संवैधानिक संदर्भ"
+                ex_ins["paragraph_target"] = "Page 2 • Under Core Analytical Sub-Heading" if not is_hindi else "पृष्ठ 2 • मुख्य विश्लेषणात्मक उप-शीर्षक के अंतर्गत"
+                ex_ins["current_weakness"] = "Event narration without linking to standard historiography or constitutional legacy." if not is_hindi else "मानक इतिहासलेखन अथवा संवैधानिक विरासत के संदर्भ का अभाव।"
+                ex_ins["recommended_insertion"] = (
+                    "Anchor the historical analysis in primary commissions, statutory enactments, or standard historiography directly tied to the specific period asked in the question."
+                    if not is_hindi else
+                    "ऐतिहासिक विश्लेषण को प्रश्न के कालखंड से संबंधित प्राथमिक आयोगों, अधिनियमों अथवा मानक इतिहासलेखन से पुष्ट करें।"
                 )
                 ex_ins["marks_gain"] = "+0.5 to +1.0 Mark"
         elif subj_meta["discipline"] == "POLITY_GOVERNANCE":
@@ -7703,7 +7723,7 @@ def normalize_evaluation_data(data: Dict[str, Any], max_marks: int = 10, questio
             ex_ins["current_weakness"] = "Descriptive economic assertions without contemporary budget or survey data."
             ex_ins["recommended_insertion"] = "Anchor in **Economic Survey 2023-24** tripartite strategy and **Production Linked Incentive (PLI 2.0)** capex commitments to show tangible policy execution."
             ex_ins["marks_gain"] = "+0.5 to +1.0 Mark"
-        elif any(k in str(subj_meta.get("discipline", "")).lower() for k in ["geograph", "disaster", "environment", "climat"]) or any(k in q_low for k in ["geograph", "climate", "monsoon", "land use", "soil", "flood", "disaster"]):
+        elif str(subj_meta.get("discipline", "")) == "GEOGRAPHY_DISASTER" or any(k in q_low for k in ["geograph", "climate", "monsoon", "land use", "soil", "flood", "disaster", "desertification", "cyclone", "earthquake", "landslide", "river", "glacier"]):
             ex_ins["example_title"] = "Disaster Resilience & Land Conservation Protocols" if not is_hindi else "आपदा प्रबंधन एवं भूमि संरक्षण मानक"
             ex_ins["paragraph_target"] = "Page 2 • Under environmental & resource conservation sub-heading" if not is_hindi else "पृष्ठ 2 • पर्यावरण एवं संसाधन संरक्षण उप-शीर्षक के अंतर्गत"
             ex_ins["current_weakness"] = "General resource management points lacking standard UPSC disaster or land conservation frameworks." if not is_hindi else "सामान्य पर्यावरण बिंदु जिनमें मानक आपदा या भूमि संरक्षण रूपरेखा का अभाव है।"
@@ -7744,8 +7764,17 @@ def normalize_evaluation_data(data: Dict[str, Any], max_marks: int = 10, questio
                     "marks_gain": "+0.5 to +1.0 Mark"
                 }
             ]
-        elif subj_meta["discipline"] in ["HISTORY_CULTURE", "Medieval Indian History, Culture & Technology", "Indian Heritage, Art & Culture", "Modern Indian History & Freedom Struggle"] or any(k in q_low for k in ["sultanate", "ancient", "medieval", "modern", "history", "culture", "heritage", "monument", "civiliz"]):
-            if any(k in q_low for k in ["sultanate", "persian wheel", "rahat", "charkha", "spinning wheel", "iqta"]) or (any(k in q_low for k in ["medieval", "मध्यकालीन"]) and any(k in q_low for k in ["technol", "तकनीक"])):
+        elif subj_meta["discipline"] in ["HISTORY_CULTURE", "Medieval Indian History, Culture & Technology", "Indian Heritage, Art & Culture", "Modern Indian History & Freedom Struggle"] or any(k in q_low for k in ["sultanate", "ancient", "medieval", "modern", "history", "culture", "heritage", "monument", "civiliz", "linguistic", "reorganis", "reorganiz", "fazl ali", "post-independence", "freedom struggle", "andhra movement"]):
+            if any(k in q_low for k in ["linguistic", "reorganis", "reorganiz", "fazl ali", "sriramulu", "post-independence", "princely state", "states reorganisation"]):
+                ca_va["current_examples"] = [
+                    {
+                        "example_title": "Constitutional & Linguistic Federalism Anchor",
+                        "paragraph_target": "Page 2 • Under Institutionalisation & Legacy",
+                        "recommended_insertion": "Link the **Fazl Ali Commission (1953)** and **7th Constitutional Amendment (1956)** to **Article 3** and **Eighth Schedule** protections, showing how linguistic federalism strengthened national unity (Ramachandra Guha).",
+                        "marks_gain": "+0.5 to +1.0 Mark"
+                    }
+                ]
+            elif any(k in q_low for k in ["sultanate", "persian wheel", "rahat", "charkha", "spinning wheel", "iqta"]) or (any(k in q_low for k in ["medieval", "मध्यकालीन"]) and any(k in q_low for k in ["technol", "तकनीक"])):
                 ca_va["current_examples"] = [
                     {
                         "example_title": "Primary Chronicles: Isami & Afif",
@@ -7760,7 +7789,7 @@ def normalize_evaluation_data(data: Dict[str, Any], max_marks: int = 10, questio
                         "marks_gain": "+0.5 to +1.0 Mark"
                     }
                 ]
-            else:
+            elif any(k in q_low for k in ["ancient", "harappa", "indus", "vedic", "maurya", "gupta", "sangam", "archaeolog", "प्राचीन", "हड़प्पा", "सिंधु"]):
                 ca_va["current_examples"] = [
                     {
                         "example_title": "Archaeological Corroboration (Keeladi & Rakhigarhi)",
@@ -7773,6 +7802,15 @@ def normalize_evaluation_data(data: Dict[str, Any], max_marks: int = 10, questio
                         "paragraph_target": "Page 2 • Under Natural Resources & Water Management",
                         "recommended_insertion": "Cite the **Junagadh Rock Inscription of Rudradaman (150 CE)** detailing the construction and repair of the Sudarshana Lake dam across Maurya and Saka periods.",
                         "marks_gain": "+0.5 to +1.0 Mark"
+                    }
+                ]
+            else:
+                ca_va["current_examples"] = [
+                    {
+                        "example_title": "Historiographical & Constitutional Anchor",
+                        "paragraph_target": ex_ins.get("paragraph_target", "Page 2 • Body Section"),
+                        "recommended_insertion": ex_ins.get("recommended_insertion", "Anchor in primary commissions, statutory enactments, or standard historiography directly tied to the specific period asked."),
+                        "marks_gain": ex_ins.get("marks_gain", "+0.5 to +1.0 Mark")
                     }
                 ]
         else:
