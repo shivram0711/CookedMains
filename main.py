@@ -3166,8 +3166,19 @@ async def evaluate_answer(
                                                 evaluation_result = normalize_evaluation_data(parsed_eval, max_marks, question, detected_paper, medium=medium)
                                             except Exception as norm_err:
                                                 import traceback
-                                                print(f"[EVALUATOR RECOVERY] normalize_evaluation_data error: {norm_err}. Retaining raw parsed evaluation.\n{traceback.format_exc()}")
+                                                from evaluator_engine import _run_release_validation_and_consistency, _normalize_diagram_recommendation
+                                                print(f"[EVALUATOR RECOVERY] normalize_evaluation_data error: {norm_err}. Running safe fallback reconciliation.\n{traceback.format_exc()}")
                                                 evaluation_result = parsed_eval
+                                                if isinstance(evaluation_result, dict):
+                                                    is_hi = (str(medium).lower() == "hindi")
+                                                    try:
+                                                        _run_release_validation_and_consistency(evaluation_result, max_marks, is_hindi=is_hi)
+                                                    except Exception:
+                                                        pass
+                                                    try:
+                                                        _normalize_diagram_recommendation(evaluation_result, question, detected_paper, is_hindi=is_hi)
+                                                    except Exception:
+                                                        pass
                                             if isinstance(evaluation_result, dict) and actual_page_count > 0:
                                                 evaluation_result["total_pages"] = max(actual_page_count, int(evaluation_result.get("total_pages") or 0))
                                                 evaluation_result["pages"] = uploaded_page_previews

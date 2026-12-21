@@ -562,50 +562,6 @@ def detect_directive(question_text: str, medium: Optional[str] = "english") -> D
         "ideal_balance": "Multi-dimensional coverage with clear introduction, structured body, and way forward."
     }
 
-def are_questions_semantically_mismatched(q1: str, q2: str) -> tuple[bool, float, str]:
-    """
-    Compares two question statements to determine if they address different topics.
-    Returns: (is_mismatched, overlap_ratio, reason)
-    """
-    if not q1 or not q2:
-        return (False, 1.0, "")
-    
-    stop_words = {
-        "the", "a", "an", "and", "or", "but", "in", "on", "at", "to", "for", "with", "by", 
-        "about", "against", "between", "into", "through", "during", "before", "after", 
-        "above", "below", "from", "up", "down", "of", "off", "over", "under", "again", 
-        "further", "then", "once", "here", "there", "when", "where", "why", "how", "all", 
-        "any", "both", "each", "few", "more", "most", "other", "some", "such", "no", "nor", 
-        "not", "only", "own", "same", "so", "than", "too", "very", "can", "will", "just", 
-        "should", "now", "discuss", "examine", "critically", "analyse", "analyze", "elucidate", 
-        "elaborate", "evaluate", "comment", "opinion", "what", "which", "who", "whom", "this", 
-        "that", "these", "those", "marks", "words", "upsc", "mains", "answer", "write", "statement"
-    }
-    
-    def extract_keywords(text: str) -> set:
-        words = re.findall(r'[a-zA-Z]{3,}', text.lower())
-        return {w for w in words if w not in stop_words}
-    
-    k1 = extract_keywords(q1)
-    k2 = extract_keywords(q2)
-    
-    if not k1 or not k2:
-        return (False, 1.0, "")
-    
-    intersection = k1.intersection(k2)
-    smaller_len = min(len(k1), len(k2))
-    
-    overlap_ratio = len(intersection) / smaller_len if smaller_len > 0 else 0.0
-    
-    # If overlap ratio is < 0.22 (less than 22% key thematic terms overlap), it is a mismatch!
-    if overlap_ratio < 0.22:
-        k1_sample = ", ".join(list(k1)[:3])
-        k2_sample = ", ".join(list(k2)[:3])
-        reason = f"Keyword overlap is only {int(overlap_ratio * 100)}%. Baseline question focuses on [{k1_sample}], whereas uploaded answer discusses [{k2_sample}]."
-        return (True, overlap_ratio, reason)
-    
-    return (False, overlap_ratio, "")
-
 def has_phrase(text: str, kw: str) -> bool:
     if not text or not kw:
         return False
@@ -2405,7 +2361,7 @@ OUTPUT FORMAT: Return ONLY a valid JSON object matching this exact schema:
     "examiner_advice": "आगामी उत्तरों में निर्देश की मांग के अनुसार पक्ष और विपक्ष के अनुपातिक संतुलन पर विशेष ध्यान दें।"
   }},
   "transcribed_text": "अभ्यर्थी द्वारा लिखी गई हस्तलिखित उत्तर-पुस्तिका का प्रामाणिक पाठ (प्रतिलेखन), जिसे [Page 1], [Page 2], [Page 3] चिह्नों द्वारा स्पष्ट रूप से विभाजित किया गया हो।",
-  "full_model_answer": "संपूर्ण यथार्थवादी यूपीएससी टॉपर मॉडल उत्तर (कड़ी शब्द सीमा: 10M हेतु 140-160 शब्द [न्यूनतम 10 संक्षिप्त बिंदु], 15M हेतु 230-250 शब्द [न्यूनतम 15 संक्षिप्त बिंदु])। संरचना: (1) 15-25 शब्दों की मानक अप्रस्तावित/अक्रमांकित प्रस्तावना; (2) प्रश्न-चालित विषयगत उप-शीर्षक ('### [उप-शीर्षक]'); (3) उप-शीर्षकवार स्थानीय क्रमांकित बिंदु: प्रत्येक उप-शीर्षक के नीचे 1 से पुनः प्रारंभ करें ('**1. [लीड वाक्यांश]:** ~8-16 शब्दों का संक्षिप्त दावा/तर्क + लघु साक्ष्य'); (4) कोई ASCII आरेख या फ्लोचार्ट नहीं; तुलनात्मक प्रश्नों पर ही तालिका; (5) 15-25 शब्दों का अक्रमांकित प्रश्न-संरेखित निष्कर्ष। भाषा: मानक देवनागरी हिंदी।"
+  "full_model_answer": "संपूर्ण यथार्थवादी यूपीएससी टॉपर मॉडल उत्तर (कड़ी शब्द सीमा: 10M हेतु 140-160 शब्द [न्यूनतम 10 संक्षिप्त बिंदु], 15M हेतु 230-250 शब्द [न्यूनतम 15 संक्षिप्त बिंदु])। संरचना: (1) 15-25 शब्दों की मानक अप्रस्तावित/अक्रमांकित प्रस्तावना; (2) प्रश्न-चालित विषयगत उप-शीर्षक ('### [उप-शीर्षक]'); (3) उप-शीर्षकवार स्थानीय क्रमांकित बिंदु: प्रत्येक उप-शीर्षक के नीचे 1 से पुनः प्रारंभ करें ('**1. [लीड वाक्यांश]:** ~8-16 शब्दों का संक्षिप्त दावा/तर्क + लघु साक्ष्य'); (4) कोई ASCII आरेख या फ्लोचार्ट नहीं; तुलनात्मक प्रश्नों पर ही तालिका; (5) 15-25 शब्दों का अक्रमांकित प्रश्न-संरेखित निष्कर्ष। भाषा: मानक, सहज एवं सटीक देवनागरी हिंदी (कृत्रिम अनुवाद या अलंकारिक AI शब्दावली से बचें)।"
 }}
 """
     return prompt
@@ -3722,6 +3678,7 @@ CRITICAL MANDATES (NON-NEGOTIABLE):
         - Provide structured `nodes` (with `label`, `subtext`, and `badge`) or `comparison_columns` tailored 100% to this exact question.
       * **Section 4 (`conclusion_audit` & `full_model_answer` closing)**: `conclusion_audit.model_conclusion_rewrite` MUST ALWAYS MATCH AND BE THE EXACT CONCLUSION OF YOUR `full_model_answer`! Ensure 100% thematic and structural alignment between this rewrite and the model answer's conclusion. Both MUST synthesize the specific institutional, constitutional, or policy mechanism of THAT question—never output generic boilerplate (such as repeating "Harmonizing constitutional morality with institutional accountability (2nd ARC)") and never end every answer with a mechanical `"Viksit Bharat @2047"` or `"by 2047"` catchphrase.
       * **Keyword Definitions & Tooltips**: Every definition in `missing_keywords_cards` and `jargon_buster` MUST be a complete, grammatically closed sentence ending with a full stop. NEVER cut off mid-sentence or output incomplete fragments.
+      * **Human UPSC Mentor Prose (`humanizer` discipline)**: Write all examiner remarks, `model_answer` bullets, and `directive_gap` feedback in crisp, direct UPSC mentor language. STRICTLY BAN AI-tells: `"not only X, but also Y"`, `"it is not X, it is Y"`, stock AI words (`delve`, `tapestry`, `testament`, `pivotal`, `multifaceted`, `holistic paradigm`, `nuanced interplay`), and padded 3-item filler lists. State the exact constitutional/empirical gap and fix directly.
 
 24. PRE-PRINTED MAP / DIAGRAM BOX TRACING, STRICT PAGE-SPECIFIC ALIGNMENT & ZERO REPETITION (NON-NEGOTIABLE):
     - **A. Pre-Printed Map / Diagram Box on Page 1**:
