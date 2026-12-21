@@ -22814,7 +22814,11 @@ window.renderOnPageRedPenEvaluation = function(evalObj, currentPg, totalPages, s
         cleanTag = isErr ? "Conclusion Weakness & Gap" : "Closing Stance Evaluated";
       }
 
-      let fullRem = String(conclusionAnn.margin_remark || conclusionAnn.remark || "").replace(/^[✓✔✎✗×]\s*(?:\*\*[^*]+\*\*:?\s*)?/, "").replace(/\*\*/g, "").trim();
+      let fullRem = String(conclusionAnn.margin_remark || conclusionAnn.remark || "")
+        .replace(/^[✓✔✎✗×]\s*(?:\*\*[^*]+\*\*:?\s*)?/, "")
+        .replace(/\*{1,2}([^*]+)\*{1,2}/g, "$1")
+        .replace(/\*/g, "")
+        .trim();
 
       // If low score (< 65%), scrub contradictory praise like "Solid", "Well-structured"
       if (isLowScore && /solid|well-structured|good|comprehensive|effective/i.test(fullRem)) {
@@ -22897,6 +22901,18 @@ window.renderOnPageRedPenEvaluation = function(evalObj, currentPg, totalPages, s
       marginAnns.push(ann);
     }
   });
+
+  // Never leave an intermediate page's margin completely blank if ticks carry real remarks
+  if (marginAnns.length === 0 && standaloneTicks.length > 0) {
+    for (let i = standaloneTicks.length - 1; i >= 0 && marginAnns.length < 2; i--) {
+      const candidate = standaloneTicks[i];
+      const fallbackText = String(candidate.margin_remark || candidate.remark || "").replace(/\*/g, "").trim();
+      if (fallbackText) {
+        standaloneTicks.splice(i, 1);
+        marginAnns.unshift(candidate);
+      }
+    }
+  }
 
   const sortedAnns = [...marginAnns].sort((a, b) => {
     const boxA = parseBox2d(a);
