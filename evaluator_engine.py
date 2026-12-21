@@ -12689,14 +12689,12 @@ def get_active_gemini_models(client: Any = None, force_refresh: bool = False) ->
             else:
                 ready_discovered.append(dm)
 
-    # 3. Top production models priority (Full-capacity Flash first for serious UPSC evaluation, Flash-Lite as fast resilient fallback)
+    # 3. Top production models priority (Proven fast Flash models first, Flash-Lite as resilient fallback)
     top_models_priority = [
+        "gemini-2.5-flash",
         "gemini-3-flash-preview",
-        "gemini-3.6-flash",
-        "gemini-3.5-flash",
-        "gemini-3.5-flash-lite",
+        "gemini-2.5-flash-lite",
         "gemini-flash-lite-latest",
-        "gemini-omni-flash-preview",
     ]
     for tm in reversed(top_models_priority):
         if tm in ready_discovered:
@@ -12707,12 +12705,10 @@ def get_active_gemini_models(client: Any = None, force_refresh: bool = False) ->
 
     # 4. Static priority list acts as guaranteed fallback
     static_priority = [
+        "gemini-2.5-flash",
         "gemini-3-flash-preview",
-        "gemini-3.6-flash",
-        "gemini-3.5-flash",
-        "gemini-3.5-flash-lite",
+        "gemini-2.5-flash-lite",
         "gemini-flash-lite-latest",
-        "gemini-omni-flash-preview",
     ]
     for m in static_priority:
         if m not in _INACTIVE_GEMINI_MODELS and m not in ordered:
@@ -12730,7 +12726,13 @@ def get_active_gemini_models(client: Any = None, force_refresh: bool = False) ->
 
 
 def create_fast_gemini_client(api_key: str, timeout_ms: Any = None) -> Any:
-    """Creates a standard genai.Client without HttpOptions(timeout=...) deadline conflicts (google-genai interprets timeout in seconds, not ms)."""
+    """Creates a genai.Client with bounded per-call HTTP timeout (seconds) so stalled models fail over fast."""
+    if timeout_ms is not None:
+        try:
+            timeout_sec = max(15.0, min(90.0, float(timeout_ms) / 1000.0))
+            return genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=timeout_sec))
+        except Exception:
+            pass
     return genai.Client(api_key=api_key)
 
 
