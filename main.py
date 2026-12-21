@@ -2516,18 +2516,58 @@ _SERVER_EVAL_SEMAPHORE = asyncio.Semaphore(1)
 _LAST_EVAL_TRACE: list = []
 
 _GS_EVAL_JOBS: Dict[str, Dict[str, Any]] = {}
+_GS_EVAL_JOBS_DIR = Path(tempfile.gettempdir()) / "cookedmains_eval_jobs"
+try:
+    _GS_EVAL_JOBS_DIR.mkdir(parents=True, exist_ok=True)
+except Exception:
+    pass
+
+def _save_gs_eval_job(job_id: str, job_data: Dict[str, Any]) -> None:
+    try:
+        p = _GS_EVAL_JOBS_DIR / f"{job_id}.json"
+        p.write_text(json.dumps(job_data, default=str), encoding="utf-8")
+    except Exception:
+        pass
+
+def _load_gs_eval_job(job_id: str) -> Optional[Dict[str, Any]]:
+    try:
+        p = _GS_EVAL_JOBS_DIR / f"{job_id}.json"
+        if p.exists():
+            return json.loads(p.read_text(encoding="utf-8"))
+    except Exception:
+        pass
+    return None
 
 def _prune_old_gs_eval_jobs() -> None:
     now_ts = time.time()
     stale = [jid for jid, jdata in _GS_EVAL_JOBS.items() if now_ts - float(jdata.get("created_ts", now_ts)) > 1800]
     for jid in stale:
         _GS_EVAL_JOBS.pop(jid, None)
+    try:
+        for f in _GS_EVAL_JOBS_DIR.glob("gs_job_*.json"):
+            if now_ts - f.stat().st_mtime > 1800:
+                f.unlink(missing_ok=True)
+    except Exception:
+        pass
 
 @app.get("/api/eval-job/{job_id}")
 async def get_gs_eval_job_status(job_id: str):
     job = _GS_EVAL_JOBS.get(job_id)
     if not job:
-        raise HTTPException(status_code=404, detail="Evaluation job not found or expired.")
+        disk_job = _load_gs_eval_job(job_id)
+        if disk_job:
+            if disk_job.get("status") == "processing":
+                return {
+                    "job_id": job_id,
+                    "status": "interrupted",
+                    "progress": 100,
+                    "step": "Server updated mid-evaluation",
+                    "http_status": 200,
+                    "detail": "Our evaluation server just finished a quick update while checking your copy. Your uploaded pages and daily evaluation credits are 100% intact.",
+                }
+            job = disk_job
+        else:
+            raise HTTPException(status_code=404, detail="Evaluation job not found or expired.")
     return {
         "job_id": job_id,
         "status": job.get("status", "processing"),
@@ -3623,6 +3663,7 @@ async def evaluate_answer(
                 "step": "Reading handwritten pages & calibrating UPSC rubric...",
                 "created_ts": time.time(),
             }
+            _save_gs_eval_job(job_id, _GS_EVAL_JOBS[job_id])
             async def _bg_gs_eval_runner():
                 try:
                     st_code, payload = await _execute_gs_eval_pipeline()
@@ -3630,10 +3671,12 @@ async def evaluate_answer(
                         _GS_EVAL_JOBS[job_id].update({"status": "completed", "progress": 100, "step": "Evaluation Complete!", "http_status": 200, "result": payload})
                     else:
                         _GS_EVAL_JOBS[job_id].update({"status": "guard", "progress": 100, "http_status": st_code, "guard": payload})
+                    _save_gs_eval_job(job_id, _GS_EVAL_JOBS[job_id])
                 except Exception as bg_err:
                     import traceback
                     traceback.print_exc()
                     _GS_EVAL_JOBS[job_id].update({"status": "error", "http_status": 500, "detail": f"Evaluation Error: {str(bg_err)}"})
+                    _save_gs_eval_job(job_id, _GS_EVAL_JOBS[job_id])
                 finally:
                     release_process_memory()
             asyncio.create_task(_bg_gs_eval_runner())

@@ -1733,6 +1733,8 @@ window.showGuardModal = function(data) {
       subtitleEl.textContent = "Subject & Marks Discrepancy Guard Active";
     } else if (data.error_type === "evaluator_busy") {
       subtitleEl.textContent = "AI Vision Traffic Surge — Zero Credits Deducted";
+    } else if (data.error_type === "server_restarted") {
+      subtitleEl.textContent = "Server Updated — Zero Credits Deducted";
     } else if (data.error_type === "evaluator_incomplete" || data.error_type === "half_evaluated") {
       subtitleEl.textContent = "Evaluation Integrity Guard Active — Zero Credits Deducted";
     } else {
@@ -1741,7 +1743,7 @@ window.showGuardModal = function(data) {
   }
   if (msgEl) msgEl.textContent = data.message || "";
   
-  if (data.error_type === "blank_sheet" || data.error_type === "evaluator_busy" || data.error_type === "evaluator_incomplete" || data.error_type === "half_evaluated") {
+  if (data.error_type === "blank_sheet" || data.error_type === "evaluator_busy" || data.error_type === "server_restarted" || data.error_type === "evaluator_incomplete" || data.error_type === "half_evaluated") {
     if (compBox) compBox.classList.add("hidden");
   } else if (data.error_type === "identical_copy") {
     if (compBox) compBox.classList.remove("hidden");
@@ -11007,6 +11009,7 @@ evaluateBtn.addEventListener("click", () => window.runEvaluation(false));
 window.pollGsEvalJob = async function(jobId) {
   const maxAttempts = 120; // up to ~170s
   const signal = window.currentEvaluationController ? window.currentEvaluationController.signal : undefined;
+  let notFoundRetries = 0;
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
     if (signal && signal.aborted) {
       const abortErr = new Error("Aborted");
@@ -11018,15 +11021,37 @@ window.pollGsEvalJob = async function(jobId) {
     const res = await fetch(`/api/eval-job/${encodeURIComponent(jobId)}`, { signal });
     if (!res.ok) {
       if (res.status === 404) {
-        return { ok: false, message: "Evaluation job expired on server. Zero credits deducted — please retry." };
+        notFoundRetries += 1;
+        if (notFoundRetries < 3) {
+          continue;
+        }
+        return {
+          ok: false,
+          guardModal: {
+            error_type: "server_restarted",
+            title: "Server Updated Mid-Evaluation — Zero Credits Deducted",
+            message: "Our evaluation server restarted for a quick update while checking your copy. Your uploaded pages and daily evaluation credits are 100% intact. Click 'Retry Evaluation Now' to run immediately."
+          }
+        };
       }
       continue;
     }
+    notFoundRetries = 0;
     const job = await res.json();
     if (job.status === "processing") {
       const stepEl = document.getElementById("loadingStep") || document.getElementById("studioLoadingStep");
       if (stepEl && job.step) stepEl.textContent = job.step;
       continue;
+    }
+    if (job.status === "interrupted") {
+      return {
+        ok: false,
+        guardModal: {
+          error_type: "server_restarted",
+          title: "Server Updated Mid-Evaluation — Zero Credits Deducted",
+          message: job.detail || "Our evaluation server restarted for a quick update while checking your copy. Your uploaded pages and daily evaluation credits are 100% intact. Click 'Retry Evaluation Now' to run immediately."
+        }
+      };
     }
     if (job.status === "completed" && job.result) {
       return { ok: true, data: job.result };
