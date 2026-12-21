@@ -6902,7 +6902,7 @@ function renderAnnotationsOverlay() {
               }
               const cleanSnip = cleanCandidateQuote(bestLine, 220);
               if (cleanSnip) {
-                pushUnique(`**Candidate Analysis**: Analyzed handwritten argument *"${cleanSnip}"* addressing core directive dimensions.`, "✓");
+                pushUnique(`**Candidate Point**: Cited "${cleanSnip}" — connect this directly to the question's directive with specific data or Act.`, "✎");
               }
             }
           }

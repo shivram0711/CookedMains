@@ -3550,9 +3550,12 @@ CRITICAL MANDATES (NON-NEGOTIABLE):
       * B. MANDATORY FACTUAL, CONSTITUTIONAL & CASE-LAW VERIFICATION ON EVERY PAGE:
         - Actively verify every **Constitutional Article, Court Case, Statutory Section, Committee, Historical Leader, Geographic/River-State pair, and Statistic** against the question's exact context.
         - If an Article, case, or example is **factually wrong OR misapplied** (e.g. citing Right-to-Vote Articles for Right to Contest, citing a bribery/immunity case for criminal disqualification, or giving an unclear/contradictory example), you MUST emit `"marker_type": "oval"`, `"type": "cross"` with `box_2d` tightly around those exact words and state the precise correction!
-      * C. COMPLETE MULTI-SECTION COVERAGE WITHOUT CROSS-PAGE OR CROSS-SUBJECT BLEED:
-        - Keep every `visual_annotations` item strictly on the physical page where those words were written.
-        - `Conclusion` is STRICTLY the final closing prose paragraph at the bottom of the last page (`ymin >= 680`). Never wrap statutory acts or `Way Forward` bullets inside `Conclusion`.
+      * D. SHARP, NON-REPETITIVE EXAMINER FEEDBACK (ZERO VAGUE PRAISE):
+        - NEVER emit two margin cards on the same page praising the same section or list!
+        - NEVER write vague praise-only notes like "Strong chronological mapping...", "Good integration of...", or "Balanced dichotomy...". Every margin note MUST deliver concrete UPSC examiner value:
+          * If a point is factually/chronologically wrong or imprecise (e.g. combining Charter Act 1853 with Wood's Despatch 1854, missing Act years like 1856/1891, or misstating a Constitutional Article/Case), circle those exact words (`oval` + `cross`) and give the exact correction.
+          * If the candidate merely lists facts/Acts/schemes without answering the question's directive (e.g. listing Education Acts without explaining HOW they sparked critical reasoning), use `underline` or `brace` and state the exact missing analytical link.
+          * For clean, accurate points that need no correction, use `standalone_tick: true` (`margin_remark: ""`) instead of wasting a margin card!
       * B. QUOTE THE CANDIDATE'S EXACT HANDWRITTEN KEYWORDS, DATA & FLOWCHARTS ON EACH PAGE:
         - Every margin card's `✓` bullet MUST cite ONLY the exact facts, schemes, statistics, or diagrams written by the student inside that specific bracketed margin region! Never mix a `Way Forward` point into a `Challenges` card, and never wrap `Way Forward` inside the `Conclusion` bracket!
         - Every margin card's `✗` / `✎` bullet MUST state the exact domain-specific keyword, policy, or dimension needed for that specific sub-part.
@@ -6012,8 +6015,8 @@ def normalize_evaluation_data(data: Dict[str, Any], max_marks: int = 10, questio
                             b_title = f"Page {pg_num} Core Argument"
                         else:
                             b_title = f"Page {pg_num} Dimension {slot_idx + 1}"
-                        if not _add_unique_bullet(bullets, f"**{b_title}**: Evaluated analysis on *\"{clean_snip}\"* addressing core directive dimensions.", "✓"):
-                            _add_unique_bullet(bullets, f"**Page {pg_num} Point Evaluated**: Evaluated analysis on *\"{clean_snip}\"* addressing core directive dimensions.", "✓")
+                        if not _add_unique_bullet(bullets, f"**{b_title}**: Candidate cited \"{clean_snip}\" — link this explicitly to the question's core directive.", "✎"):
+                            _add_unique_bullet(bullets, f"**Page {pg_num} Point**: Candidate wrote \"{clean_snip}\" — substantiate with specific date, Act, or causal mechanism.", "✎")
 
             # 3. Pull from sub_part_step_marking
             sub_steps = data.get("sub_part_step_marking") or []
@@ -6347,7 +6350,11 @@ def normalize_evaluation_data(data: Dict[str, Any], max_marks: int = 10, questio
                 if "intro" not in str(ann.get("tag", "")).lower() and "concl" not in str(ann.get("tag", "")).lower():
                     if not ann.get("remark") or len(str(ann.get("remark")).strip()) < 25 or _has_meta_placeholder(str(ann.get("remark", ""))):
                         ann["remark"] = _build_page_zone_remark(1, idx_a, str(ann.get("tag", "")), float(ann.get("start_y_percent", 0.0) or 0.0))
-        if max_pg >= 2:
+        has_native_box2d = any(
+            isinstance(a, dict) and isinstance(a.get("box_2d"), (list, tuple)) and len(a.get("box_2d")) == 4
+            for a in annotations
+        )
+        if max_pg >= 2 and not has_native_box2d:
             expanded_anns = []
 
             # Global scan: identify all candidate handwritten headings across the entire answer
