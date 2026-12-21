@@ -7600,164 +7600,25 @@ def normalize_evaluation_data(data: Dict[str, Any], max_marks: int = 10, questio
         ex_ins = {}
 
     rec_ins = str(ex_ins.get("recommended_insertion") or "").strip()
-    leak_detected = (not is_solar_q) and bool(re.search(r'(?i)(pm-surya|surya\s*ghar|tender/regulatory|flagship\s+scheme\s+targets\s*\(e\.g\.)', rec_ins))
+    generic_placeholder_re = r'(?i)(pm-surya|surya\s*ghar|tender/regulatory|flagship\s+scheme\s+targets\s*\(e\.g\.|cite contemporary policy or judicial precedent|high-scoring 2-line contemporary exam-hall insertion tailored 100%)'
+    leak_detected = (not is_solar_q) and bool(re.search(r'(?i)(pm-surya|surya\s*ghar|tender/regulatory)', rec_ins))
+    is_generic_ex = (not rec_ins) or (len(rec_ins) < 25) or bool(re.search(generic_placeholder_re, rec_ins))
 
-    if not rec_ins or leak_detected or len(rec_ins) < 25:
-        if is_eci_q:
-            ex_ins["paragraph_target"] = "Page 2 • Under 'Challenges to Autonomy / Executive Dominance'"
-            ex_ins["current_weakness"] = "Generic statement without citing the 2023 statutory mechanics or recent constitutional challenge."
-            ex_ins["recommended_insertion"] = "Cite the **Chief Election Commissioner and Other ECs Act, 2023** section 7(1) replacing the CJI with a Union Minister, challenged in **Dr. Jaya Thakur v. Union of India (2024)** regarding institutional independence under **Article 324**."
-            ex_ins["marks_gain"] = "+0.5 to +1.0 Mark"
-        elif subj_meta["discipline"] in ["HISTORY_CULTURE", "Medieval Indian History, Culture & Technology", "Indian Heritage, Art & Culture", "Modern Indian History & Freedom Struggle"] or any(k in q_low for k in ["sultanate", "ancient", "medieval", "modern", "history", "culture", "heritage", "monument", "civiliz", "linguistic", "reorganis", "reorganiz", "fazl ali", "post-independence", "freedom struggle", "andhra movement"]):
-            if any(k in q_low for k in ["linguistic", "reorganis", "reorganiz", "fazl ali", "sriramulu", "post-independence", "princely state", "states reorganisation"]):
-                ex_ins["example_title"] = "Constitutional & Historiographical Continuity" if not is_hindi else "संवैधानिक एवं ऐतिहासिक निरंतरता"
-                ex_ins["paragraph_target"] = "Page 2 • Under Constitutional Institutionalisation & Legacy" if not is_hindi else "पृष्ठ 2 • संवैधानिक संस्थागतकरण एवं विरासत के अंतर्गत"
-                ex_ins["current_weakness"] = "Descriptive narrative without linking 1956 linguistic federalism to Article 3 or contemporary sub-regional aspirations." if not is_hindi else "अनुच्छेद 3 अथवा भाषाई संघवाद की समकालीन प्रासंगिकता के बिना विवरणात्मक उत्तर।"
-                ex_ins["recommended_insertion"] = (
-                    "Link the **Fazl Ali Commission (1953)** and **7th Constitutional Amendment (1956)** to **Article 3** and **Eighth Schedule** protections—showing how linguistic federalism strengthened national integration (Ramachandra Guha) while accommodating later demands (2000 & 2014 reorganisations)."
-                    if not is_hindi else
-                    "**फजल अली आयोग (1953)** और **7वें संविधान संशोधन (1956)** को **अनुच्छेद 3** तथा **आठवीं अनुसूची** से जोड़ें—यह दर्शाते हुए कि भाषाई संघवाद ने राष्ट्रीय एकता को सुदृढ़ किया।"
-                )
-                ex_ins["marks_gain"] = "+0.5 to +1.0 Mark"
-            elif any(k in q_low for k in ["sultanate", "persian wheel", "rahat", "charkha", "spinning wheel", "iqta"]) or (any(k in q_low for k in ["medieval", "मध्यकालीन"]) and any(k in q_low for k in ["technol", "तकनीक"])):
-                ex_ins["example_title"] = "Primary Chronicle & Economic Historiography Anchor" if not is_hindi else "समकालीन ऐतिहासिक ग्रंथ एवं आर्थिकी संदर्भ"
-                ex_ins["paragraph_target"] = "Page 2 • Under Societal Transformation & Urbanisation" if not is_hindi else "पृष्ठ 2 • सामाजिक परिवर्तन एवं नगरीकरण के अंतर्गत"
-                ex_ins["current_weakness"] = "Descriptive points without citing contemporary medieval chronicles or economic historians." if not is_hindi else "समकालीन मध्यकालीन ग्रंथों अथवा आर्थिक इतिहासकारों के प्रत्यक्ष संदर्भ का अभाव।"
-                ex_ins["recommended_insertion"] = (
-                    "Cite contemporary medieval chroniclers: **Isami's Futuh-us-Salatin (1350 CE)** for the earliest reference to the spinning wheel (charkha), **Afif's Tarikh-i Firoz Shahi** on canal excavations, and economic historian **Irfan Habib's** thesis on the 13th-14th century **medieval urban revolution**."
-                    if not is_hindi else
-                    "समकालीन ऐतिहासिक स्रोतों का उल्लेख करें: चरखे के प्रथम प्रामाणिक संदर्भ हेतु **इमामी की फुतूह-उस-सलातीन (1350 ई.)**, नहर निर्माण हेतु **अफीफ की तारीख-ए-फिरोजशाही** तथा आर्थिक इतिहासकार **इरफान हबीब** की 'मध्यकालीन नगरीय क्रांति' की अवधारणा।"
-                )
-                ex_ins["marks_gain"] = "+0.5 to +1.0 Mark"
-            elif any(k in q_low for k in ["ancient", "harappa", "indus", "vedic", "maurya", "gupta", "sangam", "archaeolog", "प्राचीन", "हड़प्पा", "सिंधु"]):
-                ex_ins["example_title"] = "Archaeological & Epigraphic Corroboration" if not is_hindi else "पुरातात्विक एवं पुरालेखीय साक्ष्य"
-                ex_ins["paragraph_target"] = "Page 2 • Under Trade, Economy or Cultural Exchange" if not is_hindi else "पृष्ठ 2 • व्यापार, अर्थव्यवस्था अथवा सांस्कृतिक विनिमय के अंतर्गत"
-                ex_ins["current_weakness"] = "Descriptive historical points without citing contemporary archaeological excavations or epigraphical evidence." if not is_hindi else "समकालीन पुरातात्विक उत्खननों अथवा अभिलेखीय साक्ष्यों के संदर्भ का अभाव।"
-                ex_ins["recommended_insertion"] = (
-                    "Corroborate with recent archaeological discoveries (e.g. **Keeladi / Rakhigarhi excavations** for trade networks) or primary epigraphical evidence (e.g. **Junagadh Inscription of Rudradaman** on the Sudarshana Lake embankment)."
-                    if not is_hindi else
-                    "प्राथमिक पुरातात्विक साक्ष्यों (जैसे व्यापारिक संपर्कों हेतु **कीलाडी / राखीगढ़ी उत्खनन**) अथवा अभिलेखीय साक्ष्यों (जैसे सुदर्शन झील बांध पर **रुद्रदामन का जूनागढ़ अभिलेख**) से पुष्ट करें।"
-                )
-                ex_ins["marks_gain"] = "+0.5 to +1.0 Mark"
-            else:
-                ex_ins["example_title"] = "Historiographical & Constitutional Anchor" if not is_hindi else "इतिहासलेखन एवं संवैधानिक संदर्भ"
-                ex_ins["paragraph_target"] = "Page 2 • Under Core Analytical Sub-Heading" if not is_hindi else "पृष्ठ 2 • मुख्य विश्लेषणात्मक उप-शीर्षक के अंतर्गत"
-                ex_ins["current_weakness"] = "Event narration without linking to standard historiography or constitutional legacy." if not is_hindi else "मानक इतिहासलेखन अथवा संवैधानिक विरासत के संदर्भ का अभाव।"
-                ex_ins["recommended_insertion"] = (
-                    "Anchor the historical analysis in primary commissions, statutory enactments, or standard historiography directly tied to the specific period asked in the question."
-                    if not is_hindi else
-                    "ऐतिहासिक विश्लेषण को प्रश्न के कालखंड से संबंधित प्राथमिक आयोगों, अधिनियमों अथवा मानक इतिहासलेखन से पुष्ट करें।"
-                )
-                ex_ins["marks_gain"] = "+0.5 to +1.0 Mark"
-        elif subj_meta["discipline"] == "POLITY_GOVERNANCE":
-            ex_ins["paragraph_target"] = "Page 2 • Under your core institutional challenge sub-heading"
-            ex_ins["current_weakness"] = "Theoretical critique without citing contemporary legislative or judicial benchmarks."
-            ex_ins["recommended_insertion"] = "Substantiate via recent Supreme Court Constitution Bench jurisprudence and statutory review benchmarks to demonstrate institutional check-and-balance safeguards."
-            ex_ins["marks_gain"] = "+0.5 to +1.0 Mark"
-        elif subj_meta["discipline"] == "ECONOMY_DEVELOPMENT":
-            ex_ins["paragraph_target"] = "Page 2 • Under sectoral growth bottlenecks bullet"
-            ex_ins["current_weakness"] = "Descriptive economic assertions without contemporary budget or survey data."
-            ex_ins["recommended_insertion"] = "Anchor in **Economic Survey 2023-24** tripartite strategy and **Production Linked Incentive (PLI 2.0)** capex commitments to show tangible policy execution."
-            ex_ins["marks_gain"] = "+0.5 to +1.0 Mark"
-        elif str(subj_meta.get("discipline", "")) == "GEOGRAPHY_DISASTER" or any(k in q_low for k in ["geograph", "climate", "monsoon", "land use", "soil", "flood", "disaster", "desertification", "cyclone", "earthquake", "landslide", "river", "glacier"]):
-            ex_ins["example_title"] = "Disaster Resilience & Land Conservation Protocols" if not is_hindi else "आपदा प्रबंधन एवं भूमि संरक्षण मानक"
-            ex_ins["paragraph_target"] = "Page 2 • Under environmental & resource conservation sub-heading" if not is_hindi else "पृष्ठ 2 • पर्यावरण एवं संसाधन संरक्षण उप-शीर्षक के अंतर्गत"
-            ex_ins["current_weakness"] = "General resource management points lacking standard UPSC disaster or land conservation frameworks." if not is_hindi else "सामान्य पर्यावरण बिंदु जिनमें मानक आपदा या भूमि संरक्षण रूपरेखा का अभाव है।"
-            ex_ins["recommended_insertion"] = (
-                "Anchor in **Sendai Framework Priority 4 (Build Back Better)** alongside **ISRO Desertification Atlas** and India's **Bonn Challenge (26M ha LDN target by 2030)**."
-                if not is_hindi else
-                "पर्यावरण संरक्षण को **सेंदाई फ्रेमवर्क (प्राथमिकता 4: बिल्ड बैक बेटर)**, **इसरो मरुस्थलीकरण एटलस** तथा **बॉन चैलेंज (2030 तक 26M हे. भूमि सुधार लक्ष्य)** से पुष्ट करें।"
-            )
-            ex_ins["marks_gain"] = "+0.5 to +1.0 Mark"
-        else:
-            naf = data.get("next_attempt_focus", {})
-            ex_ins["paragraph_target"] = naf.get("target_section") or ("Page 2 • Under core analytical sub-heading" if not is_hindi else "पृष्ठ 2 • मुख्य विश्लेषणात्मक उप-शीर्षक के अंतर्गत")
-            ex_ins["current_weakness"] = naf.get("student_draft_quote") or ("Descriptive assertions lacking standard UPSC institutional benchmarks or official data." if not is_hindi else "विवरणात्मक कथन जिनमें मानक संस्थागत अथवा आधिकारिक साक्ष्यों का अभाव है।")
-            ex_ins["recommended_insertion"] = naf.get("topper_transformation") or (
-                "Substantiate using relevant **Economic Survey / NITI Aayog** benchmarks or authoritative statutory guidelines directly linked to the question's core analytical demand."
-                if not is_hindi else
-                "तर्कों को संबंधित **आर्थिक सर्वेक्षण / नीति आयोग** संकेतकों अथवा आधिकारिक वैधानिक प्रावधानों से पुष्ट करें।"
-            )
-            ex_ins["marks_gain"] = "+0.5 to +1.0 Mark"
-    
-    ca_va["current_example_insertion"] = ex_ins
+    if leak_detected or is_generic_ex:
+        ex_ins = {}
+        ca_va["current_example_insertion"] = {}
 
-    # Support Multi-Example insertion when question demands multi-perspective contemporary grounding
     cur_exs = ca_va.get("current_examples")
-    if not isinstance(cur_exs, list) or len(cur_exs) == 0 or leak_detected:
-        if is_eci_q:
-            ca_va["current_examples"] = [
-                {
-                    "example_title": "Chief Election Commissioner Act, 2023 & Jaya Thakur (2024)",
-                    "paragraph_target": "Page 2 • Under 'Challenges to Autonomy / Executive Dominance'",
-                    "recommended_insertion": "Cite the **Chief Election Commissioner and Other ECs Act, 2023** section 7(1) replacing the CJI with a Union Minister, challenged in **Dr. Jaya Thakur v. Union of India (2024)** regarding institutional independence under **Article 324**.",
-                    "marks_gain": "+0.5 to +1.0 Mark"
-                },
-                {
-                    "example_title": "Law Commission 255th Report & Dinesh Goswami Committee",
-                    "paragraph_target": "Page 2–3 • Under 'Way Forward / Institutional Reforms'",
-                    "recommended_insertion": "Pair with the **Law Commission 255th Report (2015)** and **Dinesh Goswami Committee (1990)** recommendations advocating a multi-partisan selection collegium to prevent executive pre-eminence.",
-                    "marks_gain": "+0.5 to +1.0 Mark"
-                }
-            ]
-        elif subj_meta["discipline"] in ["HISTORY_CULTURE", "Medieval Indian History, Culture & Technology", "Indian Heritage, Art & Culture", "Modern Indian History & Freedom Struggle"] or any(k in q_low for k in ["sultanate", "ancient", "medieval", "modern", "history", "culture", "heritage", "monument", "civiliz", "linguistic", "reorganis", "reorganiz", "fazl ali", "post-independence", "freedom struggle", "andhra movement"]):
-            if any(k in q_low for k in ["linguistic", "reorganis", "reorganiz", "fazl ali", "sriramulu", "post-independence", "princely state", "states reorganisation"]):
-                ca_va["current_examples"] = [
-                    {
-                        "example_title": "Constitutional & Linguistic Federalism Anchor",
-                        "paragraph_target": "Page 2 • Under Institutionalisation & Legacy",
-                        "recommended_insertion": "Link the **Fazl Ali Commission (1953)** and **7th Constitutional Amendment (1956)** to **Article 3** and **Eighth Schedule** protections, showing how linguistic federalism strengthened national unity (Ramachandra Guha).",
-                        "marks_gain": "+0.5 to +1.0 Mark"
-                    }
-                ]
-            elif any(k in q_low for k in ["sultanate", "persian wheel", "rahat", "charkha", "spinning wheel", "iqta"]) or (any(k in q_low for k in ["medieval", "मध्यकालीन"]) and any(k in q_low for k in ["technol", "तकनीक"])):
-                ca_va["current_examples"] = [
-                    {
-                        "example_title": "Primary Chronicles: Isami & Afif",
-                        "paragraph_target": "Page 2 • Under Textile & Craft Technology",
-                        "recommended_insertion": "Cite **Isami's Futuh-us-Salatin (1350 CE)** recording the earliest introduction of the spinning wheel (charkha) in India, and **Afif's Tarikh-i Firoz Shahi** on large-scale canal networks.",
-                        "marks_gain": "+0.5 to +1.0 Mark"
-                    },
-                    {
-                        "example_title": "Economic Historiography (Irfan Habib)",
-                        "paragraph_target": "Page 2–3 • Under Influence on Indian Society & Urbanisation",
-                        "recommended_insertion": "Anchor in economic historian **Irfan Habib's** thesis that diffusion of the gear-wheel Rahat and iron stirrups fueled an agricultural surplus, powering the 13th-14th century **medieval urban revolution**.",
-                        "marks_gain": "+0.5 to +1.0 Mark"
-                    }
-                ]
-            elif any(k in q_low for k in ["ancient", "harappa", "indus", "vedic", "maurya", "gupta", "sangam", "archaeolog", "प्राचीन", "हड़प्पा", "सिंधु"]):
-                ca_va["current_examples"] = [
-                    {
-                        "example_title": "Archaeological Corroboration (Keeladi & Rakhigarhi)",
-                        "paragraph_target": "Page 2 • Under Trade & Urban Growth",
-                        "recommended_insertion": "Corroborate civilizational trade networks with findings from **Keeladi excavations** (Vaigai river valley trade) and **Rakhigarhi** (mature Harappan urban planning).",
-                        "marks_gain": "+0.5 to +1.0 Mark"
-                    },
-                    {
-                        "example_title": "Primary Epigraphy & Hydraulic Engineering",
-                        "paragraph_target": "Page 2 • Under Natural Resources & Water Management",
-                        "recommended_insertion": "Cite the **Junagadh Rock Inscription of Rudradaman (150 CE)** detailing the construction and repair of the Sudarshana Lake dam across Maurya and Saka periods.",
-                        "marks_gain": "+0.5 to +1.0 Mark"
-                    }
-                ]
-            else:
-                ca_va["current_examples"] = [
-                    {
-                        "example_title": "Historiographical & Constitutional Anchor",
-                        "paragraph_target": ex_ins.get("paragraph_target", "Page 2 • Body Section"),
-                        "recommended_insertion": ex_ins.get("recommended_insertion", "Anchor in primary commissions, statutory enactments, or standard historiography directly tied to the specific period asked."),
-                        "marks_gain": ex_ins.get("marks_gain", "+0.5 to +1.0 Mark")
-                    }
-                ]
-        else:
-            ca_va["current_examples"] = [
-                {
-                    "example_title": "Primary Contemporary Anchor (2024–2026)",
-                    "paragraph_target": ex_ins.get("paragraph_target", "Page 2 • Body Section"),
-                    "recommended_insertion": ex_ins.get("recommended_insertion", "Cite contemporary policy or judicial precedent."),
-                    "marks_gain": ex_ins.get("marks_gain", "+0.5 to +1.0 Mark")
-                }
-            ]
+    if not isinstance(cur_exs, list) or leak_detected:
+        ca_va["current_examples"] = []
+    else:
+        ca_va["current_examples"] = [
+            ex for ex in cur_exs
+            if isinstance(ex, dict)
+            and len(str(ex.get("recommended_insertion") or "").strip()) >= 25
+            and not re.search(generic_placeholder_re, str(ex.get("recommended_insertion") or ""))
+            and not ((not is_solar_q) and re.search(r'(?i)(pm-surya|surya\s*ghar)', str(ex.get("recommended_insertion") or "")))
+        ]
 
     # Anti-Self-Suggestion Guard: Only purge if distinct multi-word proper entity is already explicitly cited
     cand_written_corpus = (
@@ -7858,6 +7719,7 @@ def normalize_evaluation_data(data: Dict[str, Any], max_marks: int = 10, questio
             keys = get_candidate_gemini_keys()
             if not keys:
                 return None
+            lang_instruction = "Write all JSON string values in Hindi (Devanagari script), keeping English technical terms in parentheses only if helpful." if is_hindi else "Write all JSON string values in crisp exam-ready English."
             dyn_prompt = f"""You are a senior UPSC Mains Examiner.
 Question: {final_question}
 Candidate's Real Written Headings/Points:
@@ -7866,8 +7728,12 @@ Candidate's Real Written Headings/Points:
 Candidate's Transcribed Text Excerpt:
 {t_excerpt}
 
-TASK: Generate 2 high-yield, non-obvious value additions (data, official report, constitutional article, SC ruling, committee, or contemporary example) that STRICTLY match the exact demand of the Question and are NOT already written by the candidate.
-For each item, `paragraph_target` MUST cite the exact Page and one of the Candidate's Real Written Headings above (e.g. "Page 2 • Under '<Real Heading>'").
+TASK:
+1. First analyze the EXACT demand, directive (e.g., Comment, Examine, Discuss, Critically Analyse), time period/context, and overlapping UPSC subjects/themes of the Question (do NOT force unrelated current affairs onto historical or doctrinal questions; for History/Post-Independence/Ethics, give authentic commissions, constitutional linkages, historiography, or contemporary institutional relevance that directly answers the question's demand).
+2. Read the Candidate's Transcribed Text Excerpt carefully so you DO NOT repeat examples, committees, or articles the candidate already wrote.
+3. Generate 2 high-yield, non-obvious value additions (contemporary 2024-2026 development, SC ruling, constitutional article, official report, committee, or period-accurate historiography/empirical evidence) that STRICTLY fulfill the question's demand.
+4. For each item, `paragraph_target` MUST cite the exact Page and one of the Candidate's Real Written Headings above (e.g. "Page 2 • Under '<Real Heading>'").
+5. {lang_instruction}
 Also provide 2 `high_yield_data_reports` directly relevant to the question.
 Return ONLY valid JSON:
 {{
@@ -7928,10 +7794,9 @@ Return ONLY valid JSON:
                 }
             ]
 
-    # Also check current_example_insertion
-    if ex_ins and _is_item_already_written_by_student(ex_ins):
-        if ca_va.get("current_examples"):
-            ca_va["current_example_insertion"] = dict(ca_va["current_examples"][0])
+    # Also sync current_example_insertion whenever missing, leaked, generic, or already written by student
+    if (not ex_ins or not str(ex_ins.get("recommended_insertion") or "").strip() or _is_item_already_written_by_student(ex_ins)) and ca_va.get("current_examples"):
+        ca_va["current_example_insertion"] = dict(ca_va["current_examples"][0])
 
     # Sanitize High-Yield Data & Reports: fix acronym typos, structure flow integration, and hide when irrelevant
     raw_reports = ca_va.get("high_yield_data_reports")
