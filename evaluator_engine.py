@@ -12528,12 +12528,14 @@ def get_active_gemini_models(client: Any = None, force_refresh: bool = False) ->
             else:
                 ready_discovered.append(dm)
 
-    # 3. Top production models priority (Proven fast Flash models first, Flash-Lite as resilient fallback)
+    # 3. Top production models priority (Full-capacity Flash first for serious UPSC evaluation, Flash-Lite as fast resilient fallback)
     top_models_priority = [
-        "gemini-2.5-flash",
         "gemini-3-flash-preview",
-        "gemini-2.5-flash-lite",
+        "gemini-3.6-flash",
+        "gemini-3.5-flash",
+        "gemini-3.5-flash-lite",
         "gemini-flash-lite-latest",
+        "gemini-omni-flash-preview",
     ]
     for tm in reversed(top_models_priority):
         if tm in ready_discovered:
@@ -12544,10 +12546,12 @@ def get_active_gemini_models(client: Any = None, force_refresh: bool = False) ->
 
     # 4. Static priority list acts as guaranteed fallback
     static_priority = [
-        "gemini-2.5-flash",
         "gemini-3-flash-preview",
-        "gemini-2.5-flash-lite",
+        "gemini-3.6-flash",
+        "gemini-3.5-flash",
+        "gemini-3.5-flash-lite",
         "gemini-flash-lite-latest",
+        "gemini-omni-flash-preview",
     ]
     for m in static_priority:
         if m not in _INACTIVE_GEMINI_MODELS and m not in ordered:
@@ -12565,16 +12569,7 @@ def get_active_gemini_models(client: Any = None, force_refresh: bool = False) ->
 
 
 def create_fast_gemini_client(api_key: str, timeout_ms: Any = None) -> Any:
-    """Creates a genai.Client with bounded per-call HTTP timeout in milliseconds (google-genai HttpOptions.timeout expects ms)."""
-    if timeout_ms is not None:
-        try:
-            raw_val = float(timeout_ms)
-            # Normalize accidental seconds (< 1000) to ms, then clamp to 15s-90s
-            ms_val = raw_val * 1000.0 if raw_val < 1000.0 else raw_val
-            bounded_ms = int(max(15000, min(90000, ms_val)))
-            return genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=bounded_ms))
-        except Exception:
-            pass
+    """Creates a standard genai.Client without HttpOptions(timeout=...) deadline conflicts (google-genai interprets timeout in seconds, not ms)."""
     return genai.Client(api_key=api_key)
 
 

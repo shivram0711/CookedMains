@@ -3070,19 +3070,14 @@ async def evaluate_answer(
                             medium=medium
                         )
 
-                        base_gen_config_kwargs = dict(
+                        gen_config = types.GenerateContentConfig(
                             temperature=0.0,
                             top_p=1.0,
                             top_k=1,
                             seed=20260925,
                             response_mime_type="application/json",
-                            max_output_tokens=8192,
+                            max_output_tokens=8192
                         )
-                        gen_config_with_thinking = types.GenerateContentConfig(
-                            **base_gen_config_kwargs,
-                            thinking_config=types.ThinkingConfig(thinking_budget=1024),
-                        )
-                        gen_config_no_thinking = types.GenerateContentConfig(**base_gen_config_kwargs)
 
                         from evaluator_engine import (
                             create_fast_gemini_client,
@@ -3107,7 +3102,7 @@ async def evaluate_answer(
                                 print(f"[EVALUATOR] Overall evaluation timeout reached (150s). Halting loop.")
                                 break
                             try:
-                                client = create_fast_gemini_client(current_key, timeout_ms=90000)
+                                client = create_fast_gemini_client(current_key, timeout_ms=75000)
                             except Exception as ce:
                                 print(f"[EVALUATOR] Client creation failed for key {key_idx+1}: {ce}")
                                 _LAST_EVAL_TRACE.append({
@@ -3123,11 +3118,13 @@ async def evaluate_answer(
 
                             active_models = get_active_gemini_models(None)
                             # Retain full candidate model set (top 6) to preserve output quality across GS English, GS Hindi, and Essay evaluations
-                            models_to_try = active_models[:5] if active_models else [
-                                "gemini-2.5-flash",
+                            models_to_try = active_models[:6] if active_models else [
                                 "gemini-3-flash-preview",
-                                "gemini-2.5-flash-lite",
+                                "gemini-3.6-flash",
+                                "gemini-3.5-flash",
+                                "gemini-3.5-flash-lite",
                                 "gemini-flash-lite-latest",
+                                "gemini-omni-flash-preview",
                             ]
 
                             for model_name in models_to_try:
@@ -3136,14 +3133,12 @@ async def evaluate_answer(
                                     break
                                 try:
                                     print(f"[EVALUATOR] Evaluating copy with model '{model_name}' (Key {key_idx+1}/{len(keys_to_try)})...")
-                                    use_thinking = ("2.5-flash" in model_name and "lite" not in model_name) or ("2.5-pro" in model_name) or ("3-flash" in model_name)
-                                    model_gen_config = gen_config_with_thinking if use_thinking else gen_config_no_thinking
                                     response = await asyncio.to_thread(
                                         execute_gemini_with_resilience,
                                         client=client,
                                         model=model_name,
                                         contents=contents_payload,
-                                        config=model_gen_config,
+                                        config=gen_config,
                                         max_retries=eff_retries,
                                         fast_fail_on_quota=fast_quota_exit
                                     )
