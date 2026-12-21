@@ -3023,6 +3023,7 @@ Every UPSC Mains paper and micro-subject has its own distinct soul, technical le
   * STRICT EVIDENCE CITATION & ZERO HALLUCINATED EXAMPLES:
     - Every compliment, mark award, or critical deduction must cite candidate handwriting and page numbers: (Page X: "quote").
     - Quote ONLY examples that the candidate actually wrote on their answer sheet. NEVER credit or praise unwritten examples (e.g. if candidate cited South American caldera lakes and Iceland, evaluate those; DO NOT credit or praise Lake Toba or Yellowstone if absent from the script).
+    - ZERO FABRICATED CASES OR STATS: Never invent fake Supreme Court case names, committee numbers, Constitutional Articles, or report percentages in your feedback, value additions, or model answer. Cite ONLY real, verified UPSC-standard authorities.
 - IF GS-2 (CONSTITUTION, POLITY, GOVERNANCE, SOCIAL JUSTICE & INTERNATIONAL RELATIONS):
   * Constitution & Polity DNA: Evaluate for exact Constitutional Articles, Doctrines (Basic Structure, Pith & Substance, Colourable Legislation, Harmonious Construction, Constitutional Morality, Separation of Powers vs Checks & Balances), Supreme Court Constitution Bench rulings, and Sarkaria / Punchhi / NCRWC / Law Commission reports.
   * Governance & Social Justice DNA: Evaluate for institutional delivery mechanisms (Sevottam Model, Citizen Charters, Social Audit, Digital Public Infrastructure - Aadhaar/UPI/ONDC, 3Fs of 73rd/74th Amendments), Amartya Sen's Capability Approach, NEP 2020, POSHAN 2.0, and 2nd ARC recommendations.
