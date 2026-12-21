@@ -4379,7 +4379,7 @@ Generate strictly valid JSON matching this schema:
       "Subject-matched institutional reports, committee benchmarks, or statutory reports tailored specifically to this question topic (e.g., Law Commission 255th Report / Dinesh Goswami Committee for ECI; FRBM Review Committee for Fiscal Policy; NITI Aayog State Health Index for Healthcare)."
     ],
     "diagram_recommendation": {{
-      "is_recommended": false, // STRICT RELEVANCE GATE: Set false for Essays, Ethics/GS4 case studies, philosophical quotes, doctrinal/constitutional arguments, or if the candidate already drew a visual. Set true ONLY when a 20-30s pen-on-paper sketch genuinely clarifies spatial/causal/comparative structure.
+      "is_recommended": true, // STRICT RELEVANCE GATE: Set true when a 20-30s pen-on-paper sketch (hub_spoke, venn, cycle, matrix_2x2, map_schematic, comparison, timeline, flow) genuinely clarifies spatial, causal, multi-stakeholder, or comparative structure (including GS1-GS3 and structural GS4 Section A questions). Set false ONLY for Essays, GS4 case studies, philosophical quotes, pure doctrinal/legal arguments, or if the candidate already drew a visual on their sheet.
       "not_recommended_reason": "1-sentence explanation of why no diagram is needed (empty '' if is_recommended is true).",
       "diagram_type": "hub_spoke", // Pick the exact best-fit UPSC topper sketch type: "hub_spoke" (central theme + 4-6 short spokes) | "cycle" (3-4 node feedback loop/trap) | "matrix_2x2" (2x2 trade-off/priority quadrant) | "venn" (2-3 overlapping spheres) | "comparison" (2-column contrast table) | "map_schematic" (India/World zones) | "hierarchy" (tiered setup) | "timeline" (dated phases) | "flow" (ONLY for true 3-step sequential mechanisms).
       "title": "Concise Exam-Hall Sketch Title (max 6 words)",
@@ -12738,26 +12738,28 @@ def _normalize_diagram_recommendation(data: Dict[str, Any], final_question: str,
     # Check if candidate already drew a visual on their sheet
     already_drawn = bool(re.search(r'\[(?:flowchart|diagram|map|sketch)|flowchart\s+drawn|diagram\s+drawn|schematic\s+drawn', trans_corpus))
 
-    # Detect abstract / philosophical / case-study / pure doctrinal topics where a diagram is an unhelpful forced gimmick
+    # Detect abstract / philosophical / case-study / pure doctrinal topics where a diagram is an unhelpful forced gimmick.
+    # Note: Do NOT blanket-block all GS4 questions — structural GS4 Section A questions (e.g. stakeholders, determinants, ethics in economy) can use a crisp hub_spoke/venn/cycle; only block GS4 case studies & philosophical quotes.
     is_abstract = (
         p_upper == "ESSAY" or "ESSAY" in p_upper or
-        "GS4" in p_upper or "ETHICS" in p_upper or
         any(k in q_lower for k in [
             "contemplation of our passions", "wisdom finds its source", "categorical imperative",
             "basic structure", "constitutional morality", "doctrine of severability",
-            "satya and ahimsa", "virtue ethics", "moral attitude", "philosophical quote",
-            "emotional intelligence", "ethical dilemma", "case study", "conscience",
-            "probity in governance", "code of ethics", "civil servant", "quote", "what does this mean to you"
+            "satya and ahimsa", "virtue ethics", "philosophical quote",
+            "ethical dilemma", "case study", "conscience",
+            "quote", "what does this mean to you", "you are posted as", "as a district magistrate"
         ])
     )
 
-    # Detect topics with natural visual payoff
+    # Detect topics with natural visual payoff (spatial, causal, comparative, or multi-pillar/stakeholder)
     is_visual_demand = any(k in q_lower for k in [
         "heatwave", "heat wave", "blocking", "monsoon", "caldera", "volcano", "earthquake",
         "cyclone", "tectonic", "river", "drainage", "glacier", "soil", "climate", "el nino",
         "disinvestment", "monetisation", "monetization", "supply chain", "logistics", "semiconductor",
         "plassey", "buxar", "revolt", "timeline", "evolution of", "stages of", "process of",
-        "compare", "distinguish", "difference between", "versus", "vs", "ndma", "disaster management"
+        "compare", "distinguish", "difference between", "versus", "vs", "ndma", "disaster management",
+        "role of", "dimensions", "determinants", "stakeholders", "pillars", "trillion", "economy",
+        "mechanism", "ecosystem", "circular", "vicious", "virtuous"
     ])
 
     # Determine is_recommended (Strict Gate: never force diagrams on doctrinal/ethics/abstract prompts)
